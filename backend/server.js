@@ -63,7 +63,6 @@ app.use('/api/updates', asRouter(require('./routes/updates')));
 app.use('/api/admin', asRouter(require('./routes/admin')));
 app.use('/api/uploads', asRouter(require('./routes/uploads')));
 app.use('/api/platforms', asRouter(require('./routes/platforms')));
-app.use('/api/announcements', asRouter(require('./routes/announcements')));
 app.use('/api/academics', asRouter(require('./routes/academics')));
 
 app.get('/api/health', (req, res) => {

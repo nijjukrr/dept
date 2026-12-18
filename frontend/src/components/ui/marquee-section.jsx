@@ -1,62 +1,16 @@
 import { useEffect, useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import client from '../../api/client';
-import { Trophy, Code, Bell, Flame } from 'lucide-react';
-
-function NewsCardThumbnail({ item }) {
-  const imageUrl = (item?.image_url || item?.image || '').trim();
-  const [imgError, setImgError] = useState(false);
-
-  if (imageUrl && !imgError) {
-    return (
-      <div
-        className="lp-tk-thumb-box"
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 10,
-          overflow: 'hidden',
-          flexShrink: 0,
-          background: 'var(--bg-secondary)',
-          border: '1px solid var(--border)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center'
-        }}
-      >
-        <img
-          src={imageUrl}
-          alt={item?.title || 'News image'}
-          loading="lazy"
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            display: 'block'
-          }}
-          onError={() => setImgError(true)}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className={`lp-tk-icon-box ${item?.is_important ? 'red' : ''}`}>
-      <Bell size={18} />
-    </div>
-  );
-}
+import { Trophy, Code, Flame } from 'lucide-react';
 
 export default function MarqueeSection() {
   const [leaderboardRows, setLeaderboardRows] = useState([]);
   const [competitiveRows, setCompetitiveRows] = useState([]);
-  const [newsRows, setNewsRows] = useState([]);
 
   const row1GroupRef = useRef(null);
   const row2GroupRef = useRef(null);
-  const row3GroupRef = useRef(null);
 
-  const [durations, setDurations] = useState({ r1: 60, r2: 60, r3: 60 });
+  const [durations, setDurations] = useState({ r1: 60, r2: 60 });
 
   useEffect(() => {
     // 1. Fetch canonical achievement leaderboard highlights (Top 10)
@@ -82,15 +36,6 @@ export default function MarqueeSection() {
         setCompetitiveRows(top10);
       })
       .catch(() => setCompetitiveRows([]));
-
-    // 3. Fetch latest admin announcements (Latest 8)
-    client.get('/announcements')
-      .then(res => {
-        if (res.data?.success && Array.isArray(res.data.announcements)) {
-          setNewsRows(res.data.announcements.slice(0, 8));
-        }
-      })
-      .catch(() => setNewsRows([]));
   }, []);
 
   // Duplicate items for DOM marquee group rendering (filling continuous visual width)
@@ -105,7 +50,6 @@ export default function MarqueeSection() {
 
   const leadItems = ensureClones(leaderboardRows);
   const compItems = ensureClones(competitiveRows);
-  const newsItems = ensureClones(newsRows);
 
   // Measure group DOM width and set dynamic animation duration for uniform visual speed (~38-40 px/sec)
   useEffect(() => {
@@ -125,7 +69,6 @@ export default function MarqueeSection() {
       setDurations({
         r1: getDuration(row1GroupRef, 40, leadItems.length),
         r2: getDuration(row2GroupRef, 40, compItems.length),
-        r3: getDuration(row3GroupRef, 36, newsItems.length)
       });
     };
 
@@ -136,7 +79,7 @@ export default function MarqueeSection() {
       clearTimeout(timer);
       window.removeEventListener('resize', updateDurations);
     };
-  }, [leadItems.length, compItems.length, newsItems.length]);
+  }, [leadItems.length, compItems.length]);
 
   return (
     <section className="lp-section lp-marquee-section" aria-label="Live From Inceptron Ticker">
@@ -443,70 +386,6 @@ export default function MarqueeSection() {
                       </Link>
                     );
                   })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* ── ROW 3: LATEST NEWS (LEFT → RIGHT) ── */}
-          <div className="lp-marquee-track-container">
-            <div className="lp-marquee-label">
-              <Bell size={14} /> Latest News
-            </div>
-            {newsItems.length === 0 ? (
-              <div className="lp-ticker-pill" style={{ width: '100%', justifyContent: 'center', color: 'var(--color-text-muted)', fontSize: 12 }}>
-                No active announcements
-              </div>
-            ) : (
-              <div
-                className="lp-marquee-track lp-marquee-left-to-right"
-                style={{ animationDuration: `${durations.r3}s` }}
-              >
-                <div className="lp-marquee-group" ref={row3GroupRef}>
-                  {newsItems.map((item, i) => (
-                    <Link
-                      key={`news-a-${i}`}
-                      to="/news"
-                      className={`lp-ticker-pill ${item.is_important ? 'important-pill' : ''}`}
-                    >
-                      <NewsCardThumbnail item={item} />
-                      <div className="lp-tk-info">
-                        <div className="lp-tk-title">{item.title}</div>
-                        <div className="lp-tk-sub">
-                          {item.type || 'General'} · {item.created_at ? new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Live'}
-                        </div>
-                      </div>
-                      {item.is_important && (
-                        <span style={{ fontSize: 10, fontWeight: 800, color: '#ef4444', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                          IMPORTANT
-                        </span>
-                      )}
-                    </Link>
-                  ))}
-                </div>
-                {/* Clone group for seamless loop */}
-                <div className="lp-marquee-group" aria-hidden="true">
-                  {newsItems.map((item, i) => (
-                    <Link
-                      key={`news-b-${i}`}
-                      to="/news"
-                      className={`lp-ticker-pill ${item.is_important ? 'important-pill' : ''}`}
-                      tabIndex={-1}
-                    >
-                      <NewsCardThumbnail item={item} />
-                      <div className="lp-tk-info">
-                        <div className="lp-tk-title">{item.title}</div>
-                        <div className="lp-tk-sub">
-                          {item.type || 'General'} · {item.created_at ? new Date(item.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'Live'}
-                        </div>
-                      </div>
-                      {item.is_important && (
-                        <span style={{ fontSize: 10, fontWeight: 800, color: '#ef4444', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                          IMPORTANT
-                        </span>
-                      )}
-                    </Link>
-                  ))}
                 </div>
               </div>
             )}

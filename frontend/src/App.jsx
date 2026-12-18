@@ -23,10 +23,9 @@ const Students = lazyWithPreload(() => import('./pages/Students'));
 const EditProfile = lazyWithPreload(() => import('./pages/EditProfile'));
 const Updates = lazyWithPreload(() => import('./pages/Updates'));
 const Platforms = lazyWithPreload(() => import('./pages/Platforms'));
-const News = lazyWithPreload(() => import('./pages/News'));
 const ThemeSettings = lazyWithPreload(() => import('./pages/ThemeSettings'));
 
-const priorityPreloads = [Leaderboard, CompetitiveLeaderboard, Students, Updates, Platforms, News];
+const priorityPreloads = [Leaderboard, CompetitiveLeaderboard, Students, Updates, Platforms];
 const backgroundPreloads = [Landing, Profile, Teams, Admin, Approvals, EditProfile, ThemeSettings];
 
 function preloadRoutes(routes) {
@@ -51,7 +50,6 @@ function AppContent() {
           <Route path="/" element={<Landing />} />
           <Route path="/dashboard" element={<Landing />} />
           <Route path="/updates" element={<Updates />} />
-          <Route path="/news" element={<News />} />
           <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="/competitive-leaderboard" element={<Navigate to="/leaderboard?tab=competitive" replace />} />
           <Route path="/platforms" element={<Platforms />} />

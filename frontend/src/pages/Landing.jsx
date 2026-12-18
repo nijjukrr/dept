@@ -4,7 +4,6 @@ import client from '../api/client';
 import ScoreBadge from '../components/ScoreBadge';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
-import AnnouncementsFeed from '../components/AnnouncementsFeed';
 import AchieversCarousel from '../components/ui/achievers-carousel';
 import MarqueeSection from '../components/ui/marquee-section';
 import Hero360 from '../components/Hero360';
@@ -118,9 +117,6 @@ export default function Landing() {
           ))}
         </div>
       </section>
-
-      {/* ── Department Announcements & Notifications ── */}
-      <AnnouncementsFeed />
 
       {/* ── Top Achievers ─────────────────────── */}
       <section className="lp-section lp-achievers-section">

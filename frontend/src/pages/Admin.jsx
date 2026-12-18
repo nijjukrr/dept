@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useUndoableDelete } from '../contexts/UndoDeleteContext';
 import StudentActionModal from '../components/StudentActionModal';
 import ImportModal from '../components/ImportModal';
+import MarksheetUploadModal from '../components/MarksheetUploadModal';
 import CustomSelect from '../components/CustomSelect';
 import FilterModal from '../components/FilterModal';
 import FacultyAdvisorModal from '../components/FacultyAdvisorModal';
@@ -15,7 +16,7 @@ import Approvals from './Approvals';
 import { 
   Shield, BarChart2, Users, Settings, GraduationCap, Hourglass, 
   Award, TrendingUp, List, RefreshCw, Trash2, Download, Plus, 
-  Edit3, Key, Check, X, ExternalLink, Inbox, Search, CheckCircle, Code, Send, Image as ImageIcon, Upload
+  Edit3, Key, Check, X, ExternalLink, Inbox, Search, CheckCircle, Code, FileSpreadsheet
 } from 'lucide-react';
 
 const CLASSES = ['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E'];
@@ -44,6 +45,7 @@ export default function Admin() {
   const [showFilters, setShowFilters] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
+  const [showMarksheetModal, setShowMarksheetModal] = useState(false);
   const [editStudent, setEditStudent] = useState(null);
   const [deleteConfirm, setDeleteConfirm] = useState(null); // student to delete
   const [selectedIds, setSelectedIds] = useState(new Set());
@@ -62,15 +64,6 @@ export default function Admin() {
   const [platStatusFilter, setPlatStatusFilter] = useState('all');
   const [platPlatformFilter, setPlatPlatformFilter] = useState('all');
 
-  // Post & Notify state
-  const [notifyForm, setNotifyForm] = useState({ title: '', type: 'General', message: '', is_important: false, target: 'all', link: '', expires_at: '' });
-  const [notifyLoading, setNotifyLoading] = useState(false);
-  const [sentNotifications, setSentNotifications] = useState([]);
-  const [deleteAnnTarget, setDeleteAnnTarget] = useState(null);
-  const [annImageFile, setAnnImageFile] = useState(null);
-  const [annImagePreview, setAnnImagePreview] = useState(null);
-  const [uploadingAnnImage, setUploadingAnnImage] = useState(false);
-
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
     setTimeout(() => setToast(null), 3500);
@@ -81,7 +74,6 @@ export default function Admin() {
 
   const isAdmin = Boolean(user && (user.is_admin || user.role === 'admin' || user.role === 'faculty'));
   const isFullAdmin = Boolean(user && (user.role === 'admin' || user.is_admin || user.is_hod || user.designation?.toUpperCase() === 'HOD'));
-  const isCanPostNotify = Boolean(user && (user.role === 'admin' || user.is_admin || user.role === 'faculty' || user.is_hod || user.designation?.toUpperCase() === 'HOD'));
   const isFacultyRole = Boolean(user && user.role === 'faculty');
   const panelTitle = isFacultyRole ? 'Faculty Panel' : 'Admin Panel';
 
@@ -89,9 +81,9 @@ export default function Admin() {
     { id: 'overview', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><BarChart2 size={16} /> Overview</span> },
     { id: 'students', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Users size={16} /> Students</span> },
     { id: 'manage', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Settings size={16} /> Manage</span> },
+    { id: 'marksheets', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><FileSpreadsheet size={16} /> Marksheets</span> },
     ...(isFullAdmin ? [{ id: 'faculty', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><GraduationCap size={16} /> Faculty</span> }] : []),
     { id: 'platforms', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Code size={16} /> Platform Verification</span> },
-    ...(isCanPostNotify ? [{ id: 'notify', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Send size={16} /> Post & Notify</span> }] : []),
     ...(isFacultyRole ? [{ id: 'approvals', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><CheckCircle size={16} /> Approvals</span> }] : []),
   ];
 
@@ -220,124 +212,11 @@ export default function Admin() {
     });
   };
 
-  const loadAnnouncements = useCallback(async () => {
-    try {
-      const res = await client.get('/announcements');
-      if (res.data?.success) {
-        setSentNotifications(res.data.announcements || []);
-      }
-    } catch {
-      setSentNotifications([]);
-    }
-  }, []);
-
   useEffect(() => {
     if (tab === 'manage') loadManagedStudents();
     if (tab === 'faculty') loadFaculties();
     if (tab === 'platforms') loadPlatformConnections();
-    if (tab === 'notify') loadAnnouncements();
-  }, [tab, loadManagedStudents, loadFaculties, loadPlatformConnections, loadAnnouncements]);
-
-  const handleDeleteAnnouncementConfirm = async () => {
-    if (!deleteAnnTarget) return;
-    const targetAnn = deleteAnnTarget;
-    const targetId = targetAnn.id;
-    setDeleteAnnTarget(null);
-
-    requestUndoableDelete({
-      id: targetId,
-      type: 'Announcement',
-      label: targetAnn.title || 'Announcement',
-      itemData: targetAnn,
-      onOptimisticRemove: () => {
-        setSentNotifications(prev => prev.filter(n => String(n.id) !== String(targetId)));
-      },
-      onRestore: () => {
-        setSentNotifications(prev => {
-          if (prev.some(n => String(n.id) === String(targetId))) return prev;
-          return [targetAnn, ...prev];
-        });
-      },
-      onCommit: async () => {
-        await client.delete(`/announcements/${targetId}`);
-      },
-      onFailure: (err) => {
-        showToast(err?.response?.data?.error || 'Unable to delete announcement. Please try again.', 'error');
-      }
-    });
-  };
-
-  const handleAnnImageChange = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    if (!allowedTypes.includes(file.type.toLowerCase())) {
-      showToast('Invalid file format. Please upload JPEG, PNG, or WEBP image.', 'error');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('Image must be 5 MB or smaller.', 'error');
-      return;
-    }
-    setAnnImageFile(file);
-    setAnnImagePreview(URL.createObjectURL(file));
-  };
-
-  const handleRemoveAnnImage = () => {
-    setAnnImageFile(null);
-    if (annImagePreview) {
-      URL.revokeObjectURL(annImagePreview);
-    }
-    setAnnImagePreview(null);
-  };
-
-  const handleSendNotification = async (e) => {
-    e.preventDefault();
-    if (!notifyForm.title.trim() || !notifyForm.message.trim()) {
-      showToast('Title and message are required.', 'error');
-      return;
-    }
-    setNotifyLoading(true);
-    let imageUrl = null;
-    let imageStoragePath = null;
-
-    try {
-      if (annImageFile) {
-        setUploadingAnnImage(true);
-        const formData = new FormData();
-        formData.append('file', annImageFile);
-        const uploadRes = await client.post('/uploads/announcement', formData, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
-        if (uploadRes.data?.success) {
-          imageUrl = uploadRes.data.url;
-          imageStoragePath = uploadRes.data.storage_ref;
-        } else {
-          throw new Error('Image upload failed.');
-        }
-      }
-
-      const payload = {
-        ...notifyForm,
-        image_url: imageUrl,
-        image_storage_path: imageStoragePath
-      };
-
-      const res = await client.post('/announcements', payload);
-      if (res.data?.success) {
-        showToast('Announcement broadcasted successfully! 📢');
-        const created = res.data.announcement || { ...payload, id: Date.now(), created_at: new Date().toISOString() };
-        setSentNotifications(prev => [created, ...prev.filter(n => String(n.id) !== String(created.id))]);
-        setNotifyForm({ title: '', type: 'General', message: '', is_important: false, target: 'all', link: '', expires_at: '' });
-        handleRemoveAnnImage();
-      }
-    } catch (err) {
-      showToast(err.response?.data?.error || err.message || 'Failed to send notification.', 'error');
-    } finally {
-      setNotifyLoading(false);
-      setUploadingAnnImage(false);
-    }
-  };
+  }, [tab, loadManagedStudents, loadFaculties, loadPlatformConnections]);
 
   const totalScore = students.reduce((s, u) => s + u.score, 0);
   const avgScore = students.length ? Math.round(totalScore / students.length) : 0;
@@ -626,12 +505,20 @@ export default function Admin() {
                     </div>
                     <button className="btn btn-ghost btn-sm" onClick={loadManagedStudents} style={{ display: 'flex', alignItems: 'center', gap: 6 }}><RefreshCw size={14} /> Refresh</button>
                   </div>
-                  <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                  <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' }}>
                     {selectedIds.size > 0 && isFullAdmin && (
                       <button className="btn btn-danger btn-sm" onClick={() => setDeleteConfirm('bulk')} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <Trash2 size={14} /> Delete ({selectedIds.size})
                       </button>
                     )}
+                    <button
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setShowMarksheetModal(true)}
+                      style={{ display: 'flex', alignItems: 'center', gap: 6, borderColor: 'rgba(16, 185, 129, 0.4)', color: 'var(--accent-text, #10b981)' }}
+                      title="Upload Excel, CSV, or PDF marksheets to auto-update student marks & standing arrears"
+                    >
+                      <FileSpreadsheet size={14} /> Update Marksheet
+                    </button>
                     {isFullAdmin ? (
                       <>
                         <button className="btn btn-secondary btn-sm" onClick={() => setShowImportModal(true)} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -783,6 +670,78 @@ export default function Admin() {
                 </div>
               </div>
             )}
+
+            {/* ── MARKSHEETS UPLOAD & MARKS MANAGEMENT ── */}
+            {tab === 'marksheets' && (
+              <div className="animate-fadeIn">
+                <div className="section-header" style={{ marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+                  <div>
+                    <h3 style={{ fontSize: 18, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text)', margin: 0 }}>
+                      <FileSpreadsheet size={20} style={{ color: '#10b981' }} /> Academic Marksheet Management
+                    </h3>
+                    <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginTop: 4 }}>
+                      Upload Excel (.xlsx/.xls), CSV, or university PDF marksheets to update student SGPA, CGPA, credits, and standing arrears (RA).
+                    </p>
+                  </div>
+                  <button
+                    className="btn btn-primary"
+                    onClick={() => setShowMarksheetModal(true)}
+                    style={{ display: 'flex', alignItems: 'center', gap: 8 }}
+                  >
+                    <Plus size={16} /> Upload Marksheet
+                  </button>
+                </div>
+
+                <div className="card" style={{ padding: '24px', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+                    <div style={{ background: 'var(--bg-secondary)', padding: '18px', borderRadius: '12px', border: '1px solid var(--border)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, color: '#10b981', fontWeight: 700 }}>
+                        <FileSpreadsheet size={20} /> Excel & CSV Support
+                      </div>
+                      <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', lineHeight: '1.5', margin: 0 }}>
+                        Upload class grade sheets in <code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code> format. Students are matched automatically by <strong>Register No</strong> or <strong>Name</strong>.
+                      </p>
+                    </div>
+                    <div style={{ background: 'var(--bg-secondary)', padding: '18px', borderRadius: '12px', border: '1px solid var(--border)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, color: '#38bdf8', fontWeight: 700 }}>
+                        <GraduationCap size={20} /> Autonomous PDF Marksheets
+                      </div>
+                      <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', lineHeight: '1.5', margin: 0 }}>
+                        Upload multi-page semester PDF marksheets. All student pages, courses, SGPA, CGPA, and <strong>RA</strong> arrear statuses are parsed and imported directly.
+                      </p>
+                    </div>
+                    <div style={{ background: 'var(--bg-secondary)', padding: '18px', borderRadius: '12px', border: '1px solid var(--border)' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, color: '#f59e0b', fontWeight: 700 }}>
+                        <Award size={20} /> Standing Arrear (RA) Rules
+                      </div>
+                      <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', lineHeight: '1.5', margin: 0 }}>
+                        Any course with result <strong>RA</strong> or <strong>RA*</strong> is tracked as a standing arrear until cleared with a PASS in a subsequent semester.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div style={{ textAlign: 'center', padding: '36px 20px', border: '2px dashed var(--border)', borderRadius: '14px', background: 'rgba(16, 185, 129, 0.03)' }}>
+                    <div style={{ width: 56, height: 56, borderRadius: '16px', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
+                      <FileSpreadsheet size={28} />
+                    </div>
+                    <h4 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: '700', color: 'var(--color-text)' }}>
+                      Update Marks & Process Marksheets
+                    </h4>
+                    <p style={{ margin: '0 auto 20px', fontSize: '13px', color: 'var(--color-text-muted)', maxWidth: '520px', lineHeight: '1.5' }}>
+                      Upload class mark sheets or university PDFs (including files in the <code>MARKS</code> folder). Student names, register numbers, SGPA/CGPA, and standing arrears sync immediately.
+                    </p>
+                    <button
+                      className="btn btn-primary"
+                      onClick={() => setShowMarksheetModal(true)}
+                      style={{ padding: '10px 30px', fontSize: '14px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: 8 }}
+                    >
+                      <Plus size={16} /> Upload Marksheet Now
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {/* ── MANAGE FACULTY ── */}
             {tab === 'faculty' && isFullAdmin && (
               <div className="animate-fadeIn">
@@ -1024,247 +983,6 @@ export default function Admin() {
               </div>
             )}
 
-            {/* ── POST & NOTIFY ── */}
-            {tab === 'notify' && isCanPostNotify && (
-              <div className="card animate-fadeIn" style={{ padding: '28px', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: '16px', boxShadow: 'var(--shadow-md)' }}>
-                <div style={{ marginBottom: 24 }}>
-                  <h2 style={{ fontSize: 20, fontWeight: 800, color: 'var(--color-text)', display: 'flex', alignItems: 'center', gap: 10, margin: 0 }}>
-                    <Send size={22} style={{ color: 'var(--color-green)' }} /> Post & Notify Department
-                  </h2>
-                  <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)', marginTop: 4 }}>
-                    Broadcast departmental announcements, hackathons, internships, or notices to students and faculty.
-                  </p>
-                </div>
-
-                <form onSubmit={handleSendNotification} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 16 }}>
-                    <div className="form-group">
-                      <label className="form-label" style={{ color: 'var(--color-text-muted)', fontWeight: 700 }}>Announcement Title *</label>
-                      <input
-                        type="text"
-                        className="form-input"
-                        placeholder="e.g. SIET CSE Hackathon 2026 Registrations Open"
-                        value={notifyForm.title}
-                        onChange={e => setNotifyForm(prev => ({ ...prev, title: e.target.value }))}
-                        style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
-                        required
-                      />
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label" style={{ color: 'var(--color-text-muted)', fontWeight: 700 }}>Announcement Type *</label>
-                      <select
-                        className="form-select"
-                        value={notifyForm.type}
-                        onChange={e => setNotifyForm(prev => ({ ...prev, type: e.target.value }))}
-                        style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
-                      >
-                        <option value="General">General</option>
-                        <option value="Hackathon">Hackathon</option>
-                        <option value="Internship">Internship</option>
-                        <option value="Achievement">Achievement</option>
-                        <option value="Course">Course</option>
-                        <option value="Placement">Placement</option>
-                        <option value="Event">Event</option>
-                      </select>
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label" style={{ color: 'var(--color-text-muted)', fontWeight: 700 }}>Target Audience</label>
-                      <select
-                        className="form-select"
-                        value={notifyForm.target}
-                        onChange={e => setNotifyForm(prev => ({ ...prev, target: e.target.value }))}
-                        style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
-                      >
-                        <option value="all">All Students & Faculty</option>
-                        <option value="students">Students Only</option>
-                        <option value="faculty">Faculty Only</option>
-                        <option value="cse-a">CSE-A Only</option>
-                        <option value="cse-b">CSE-B Only</option>
-                        <option value="cse-c">CSE-C Only</option>
-                      </select>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16 }}>
-                    <div className="form-group">
-                      <label className="form-label" style={{ color: 'var(--color-text-muted)', fontWeight: 700 }}>Action Link / URL (Optional)</label>
-                      <input
-                        type="url"
-                        className="form-input"
-                        placeholder="https://..."
-                        value={notifyForm.link}
-                        onChange={e => setNotifyForm(prev => ({ ...prev, link: e.target.value }))}
-                        style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
-                      />
-                    </div>
-
-                    <div className="form-group">
-                      <label className="form-label" style={{ color: 'var(--color-text-muted)', fontWeight: 700 }}>Expiry Date (Optional)</label>
-                      <input
-                        type="date"
-                        className="form-input"
-                        value={notifyForm.expires_at}
-                        onChange={e => setNotifyForm(prev => ({ ...prev, expires_at: e.target.value }))}
-                        style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="form-group">
-                    <label className="form-label" style={{ color: 'var(--color-text-muted)', fontWeight: 700 }}>Announcement Message *</label>
-                    <textarea
-                      className="form-input"
-                      rows={5}
-                      placeholder="Write the full announcement details, guidelines, or instructions here..."
-                      value={notifyForm.message}
-                      onChange={e => setNotifyForm(prev => ({ ...prev, message: e.target.value }))}
-                      style={{ background: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--color-text)', resize: 'vertical' }}
-                      required
-                    />
-                  </div>
-
-                  {/* ── Photo / Image Attachment Area ── */}
-                  <div className="form-group">
-                    <label className="form-label" style={{ color: 'var(--color-text-muted)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <ImageIcon size={16} color="var(--color-green)" /> Attach Photo / Poster (Optional)
-                    </label>
-
-                    {!annImagePreview ? (
-                      <div
-                        style={{
-                          border: '2px dashed var(--border-strong)',
-                          borderRadius: 12,
-                          padding: '20px',
-                          textAlign: 'center',
-                          background: 'var(--bg-input)',
-                          cursor: 'pointer',
-                          transition: 'all 200ms ease'
-                        }}
-                        onClick={() => document.getElementById('ann-photo-input')?.click()}
-                      >
-                        <input
-                          id="ann-photo-input"
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          onChange={handleAnnImageChange}
-                          style={{ display: 'none' }}
-                        />
-                        <Upload size={24} style={{ color: 'var(--color-green)', marginBottom: 8 }} />
-                        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text)' }}>Click to upload poster or image</div>
-                        <div style={{ fontSize: 11, color: 'var(--color-text-faint)', marginTop: 4 }}>JPEG, PNG, or WEBP (Max size: 5 MB)</div>
-                      </div>
-                    ) : (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 14, background: 'var(--bg-input)', border: '1px solid var(--border)', padding: 12, borderRadius: 12 }}>
-                        <img
-                          src={annImagePreview}
-                          alt="Announcement Preview"
-                          style={{ width: 80, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border-strong)' }}
-                        />
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {annImageFile?.name || 'Attached Image'}
-                          </div>
-                          <div style={{ fontSize: 11, color: 'var(--color-text-faint)', marginTop: 2 }}>
-                            {annImageFile ? `${(annImageFile.size / (1024 * 1024)).toFixed(2)} MB` : 'Ready to post'}
-                          </div>
-                        </div>
-                        <button
-                          type="button"
-                          className="btn btn-ghost btn-sm"
-                          onClick={handleRemoveAnnImage}
-                          style={{ color: '#ef4444', display: 'flex', alignItems: 'center', gap: 4 }}
-                          title="Remove Photo"
-                        >
-                          <X size={16} /> Remove
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginTop: 20 }}>
-                    <label className="checkbox-group" style={{ cursor: 'pointer', margin: 0 }}>
-                      <input
-                        type="checkbox"
-                        className="checkbox-custom"
-                        checked={notifyForm.is_important}
-                        onChange={e => setNotifyForm(prev => ({ ...prev, is_important: e.target.checked }))}
-                      />
-                      <span style={{ fontWeight: 700, color: notifyForm.is_important ? '#ef4444' : 'var(--color-text)' }}>
-                        Mark as IMPORTANT (Red Highlighted Banner)
-                      </span>
-                    </label>
-
-                    <button
-                      type="submit"
-                      disabled={notifyLoading || uploadingAnnImage}
-                      className="btn btn-primary"
-                      style={{ padding: '12px 24px', display: 'flex', alignItems: 'center', gap: 8, pointerEvents: 'auto', cursor: 'pointer' }}
-                    >
-                      <Send size={16} /> {uploadingAnnImage ? 'Uploading Image...' : notifyLoading ? 'Broadcasting...' : 'Post & Broadcast Notification'}
-                    </button>
-                  </div>
-                </form>
-
-                {sentNotifications.length > 0 && (
-                  <div style={{ marginTop: 36, borderTop: '1px solid var(--border)', paddingTop: 24 }}>
-                    <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--color-text)', marginBottom: 16 }}>Posted Announcements ({sentNotifications.length})</h3>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                      {sentNotifications.map(n => (
-                        <div
-                          key={n.id}
-                          style={{
-                            background: n.is_important ? 'rgba(239, 68, 68, 0.08)' : 'var(--bg-input)',
-                            border: `1px solid ${n.is_important ? 'rgba(239, 68, 68, 0.4)' : 'var(--border)'}`,
-                            borderRadius: 12,
-                            padding: 16
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, marginBottom: 6 }}>
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
-                                <span className="badge badge-green" style={{ fontSize: 11 }}>{n.type || 'General'}</span>
-                                {n.is_important && <span className="badge" style={{ fontSize: 11, background: '#ef4444', color: '#fff' }}>IMPORTANT</span>}
-                                {n.image_url && <span className="badge badge-violet" style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 3 }}><ImageIcon size={10} /> Photo Attached</span>}
-                                <span style={{ fontSize: 11, color: 'var(--color-text-faint)' }}>Audience: {n.target}</span>
-                              </div>
-                              <h4 style={{ fontWeight: 800, color: 'var(--color-text)', margin: 0, fontSize: 15 }}>{n.title}</h4>
-                            </div>
-
-                            <SplitActions
-                              primaryLabel="Manage"
-                              primaryIcon={Settings}
-                              onPrimaryClick={() => setDeleteAnnTarget(n)}
-                              dropdownActions={[
-                                { label: 'Delete Announcement', icon: Trash2, onClick: () => setDeleteAnnTarget(n), destructive: true }
-                              ]}
-                              ariaLabel="More announcement actions"
-                            />
-                          </div>
-
-                          {n.image_url && (
-                            <div style={{ marginTop: 10, marginBottom: 8 }}>
-                              <img
-                                src={n.image_url}
-                                alt={n.title}
-                                style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border)' }}
-                              />
-                            </div>
-                          )}
-
-                          <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '6px 0 0', whiteSpace: 'pre-line' }}>{n.message}</p>
-                          <div style={{ fontSize: 11, color: 'var(--color-text-faint)', marginTop: 8 }}>
-                            Posted: {new Date(n.created_at || n.timestamp || Date.now()).toLocaleString()}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
             {/* ── APPROVALS (Faculty embedded tab) ── */}
             {tab === 'approvals' && isFacultyRole && (
               <Approvals embedded />
@@ -1340,16 +1058,14 @@ export default function Admin() {
         />
       )}
 
-      {/* ── Confirm Announcement Delete Modal ── */}
-      {deleteAnnTarget && (
-        <ConfirmModal
-          isOpen={Boolean(deleteAnnTarget)}
-          title="Delete Announcement?"
-          message={`Are you sure you want to delete "${deleteAnnTarget.title}"? This cannot be undone.`}
-          confirmText="Delete Announcement"
-          confirmVariant="danger"
-          onConfirm={handleDeleteAnnouncementConfirm}
-          onCancel={() => setDeleteAnnTarget(null)}
+      {/* ── Marksheet Upload Modal ── */}
+      {showMarksheetModal && (
+        <MarksheetUploadModal
+          onClose={() => setShowMarksheetModal(false)}
+          onSuccess={() => {
+            loadManagedStudents();
+          }}
+          showToast={showToast}
         />
       )}
 

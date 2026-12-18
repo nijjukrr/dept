@@ -16,7 +16,7 @@ export default function CgpaLeaderboard() {
   const [error, setError] = useState(null);
   const [batchFilter, setBatchFilter] = useState('2025-2029');
   const [classFilter, setClassFilter] = useState('all');
-  const [semesterFilter, setSemesterFilter] = useState('all');
+  const [semesterFilter, setSemesterFilter] = useState('Semester 2');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -213,7 +213,7 @@ export default function CgpaLeaderboard() {
             const rankTitle = rank === 1 ? '1st Rank' : rank === 2 ? '2nd Rank' : '3rd Rank';
             return (
               <div
-                key={s.roll_no}
+                key={`${s.roll_no}-${s.semester}`}
                 className="card"
                 style={{
                   position: 'relative',
@@ -380,7 +380,7 @@ export default function CgpaLeaderboard() {
                 const isTop10 = overallRank <= 10;
                 return (
                   <tr
-                    key={s.roll_no}
+                    key={`${s.roll_no}-${s.semester}`}
                     style={{
                       borderBottom: '1px solid var(--border, rgba(255, 255, 255, 0.05))',
                       transition: 'background 0.15s ease'

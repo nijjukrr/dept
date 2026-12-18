@@ -1,5 +1,7 @@
 const { createClient } = require('@supabase/supabase-js');
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 const rawUrl = process.env.SUPABASE_URL;
 const rawKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY;
@@ -13,6 +15,18 @@ const isConfigured = Boolean(
   !rawKey.includes('your_') &&
   !rawKey.includes('placeholder')
 );
+
+function getHyphenSection(rollNo) {
+  if (!rollNo || typeof rollNo !== 'string') return 'CSE-A';
+  const match = rollNo.trim().match(/(\d{3})$/);
+  if (!match) return 'CSE-A';
+  const num = parseInt(match[1], 10);
+  if (num >= 1 && num <= 64) return 'CSE-A';
+  if (num >= 65 && num <= 125) return 'CSE-B';
+  if (num >= 126 && num <= 188) return 'CSE-C';
+  if (num >= 189 && num <= 240) return 'CSE-D';
+  return 'CSE-E';
+}
 
 function createInMemorySupabase() {
   const tables = {
@@ -32,6 +46,155 @@ function createInMemorySupabase() {
     leaderboard_snapshots: [],
     audit_logs: [],
   };
+
+  function recomputeCgpaLeaderboard() {
+    const academicByRoll = new Map(tables.academic_students.map(s => [s.roll_no, s]));
+    const grouped = new Map();
+
+    for (const r of tables.student_semester_results) {
+      const stu = academicByRoll.get(r.roll_no);
+      if (!stu) continue;
+      const row = {
+        roll_no: stu.roll_no,
+        user_id: stu.user_id,
+        name: stu.name,
+        class: stu.class,
+        batch: stu.batch,
+        photo_path: stu.photo_path || '',
+        identity_status: stu.identity_status || 'exact_name_match',
+        semester: r.semester,
+        exam_session: r.exam_session,
+        sgpa: r.sgpa,
+        cgpa: r.cgpa,
+        semester_credits: r.semester_credits,
+        earned_credits: r.earned_credits,
+        cumulative_credits: r.cumulative_credits,
+        batch_rank: 1,
+        class_rank: 1,
+      };
+      const key = `${stu.batch}|${r.semester}|${r.exam_session}`;
+      if (!grouped.has(key)) grouped.set(key, []);
+      grouped.get(key).push(row);
+    }
+
+    const leaderboardRows = [];
+    for (const groupRows of grouped.values()) {
+      groupRows.sort((a, b) => (b.cgpa || 0) - (a.cgpa || 0) || a.roll_no.localeCompare(b.roll_no));
+      let batchRank = 0;
+      let prevBatchCgpa = null;
+      const classCounters = new Map();
+
+      for (const row of groupRows) {
+        if (prevBatchCgpa !== row.cgpa) {
+          batchRank += 1;
+          prevBatchCgpa = row.cgpa;
+        }
+        row.batch_rank = batchRank;
+
+        const cls = row.class || 'ALL';
+        const cState = classCounters.get(cls) || { rank: 0, prev: null };
+        if (cState.prev !== row.cgpa) {
+          cState.rank += 1;
+          cState.prev = row.cgpa;
+        }
+        classCounters.set(cls, cState);
+        row.class_rank = row.class ? cState.rank : null;
+
+        leaderboardRows.push(row);
+      }
+    }
+
+    tables.student_cgpa_leaderboard = leaderboardRows;
+  }
+
+  // Load parsed MARKS PDFs snapshot if available
+  const marksSeedPath = path.join(__dirname, 'marks_seed.json');
+  if (fs.existsSync(marksSeedPath)) {
+    try {
+      const seed = JSON.parse(fs.readFileSync(marksSeedPath, 'utf-8'));
+      const seenStudents = new Map();
+
+      for (const sem of (seed.semesters || [])) {
+        if (!sem.roll_no) continue;
+        const roll = String(sem.roll_no).trim().toUpperCase();
+        const section = getHyphenSection(roll);
+        if (!seenStudents.has(roll)) {
+          const cleanName = String(sem.name || roll).trim();
+          seenStudents.set(roll, {
+            roll_no: roll,
+            name: cleanName,
+            class: section,
+            batch: '2025-2029',
+            pdf_page: sem.source_rank || 1,
+          });
+        }
+
+        tables.student_semester_results.push({
+          roll_no: roll,
+          semester: sem.semester,
+          exam_session: sem.exam_session,
+          sgpa: sem.sgpa,
+          cgpa: sem.cgpa,
+          semester_credits: sem.semester_credits,
+          earned_credits: sem.earned_credits,
+          cumulative_credits: sem.cumulative_credits,
+          source: sem.source || 'MARKS',
+          source_rank: sem.source_rank || 1,
+        });
+      }
+
+      for (const stu of seenStudents.values()) {
+        tables.users.push({
+          id: stu.roll_no,
+          email: '',
+          role: 'student',
+          created_at: new Date().toISOString(),
+        });
+        tables.students.push({
+          user_id: stu.roll_no,
+          name: stu.name,
+          roll_no: stu.roll_no,
+          reg_no: stu.roll_no,
+          year: 1,
+          class: stu.class,
+          batch: stu.batch,
+        });
+        tables.academic_students.push({
+          roll_no: stu.roll_no,
+          user_id: stu.roll_no,
+          umis_no: stu.roll_no,
+          name: stu.name,
+          email: '',
+          class: stu.class,
+          batch: stu.batch,
+          institution_roll_no: stu.roll_no,
+          photo_path: '',
+          pdf_page: stu.pdf_page,
+          identity_status: 'exact_name_match',
+        });
+      }
+
+      for (const c of (seed.courses || [])) {
+        if (!c.roll_no) continue;
+        tables.student_course_results.push({
+          roll_no: String(c.roll_no).trim().toUpperCase(),
+          course_semester: c.course_semester,
+          exam_session: c.exam_session,
+          course_code: c.course_code,
+          course_name: c.course_name,
+          credits: c.credits,
+          grade: c.grade,
+          grade_points: c.grade_points,
+          result: c.result,
+          pdf_page: c.pdf_page || 1,
+        });
+      }
+
+      recomputeCgpaLeaderboard();
+    } catch (err) {
+      console.warn('Warning: failed to load marks_seed.json:', err.message);
+    }
+  }
 
   const getTable = (name) => {
     if (!tables[name]) tables[name] = [];
@@ -172,14 +335,22 @@ function createInMemorySupabase() {
           rows.push(row);
           return projectRow(row, this.selectCols);
         });
+        if (this.tableName === 'student_semester_results' || this.tableName === 'academic_students') {
+          recomputeCgpaLeaderboard();
+        }
         return this._formatResult(inserted, inserted.length);
       }
 
       if (this.op === 'upsert') {
-        const conflictKey = this.upsertOpts.onConflict || 'id';
+        const conflictCols = String(this.upsertOpts.onConflict || 'id')
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean);
+
         const out = this.payload.map(item => {
-          const idx = item[conflictKey] !== undefined
-            ? rows.findIndex(r => r[conflictKey] === item[conflictKey])
+          const hasAllKeys = conflictCols.length > 0 && conflictCols.every(k => item[k] !== undefined);
+          const idx = hasAllKeys
+            ? rows.findIndex(r => conflictCols.every(k => r[k] === item[k]))
             : -1;
           if (idx >= 0) {
             rows[idx] = { ...rows[idx], ...item };
@@ -193,6 +364,9 @@ function createInMemorySupabase() {
           rows.push(row);
           return projectRow(row, this.selectCols);
         });
+        if (this.tableName === 'student_semester_results' || this.tableName === 'academic_students') {
+          recomputeCgpaLeaderboard();
+        }
         return this._formatResult(out, out.length);
       }
 
@@ -204,6 +378,9 @@ function createInMemorySupabase() {
             updated.push(projectRow(rows[i], this.selectCols));
           }
         }
+        if (this.tableName === 'student_semester_results' || this.tableName === 'academic_students') {
+          recomputeCgpaLeaderboard();
+        }
         return this._formatResult(updated, updated.length);
       }
 
@@ -214,6 +391,9 @@ function createInMemorySupabase() {
             deleted.push(projectRow(rows[i], this.selectCols));
             rows.splice(i, 1);
           }
+        }
+        if (this.tableName === 'student_semester_results' || this.tableName === 'academic_students') {
+          recomputeCgpaLeaderboard();
         }
         return this._formatResult(deleted, deleted.length);
       }
@@ -270,9 +450,9 @@ function createInMemorySupabase() {
     rpc: async () => ({ data: { success: true }, error: null }),
     storage: {
       from: () => ({
-        upload: async (path) => ({ data: { path }, error: null }),
-        createSignedUrl: async (path) => ({ data: { signedUrl: `/uploads/${path}` }, error: null }),
-        getPublicUrl: (path) => ({ data: { publicUrl: `/uploads/${path}` } }),
+        upload: async (p) => ({ data: { path: p }, error: null }),
+        createSignedUrl: async (p) => ({ data: { signedUrl: `/uploads/${p}` }, error: null }),
+        getPublicUrl: (p) => ({ data: { publicUrl: `/uploads/${p}` } }),
         remove: async () => ({ data: [], error: null }),
       }),
     },
@@ -292,11 +472,11 @@ function calcPoints(type, position, duration) {
       if (position === '3rd') return 40;
       return 10;
     case 'internship':
-      if (duration === 'long')   return 70;
+      if (duration === 'long') return 70;
       if (duration === 'medium') return 40;
       return 20;
-    case 'course':        return 15;
-    case 'project':       return 25;
+    case 'course': return 15;
+    case 'project': return 25;
     case 'certification': return 10;
     default: return 5;
   }
