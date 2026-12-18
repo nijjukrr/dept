@@ -15,6 +15,25 @@ function generateTemporaryPassword() {
   return crypto.randomBytes(6).toString('hex'); // 12 random hex characters
 }
 
+function deriveClassRollNo(regNo) {
+  const str = String(regNo || '').trim().toUpperCase();
+  const fullMatch = str.match(/7140(\d{2})104(\d{3})$/);
+  if (fullMatch) return `${fullMatch[1]}CSE${fullMatch[2]}`;
+  return str;
+}
+
+async function resolveClassTeacher(studentClass) {
+  if (!studentClass) return '';
+  const { data: advisors } = await supabase
+    .from('faculty')
+    .select('name, is_hod')
+    .eq('advising_class', studentClass);
+  const match = (advisors || []).find(f => !f.is_hod && f.name && !f.name.startsWith('ADVISOR '))
+    || (advisors || []).find(f => !f.is_hod)
+    || (advisors || [])[0];
+  return match?.name || `ADVISOR ${studentClass}`;
+}
+
 // ─── GET /api/admin/overview-stats ───────────────────────────────────────────
 router.get('/overview-stats', async (req, res) => {
   try {
@@ -140,15 +159,20 @@ router.post('/students', async (req, res) => {
     return res.status(500).json({ error: 'Failed to create user.', details: uErr.message });
   }
 
+  const normalizedRoll = roll_no.trim().toUpperCase();
+  const normalizedReg = reg_no ? reg_no.trim().toUpperCase() : null;
+  const classTeacher = await resolveClassTeacher(studentClass);
+
   // Insert into students
   const { data: profile, error: pErr } = await supabase
     .from('students')
     .insert({
       user_id: newUser.id,
       name: name.trim().toUpperCase(),
-      roll_no: roll_no.trim().toUpperCase(),
-      reg_no: reg_no ? reg_no.trim() : null,
+      roll_no: normalizedRoll,
+      reg_no: normalizedReg,
       class: studentClass,
+      class_teacher: classTeacher,
       batch: studentBatch,
       date_of_birth: date_of_birth || null,
     })
@@ -161,13 +185,165 @@ router.post('/students', async (req, res) => {
     return res.status(500).json({ error: 'Failed to create student profile.', details: pErr.message });
   }
 
+  // Also ensure academic_students record exists for Marksheet / CGPA linking
+  try {
+    await supabase.from('academic_students').upsert({
+      roll_no: normalizedRoll,
+      reg_no: normalizedReg || normalizedRoll,
+      user_id: newUser.id,
+      umis_no: normalizedReg || normalizedRoll,
+      name: name.trim().toUpperCase(),
+      email: email.trim().toLowerCase(),
+      class: studentClass,
+      class_teacher: classTeacher,
+      batch: studentBatch || '2025-2029',
+      institution_roll_no: normalizedReg || normalizedRoll,
+      photo_path: '',
+      pdf_page: 1,
+      identity_status: 'exact_name_match',
+    }, { onConflict: 'roll_no' });
+  } catch { /* non-blocking if mocked in tests */ }
+
   // Clear cache for admin students
   await cache.delPrefix('admin:students:');
   await cache.delPrefix('leaderboard:');
   await cache.delPrefix('users:');
+  await cache.delPrefix('academics:');
 
   // Return temporary password ONCE to authorized admin at account creation
   res.status(201).json({ ...profile, id: newUser.id, user_id: newUser.id, email, temporary_password: tempPassword });
+});
+
+// ─── POST /api/admin/students/import ──────────────────────────────────────────
+router.post('/students/import', async (req, res) => {
+  const scope = await getAdminScope(req.user.id, req.user.role);
+  const rows = Array.isArray(req.body?.students) ? req.body.students : [];
+  if (!rows.length) return res.status(400).json({ error: 'No students provided for import.' });
+
+  if (!scope.hasFullAccess && (!scope.advisingClass || !scope.advisingBatch)) {
+    return res.status(403).json({ error: 'You are not assigned to any class to import students.' });
+  }
+
+  let imported = 0;
+  let skipped = 0;
+  const errors = [];
+
+  for (const raw of rows) {
+    const name = String(raw.name || '').trim().toUpperCase();
+    const rawReg = String(raw.regno || raw.reg_no || raw.roll_no || '').trim().toUpperCase();
+    const email = String(raw.email || (rawReg ? `${rawReg.toLowerCase()}@cse.portal` : '')).trim().toLowerCase();
+    const rollNo = String(raw.roll_no || deriveClassRollNo(rawReg)).trim().toUpperCase();
+    const regNo = rawReg || rollNo;
+    const studentClass = scope.hasFullAccess
+      ? (String(raw.class || '').trim() || getSectionFromRegisterNo(regNo) || 'CSE-A')
+      : scope.advisingClass;
+    const studentBatch = scope.hasFullAccess
+      ? (String(raw.batch || '').trim() || '2025-2029')
+      : scope.advisingBatch;
+
+    if (!name || !rollNo || !email) {
+      skipped++;
+      errors.push({ name: name || 'Unknown', email, reason: 'Missing required name, register/roll number, or email.' });
+      continue;
+    }
+
+    const tempPassword = String(raw.password || 'student123');
+    const password_hash = await bcrypt.hash(tempPassword, 10);
+
+    const { data: newUser, error: uErr } = await supabase
+      .from('users')
+      .insert({ email, password_hash, role: 'student', must_change_password: false })
+      .select('id')
+      .single();
+
+    if (uErr || !newUser) {
+      skipped++;
+      errors.push({ name, email, reason: uErr?.code === '23505' ? 'Email already exists.' : (uErr?.message || 'Failed to create user.') });
+      continue;
+    }
+
+    const classTeacher = await resolveClassTeacher(studentClass);
+    const { error: pErr } = await supabase
+      .from('students')
+      .insert({
+        user_id: newUser.id,
+        name,
+        roll_no: rollNo,
+        reg_no: regNo,
+        class: studentClass,
+        class_teacher: classTeacher,
+        batch: studentBatch,
+        date_of_birth: raw.dateOfBirth || raw.date_of_birth || null,
+      });
+
+    if (pErr) {
+      await supabase.from('users').delete().eq('id', newUser.id);
+      skipped++;
+      errors.push({ name, email, reason: pErr.code === '23505' ? 'Roll number already exists.' : pErr.message });
+      continue;
+    }
+
+    try {
+      await supabase.from('academic_students').upsert({
+        roll_no: rollNo,
+        reg_no: regNo,
+        user_id: newUser.id,
+        umis_no: regNo,
+        name,
+        email,
+        class: studentClass,
+        class_teacher: classTeacher,
+        batch: studentBatch,
+        institution_roll_no: regNo,
+        photo_path: '',
+        pdf_page: 1,
+        identity_status: 'exact_name_match',
+      }, { onConflict: 'roll_no' });
+    } catch { /* non-blocking */ }
+
+    imported++;
+  }
+
+  await cache.delPrefix('admin:students:');
+  await cache.delPrefix('leaderboard:');
+  await cache.delPrefix('users:');
+  await cache.delPrefix('academics:');
+
+  res.json({ success: imported, imported, skipped, errors });
+});
+
+// ─── POST /api/admin/students/:id/reset-password ──────────────────────────────
+router.post('/students/:id/reset-password', async (req, res) => {
+  const { id } = req.params;
+  const scope = await getAdminScope(req.user.id, req.user.role);
+
+  const { data: currentStudent } = await supabase
+    .from('students')
+    .select('user_id, class, batch')
+    .eq('user_id', id)
+    .maybeSingle();
+
+  if (!currentStudent) {
+    return res.status(404).json({ error: 'Student not found.' });
+  }
+
+  if (!scope.hasFullAccess && (currentStudent.class !== scope.advisingClass || currentStudent.batch !== scope.advisingBatch)) {
+    return res.status(403).json({ error: 'You can only reset passwords for students in your assigned class.' });
+  }
+
+  const newPassword = (req.body?.password && String(req.body.password).trim()) || 'student123';
+  const password_hash = await bcrypt.hash(newPassword, 10);
+
+  const { error } = await supabase
+    .from('users')
+    .update({ password_hash, must_change_password: false })
+    .eq('id', id);
+
+  if (error) {
+    return res.status(500).json({ error: 'Failed to reset student password.', details: error.message });
+  }
+
+  res.json({ success: true, message: 'Password reset successfully.', temporary_password: newPassword });
 });
 
 // ─── PATCH /api/admin/students/:id ───────────────────────────────────────────
@@ -656,6 +832,7 @@ router.delete('/faculty/:id', strictAdminMiddleware, async (req, res) => {
   if (!rpcErr && rpcRes) {
     if (rpcRes.success) {
       await cache.del('admin:faculty');
+      await cache.delPrefix('admin:students:');
       return res.json({ message: rpcRes.message || 'Faculty deleted successfully.' });
     }
     const statusCode = rpcRes.code === 'NOT_FOUND' ? 404 : (rpcRes.code?.startsWith('FORBIDDEN') ? 403 : 400);

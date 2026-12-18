@@ -105,8 +105,9 @@ export default function Admin() {
     Promise.allSettled([
       client.get('/admin/students'),
       client.get('/achievements/recent/approved'),
-      client.get('/admin/overview-stats')
-    ]).then(([uRes, recRes, statRes]) => {
+      client.get('/admin/overview-stats'),
+      ...(isFullAdmin ? [client.get('/admin/faculty')] : [])
+    ]).then(([uRes, recRes, statRes, facRes]) => {
       if (uRes.status === 'fulfilled') setStudents(uRes.value.data);
       if (recRes.status === 'fulfilled' && Array.isArray(recRes.value.data)) {
         setRecentApproved(recRes.value.data);
@@ -114,8 +115,11 @@ export default function Admin() {
       if (statRes.status === 'fulfilled' && statRes.value.data) {
         setOverviewStats(statRes.value.data);
       }
+      if (facRes && facRes.status === 'fulfilled' && Array.isArray(facRes.value.data)) {
+        setFaculties(facRes.value.data);
+      }
     }).finally(() => setLoading(false));
-  }, []);
+  }, [isFullAdmin]);
 
   // Load managed students
   const loadManagedStudents = useCallback(async () => {
@@ -236,8 +240,10 @@ export default function Admin() {
   const handleStudentSaved = (savedStudent, isEdit) => {
     if (isEdit) {
       setManagedStudents(prev => prev.map(s => s.id === savedStudent.id ? { ...s, ...savedStudent } : s));
+      setStudents(prev => prev.map(s => s.id === savedStudent.id ? { ...s, ...savedStudent } : s));
     } else {
       loadManagedStudents();
+      client.get('/admin/students').then(r => { if (Array.isArray(r.data)) setStudents(r.data); }).catch(() => {});
     }
   };
 
@@ -278,10 +284,11 @@ export default function Admin() {
 
   const handleResetPassword = async (s) => {
     try {
-      await client.post(`/admin/students/${s.id}/reset-password`);
-      showToast(<span><Key size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} /> Password reset for {s.name}.</span>);
-    } catch {
-      showToast('Failed to reset password.', 'error');
+      const res = await client.post(`/admin/students/${s.id}/reset-password`);
+      const pwd = res.data?.temporary_password || 'student123';
+      showToast(<span><Key size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} /> Password reset for {s.name}: <b>{pwd}</b></span>);
+    } catch (err) {
+      showToast(err.response?.data?.error || 'Failed to reset password.', 'error');
     }
   };
 

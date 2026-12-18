@@ -43,7 +43,7 @@ function cleanName(str) {
 async function loadStudentLookupMap() {
   const { data, error } = await supabase
     .from('academic_students')
-    .select('roll_no, name, umis_no, institution_roll_no, class, batch');
+    .select('roll_no, reg_no, name, umis_no, institution_roll_no, class, batch');
 
   if (error || !data) {
     throw new Error('Failed to load academic students for matching: ' + (error?.message || 'unknown error'));
@@ -54,6 +54,7 @@ async function loadStudentLookupMap() {
 
   for (const s of data) {
     if (s.roll_no) byRoll.set(s.roll_no.trim().toUpperCase(), s);
+    if (s.reg_no) byRoll.set(s.reg_no.trim().toUpperCase(), s);
     if (s.institution_roll_no) byRoll.set(s.institution_roll_no.trim().toUpperCase(), s);
     if (s.umis_no) byRoll.set(s.umis_no.trim().toUpperCase(), s);
 
@@ -215,6 +216,7 @@ async function processSpreadsheetMarksheet(buffer, filename, defaultOptions = {}
 
         studentCourses.push({
           roll_no: studentRoll,
+          reg_no: matched.reg_no || matched.institution_roll_no || null,
           course_semester: semesterNumber,
           exam_session: examSession,
           course_code: subCol.trim().toUpperCase(),
@@ -250,6 +252,7 @@ async function processSpreadsheetMarksheet(buffer, filename, defaultOptions = {}
 
     matchedSemesters.push({
       roll_no: studentRoll,
+      reg_no: matched.reg_no || matched.institution_roll_no || null,
       semester: semesterNumber,
       exam_session: examSession,
       sgpa: parsedSgpa !== null && !isNaN(parsedSgpa) ? parsedSgpa : 7.5,
@@ -266,16 +269,18 @@ async function processSpreadsheetMarksheet(buffer, filename, defaultOptions = {}
 
   // Upsert to Supabase
   if (matchedSemesters.length > 0) {
+    const semDeduped = [...new Map(matchedSemesters.map(s => [`${s.roll_no}|${s.semester}|${s.exam_session}`, s])).values()];
     const { error: semErr } = await supabase
       .from('student_semester_results')
-      .upsert(matchedSemesters, { onConflict: 'roll_no,semester,exam_session' });
+      .upsert(semDeduped, { onConflict: 'roll_no,semester,exam_session' });
     if (semErr) throw new Error('Failed to update semester results: ' + semErr.message);
   }
 
   if (matchedCourses.length > 0) {
+    const courseDeduped = [...new Map(matchedCourses.map(c => [`${c.roll_no}|${c.course_code}|${c.exam_session}`, c])).values()];
     const { error: courseErr } = await supabase
       .from('student_course_results')
-      .upsert(matchedCourses, { onConflict: 'roll_no,course_code,exam_session' });
+      .upsert(courseDeduped, { onConflict: 'roll_no,course_code,exam_session' });
     if (courseErr) throw new Error('Failed to update course results: ' + courseErr.message);
   }
 
@@ -312,6 +317,7 @@ async function processPdfMarksheet(filePath, originalFilename = 'marksheet.pdf',
     if (matched) {
       semestersToUpsert.push({
         roll_no: matched.roll_no,
+        reg_no: matched.reg_no || matched.institution_roll_no || null,
         semester: defaultOptions.semester ? parseInt(defaultOptions.semester, 10) : s.semester,
         exam_session: defaultOptions.exam_session || s.exam_session,
         sgpa: s.sgpa,
@@ -332,6 +338,7 @@ async function processPdfMarksheet(filePath, originalFilename = 'marksheet.pdf',
     if (matched) {
       coursesToUpsert.push({
         roll_no: matched.roll_no,
+        reg_no: matched.reg_no || matched.institution_roll_no || null,
         course_semester: defaultOptions.semester ? parseInt(defaultOptions.semester, 10) : c.course_semester,
         exam_session: defaultOptions.exam_session || c.exam_session,
         course_code: c.course_code,
@@ -346,10 +353,13 @@ async function processPdfMarksheet(filePath, originalFilename = 'marksheet.pdf',
   }
 
   // Batch upsert to database
-  if (semestersToUpsert.length > 0) {
+  const uniqueSemesters = [...new Map(semestersToUpsert.map(s => [`${s.roll_no}|${s.semester}|${s.exam_session}`, s])).values()];
+  const uniqueCourses = [...new Map(coursesToUpsert.map(c => [`${c.roll_no}|${c.course_code}|${c.exam_session}`, c])).values()];
+
+  if (uniqueSemesters.length > 0) {
     const BATCH = 100;
-    for (let i = 0; i < semestersToUpsert.length; i += BATCH) {
-      const batch = semestersToUpsert.slice(i, i + BATCH);
+    for (let i = 0; i < uniqueSemesters.length; i += BATCH) {
+      const batch = uniqueSemesters.slice(i, i + BATCH);
       const { error } = await supabase
         .from('student_semester_results')
         .upsert(batch, { onConflict: 'roll_no,semester,exam_session' });
@@ -357,10 +367,10 @@ async function processPdfMarksheet(filePath, originalFilename = 'marksheet.pdf',
     }
   }
 
-  if (coursesToUpsert.length > 0) {
+  if (uniqueCourses.length > 0) {
     const BATCH = 200;
-    for (let i = 0; i < coursesToUpsert.length; i += BATCH) {
-      const batch = coursesToUpsert.slice(i, i + BATCH);
+    for (let i = 0; i < uniqueCourses.length; i += BATCH) {
+      const batch = uniqueCourses.slice(i, i + BATCH);
       const { error } = await supabase
         .from('student_course_results')
         .upsert(batch, { onConflict: 'roll_no,course_code,exam_session' });
@@ -373,9 +383,9 @@ async function processPdfMarksheet(filePath, originalFilename = 'marksheet.pdf',
 
   return {
     totalRecords: parsed.semesters?.length || 0,
-    matchedStudents: semestersToUpsert.length,
-    coursesUpdated: coursesToUpsert.length,
-    semestersUpdated: semestersToUpsert.length,
+    matchedStudents: uniqueSemesters.length,
+    coursesUpdated: uniqueCourses.length,
+    semestersUpdated: uniqueSemesters.length,
     unmatchedCount: unmatchedPages.length,
     unmatched: unmatchedPages.slice(0, 20)
   };
