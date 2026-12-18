@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import client from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
+import './PlacementPrep.css';
 
 const DIFF_STYLE = {
   Easy: { bg: 'rgba(16, 185, 129, 0.14)', color: '#10b981', border: 'rgba(16, 185, 129, 0.28)' },
@@ -33,15 +34,23 @@ const TABS = [
   { id: 'board', label: 'Board', icon: Trophy },
 ];
 
-function CircularRing({ pct = 0, size = 84, stroke = 8, trackColor = 'rgba(148,163,184,0.2)', strokeColor = '#16a34a', textColor = 'var(--color-text)', subtext }) {
+function CircularRing({
+  pct = 0,
+  size = 84,
+  stroke = 8,
+  trackColor = 'rgba(148,163,184,0.2)',
+  strokeColor = '#16a34a',
+  textColor = 'var(--color-text)',
+  subtext,
+}) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const clamped = Math.max(0, Math.min(100, pct));
   const offset = c - (clamped / 100) * c;
 
   return (
-    <div className="relative inline-flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+    <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: size, height: size }}>
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={trackColor} strokeWidth={stroke} />
         <circle
           cx={size / 2}
@@ -56,12 +65,12 @@ function CircularRing({ pct = 0, size = 84, stroke = 8, trackColor = 'rgba(148,1
           style={{ transition: 'stroke-dashoffset 0.5s ease' }}
         />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <span className="font-bold leading-none" style={{ fontSize: size * 0.22, color: textColor }}>
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <span style={{ fontWeight: 800, lineHeight: 1, fontSize: Math.round(size * 0.22), color: textColor }}>
           {clamped}%
         </span>
         {subtext && (
-          <span className="text-[10px] mt-0.5 opacity-80" style={{ color: textColor }}>
+          <span style={{ fontSize: 10, marginTop: 2, opacity: 0.85, color: textColor }}>
             {subtext}
           </span>
         )}
@@ -88,8 +97,8 @@ function DifficultyDonut({ easySolved, medSolved, hardSolved }) {
   let cumulative = 0;
 
   return (
-    <div className="relative inline-flex items-center justify-center shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90">
+    <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: size, height: size }}>
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(148,163,184,0.18)" strokeWidth={stroke} />
         {segments.map((seg) => {
           if (seg.val <= 0) return null;
@@ -113,9 +122,9 @@ function DifficultyDonut({ easySolved, medSolved, hardSolved }) {
           );
         })}
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="text-2xl font-bold" style={{ color: 'var(--color-text)' }}>{total}</span>
-        <span className="text-[11px] uppercase tracking-wider font-semibold" style={{ color: 'var(--color-text-muted)' }}>
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+        <span style={{ fontSize: 26, fontWeight: 800, color: 'var(--color-text)' }}>{total}</span>
+        <span style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--color-text-muted)' }}>
           Solved
         </span>
       </div>
@@ -127,7 +136,7 @@ function SkillsRadarSvg({ skills = [] }) {
   const count = skills.length || 5;
   const cx = 130;
   const cy = 120;
-  const maxR = 78;
+  const maxR = 76;
 
   const angleFor = (idx) => (Math.PI * 2 * idx) / count - Math.PI / 2;
   const pointAt = (idx, ratio) => {
@@ -140,7 +149,7 @@ function SkillsRadarSvg({ skills = [] }) {
   const polyPoints = dataPoints.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
 
   return (
-    <svg viewBox="0 0 260 245" className="w-full max-w-[260px] mx-auto">
+    <svg viewBox="0 0 260 245" style={{ width: '100%', maxWidth: 260, margin: '0 auto', display: 'block' }}>
       {rings.map((ring) => {
         const pts = Array.from({ length: count }, (_, i) => pointAt(i, ring))
           .map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`)
@@ -162,12 +171,7 @@ function SkillsRadarSvg({ skills = [] }) {
       })}
       {skills.length > 0 && (
         <>
-          <polygon
-            points={polyPoints}
-            fill="rgba(22, 163, 74, 0.22)"
-            stroke="#16a34a"
-            strokeWidth="2"
-          />
+          <polygon points={polyPoints} fill="rgba(22, 163, 74, 0.22)" stroke="#16a34a" strokeWidth="2" />
           {dataPoints.map(([x, y], i) => (
             <circle key={i} cx={x} cy={y} r="4" fill="#16a34a" stroke="#ffffff" strokeWidth="1.5" />
           ))}
@@ -200,37 +204,30 @@ export default function PlacementPrep() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Navigation & Sheet selection
   const [activeTab, setActiveTab] = useState('problems');
-  const [activeSheet, setActiveSheet] = useState(null); // { kind: 'company'|'language'|'dsa'|'roadmapLevel', id, levelId? }
+  const [activeSheet, setActiveSheet] = useState(null);
   const [selectedRoadmapId, setSelectedRoadmapId] = useState(null);
-  const [analysisSubTab, setAnalysisSubTab] = useState('placement'); // 'placement' | 'coding'
+  const [analysisSubTab, setAnalysisSubTab] = useState('placement');
 
-  // Company grid filters
   const [companySearch, setCompanySearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [difficultyFilter, setDifficultyFilter] = useState('all');
   const [sortBy, setSortBy] = useState('default');
 
-  // Analysis Company Radar filters
   const [radarSearch, setRadarSearch] = useState('');
   const [radarStatus, setRadarStatus] = useState('all');
 
-  // Board filters
   const [boardSearch, setBoardSearch] = useState('');
   const [boardClass, setBoardClass] = useState('all');
 
-  // Problem Sheet filters
   const [probSearch, setProbSearch] = useState('');
   const [probDiff, setProbDiff] = useState('all');
   const [probTopic, setProbTopic] = useState('all');
 
-  // Calendar month navigation
   const now = new Date();
   const [calYear, setCalYear] = useState(now.getFullYear());
   const [calMonth, setCalMonth] = useState(now.getMonth());
 
-  // Interaction state
   const [togglingId, setTogglingId] = useState(null);
   const [syncingLc, setSyncingLc] = useState(false);
   const [toast, setToast] = useState(null);
@@ -299,7 +296,6 @@ export default function PlacementPrep() {
     setProbTopic('all');
   };
 
-  // Resolve live hydrated sheet details from `data`
   const resolvedSheet = useMemo(() => {
     if (!data || !activeSheet) return null;
 
@@ -514,13 +510,11 @@ export default function PlacementPrep() {
     const sections = data?.dsaSections || [];
     const allTopics = sections.flatMap((s) => s.topics || []);
     const masteredTopics = allTopics.filter((t) => t.completed).length;
-    const totalXpEarned = allTopics.reduce((s, t) => s + (t.earnedXp || 0), 0);
     const pct = summary.uniqueTotalCount > 0 ? Math.round((summary.uniqueSolvedCount / summary.uniqueTotalCount) * 100) : 0;
     return {
       pct,
       masteredTopics,
       totalTopics: allTopics.length,
-      totalXpEarned,
     };
   }, [data, summary]);
 
@@ -533,34 +527,27 @@ export default function PlacementPrep() {
 
   if (loading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex items-center justify-center py-24">
-          <div className="animate-spin rounded-full h-10 w-10 border-b-2" style={{ borderColor: '#16a34a' }} />
-        </div>
+      <div className="prep-page" style={{ display: 'flex', justifyContent: 'center', paddingTop: 90 }}>
+        <RefreshCw size={32} style={{ color: '#16a34a' }} className="spin" />
       </div>
     );
   }
 
   return (
-    <div className="max-w-[1380px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
-      {/* Toast Notification */}
+    <div className="prep-page">
       {toast && (
         <div
-          className="fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 border"
-          style={{
-            backgroundColor: toast.type === 'error' ? '#ef4444' : '#16a34a',
-            color: '#ffffff',
-            borderColor: 'transparent',
-          }}
+          className="prep-toast"
+          style={{ background: toast.type === 'error' ? '#ef4444' : '#16a34a' }}
         >
-          {toast.type === 'error' ? <Info className="w-4 h-4" /> : <CheckCircle2 className="w-4 h-4" />}
-          {toast.msg}
+          {toast.type === 'error' ? <Info size={16} /> : <CheckCircle2 size={16} />}
+          <span>{toast.msg}</span>
         </div>
       )}
 
-      {/* Top Page Header + Sub-Navigation Tabs */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6">
-        <div className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
+      {/* Top Navigation Pill Bar */}
+      <div className="prep-topbar">
+        <div className="prep-tabs">
           {TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -573,124 +560,109 @@ export default function PlacementPrep() {
                   setActiveSheet(null);
                   if (tab.id !== 'roadmaps') setSelectedRoadmapId(null);
                 }}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all cursor-pointer"
-                style={{
-                  backgroundColor: isActive ? '#16a34a' : 'transparent',
-                  color: isActive ? '#ffffff' : 'var(--color-text-muted)',
-                }}
+                className={`prep-tab-btn ${isActive ? 'active' : ''}`}
               >
-                <Icon className="w-4 h-4" />
-                {tab.label}
+                <Icon size={15} />
+                <span>{tab.label}</span>
               </button>
             );
           })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div>
           {data?.leetcodeHandle ? (
             <button
               type="button"
               onClick={handleSyncLeetCode}
               disabled={syncingLc}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all cursor-pointer disabled:opacity-60"
-              style={{ backgroundColor: 'var(--bg-card)', color: '#16a34a', borderColor: 'rgba(22,163,74,0.35)' }}
+              className="prep-sync-btn"
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncingLc ? 'animate-spin' : ''}`} />
-              {syncingLc ? 'Syncing LeetCode...' : `Sync LeetCode (@${data.leetcodeHandle})`}
+              <RefreshCw size={14} className={syncingLc ? 'spin' : ''} />
+              <span>{syncingLc ? 'Syncing LeetCode...' : `Sync LeetCode (@${data.leetcodeHandle})`}</span>
             </button>
           ) : (
-            <Link
-              to="/platforms"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all"
-              style={{ backgroundColor: 'var(--bg-card)', color: '#d97706', borderColor: 'rgba(245,158,11,0.35)' }}
-            >
-              <ExternalLink className="w-3.5 h-3.5" />
-              Link LeetCode Handle
+            <Link to="/platforms" className="prep-sync-btn warn">
+              <ExternalLink size={14} />
+              <span>Link LeetCode Handle</span>
             </Link>
           )}
         </div>
       </div>
 
-      {/* Main Content + Persistent Right Sidebar */}
-      <div className={`grid grid-cols-1 ${showSidebar ? 'xl:grid-cols-12' : ''} gap-6 items-start`}>
-        <div className={showSidebar ? 'xl:col-span-9 space-y-6' : 'space-y-6'}>
-          {/* ==============================================================
-              SHARED INTERACTIVE PROBLEM SHEET VIEW (Languages, DSA, Companies, Roadmap Levels)
-             ============================================================== */}
+      {/* Main Content + Right Sidebar Layout */}
+      <div className={`prep-layout ${showSidebar ? '' : 'full'}`}>
+        <div className="prep-main">
           {resolvedSheet ? (
-            <div className="space-y-5">
-              <div className="rounded-2xl p-6 border shadow-sm" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
+            /* SHARED INTERACTIVE PROBLEM SHEET VIEW */
+            <>
+              <div className="prep-card">
                 <button
                   type="button"
                   onClick={() => setActiveSheet(null)}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold mb-4 hover:underline cursor-pointer"
-                  style={{ color: '#16a34a' }}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontSize: 13,
+                    fontWeight: 700,
+                    color: '#16a34a',
+                    background: 'none',
+                    border: 'none',
+                    padding: 0,
+                    cursor: 'pointer',
+                    marginBottom: 14,
+                    width: 'fit-content',
+                  }}
                 >
-                  <ArrowLeft className="w-3.5 h-3.5" />
-                  {resolvedSheet.backLabel}
+                  <ArrowLeft size={15} />
+                  <span>{resolvedSheet.backLabel}</span>
                 </button>
 
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div className="flex items-center gap-4">
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                     <div
-                      className="w-14 h-14 rounded-2xl flex items-center justify-center font-bold text-lg border shrink-0"
-                      style={{ backgroundColor: resolvedSheet.badgeBg, color: resolvedSheet.badgeColor, borderColor: 'var(--border)' }}
+                      className="prep-icon-box"
+                      style={{ width: 54, height: 54, fontSize: 18, backgroundColor: resolvedSheet.badgeBg, color: resolvedSheet.badgeColor }}
                     >
                       {resolvedSheet.badgeText}
                     </div>
                     <div>
-                      <h1 className="text-xl sm:text-2xl font-bold" style={{ color: 'var(--color-text)' }}>
-                        {resolvedSheet.title}
-                      </h1>
-                      <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
-                        {resolvedSheet.subtitle}
-                      </p>
+                      <h1 className="prep-title-lg">{resolvedSheet.title}</h1>
+                      <p className="prep-subtitle">{resolvedSheet.subtitle}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-6">
-                    <div className="text-right">
-                      <p className="text-lg font-bold" style={{ color: '#16a34a' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+                    <div style={{ textAlign: 'right' }}>
+                      <div style={{ fontSize: 18, fontWeight: 800, color: '#16a34a' }}>
                         {resolvedSheet.solvedCount} / {resolvedSheet.totalProblems} Solved
-                      </p>
-                      <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
                         {resolvedSheet.earnedXp} / {resolvedSheet.totalXp} XP Earned
-                      </p>
+                      </div>
                     </div>
                     <CircularRing pct={resolvedSheet.progressPct} size={64} stroke={6} />
                   </div>
                 </div>
 
-                {/* Filter Bar */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 pt-5 border-t" style={{ borderColor: 'var(--border)' }}>
-                  <div className="relative">
-                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--color-text-muted)' }} />
+                <div className="prep-filter-bar-3">
+                  <div className="prep-input-wrap">
+                    <Search size={15} className="prep-input-icon" />
                     <input
                       type="text"
                       value={probSearch}
                       onChange={(e) => setProbSearch(e.target.value)}
                       placeholder="Search problem or topic..."
-                      className="w-full pl-9 pr-3 py-2 rounded-xl border text-sm outline-none"
-                      style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
+                      className="prep-input with-icon"
                     />
                   </div>
-                  <select
-                    value={probTopic}
-                    onChange={(e) => setProbTopic(e.target.value)}
-                    className="px-3 py-2 rounded-xl border text-sm outline-none"
-                    style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
-                  >
+                  <select value={probTopic} onChange={(e) => setProbTopic(e.target.value)} className="prep-select">
                     <option value="all">All Topics ({resolvedSheet.problems.length})</option>
                     {sheetTopics.map((t) => (
                       <option key={t} value={t}>{t}</option>
                     ))}
                   </select>
-                  <select
-                    value={probDiff}
-                    onChange={(e) => setProbDiff(e.target.value)}
-                    className="px-3 py-2 rounded-xl border text-sm outline-none"
-                    style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
-                  >
+                  <select value={probDiff} onChange={(e) => setProbDiff(e.target.value)} className="prep-select">
                     <option value="all">All Difficulties</option>
                     <option value="Easy">Easy</option>
                     <option value="Medium">Medium</option>
@@ -699,248 +671,194 @@ export default function PlacementPrep() {
                 </div>
               </div>
 
-              {/* Problems List */}
-              <div className="rounded-2xl border overflow-hidden shadow-sm" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
+              <div className="prep-problem-list">
                 {filteredSheetProblems.length === 0 ? (
-                  <div className="p-10 text-center text-sm" style={{ color: 'var(--color-text-muted)' }}>
+                  <div style={{ padding: 36, textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 13 }}>
                     No problems match your filters.
                   </div>
                 ) : (
-                  <div className="divide-y" style={{ borderColor: 'var(--border)' }}>
-                    {filteredSheetProblems.map((p, idx) => {
-                      const dStyle = DIFF_STYLE[p.difficulty] || DIFF_STYLE.Easy;
-                      const isBusy = togglingId === p.id;
-                      return (
-                        <div
-                          key={p.id}
-                          className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
-                          style={{ backgroundColor: p.solved ? 'rgba(22, 163, 74, 0.04)' : 'transparent' }}
-                        >
-                          <div className="flex items-start sm:items-center gap-3.5 min-w-0">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleProblem(p)}
-                              disabled={isBusy}
-                              title={p.solved ? 'Mark as unsolved' : 'Mark as solved'}
-                              className="w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-all cursor-pointer disabled:opacity-50"
-                              style={{
-                                backgroundColor: p.solved ? '#16a34a' : 'var(--bg-input)',
-                                borderColor: p.solved ? '#16a34a' : 'var(--border-strong)',
-                                color: '#ffffff',
-                              }}
-                            >
-                              {p.solved && <Check className="w-3.5 h-3.5 stroke-[3]" />}
-                            </button>
-
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-xs font-mono" style={{ color: 'var(--color-text-muted)' }}>
-                                  #{idx + 1}
-                                </span>
-                                <a
-                                  href={p.url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-sm font-semibold hover:underline truncate"
-                                  style={{ color: p.solved ? '#16a34a' : 'var(--color-text)' }}
-                                >
-                                  {p.title}
-                                </a>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-2 mt-1">
-                                <span
-                                  className="text-[11px] font-semibold px-2 py-0.5 rounded-md border"
-                                  style={{ backgroundColor: dStyle.bg, color: dStyle.color, borderColor: dStyle.border }}
-                                >
-                                  {p.difficulty}
-                                </span>
-                                <span
-                                  className="text-[11px] font-medium px-2 py-0.5 rounded-md"
-                                  style={{ backgroundColor: 'var(--bg-hover)', color: 'var(--color-text-muted)' }}
-                                >
-                                  {p.topic}
-                                </span>
-                                <span className="text-[11px] font-semibold" style={{ color: '#16a34a' }}>
-                                  +{p.xp} XP
-                                </span>
-                                {p.solved && p.solvedDate && (
-                                  <span className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                                    · Solved {p.solvedDate}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2 shrink-0 pl-9 sm:pl-0">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleProblem(p)}
-                              disabled={isBusy}
-                              className="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all cursor-pointer disabled:opacity-50"
-                              style={{
-                                backgroundColor: p.solved ? 'rgba(22,163,74,0.12)' : 'var(--bg-input)',
-                                color: p.solved ? '#16a34a' : 'var(--color-text)',
-                                borderColor: p.solved ? 'rgba(22,163,74,0.35)' : 'var(--border)',
-                              }}
-                            >
-                              {isBusy ? 'Saving...' : p.solved ? 'Solved ✓' : 'Mark Solved'}
-                            </button>
-                            <a
-                              href={p.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all"
-                              style={{ backgroundColor: '#16a34a', color: '#ffffff' }}
-                            >
-                              Solve on LeetCode
-                              <ExternalLink className="w-3.5 h-3.5" />
-                            </a>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          ) : (
-            <>
-              {/* ==============================================================
-                  TAB 1: PROBLEMS (Problem of the Day + Practice By Language)
-                 ============================================================== */}
-              {activeTab === 'problems' && (
-                <div className="space-y-6">
-                  {/* Problem of the Day Banner */}
-                  {data?.problemOfTheDay && (
-                    <div
-                      className="rounded-2xl p-6 border shadow-sm relative overflow-hidden"
-                      style={{
-                        backgroundColor: 'var(--bg-card)',
-                        borderColor: 'rgba(22, 163, 74, 0.35)',
-                      }}
-                    >
-                      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div className="space-y-2">
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold" style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a' }}>
-                            <Sparkles className="w-3.5 h-3.5" />
-                            Problem of the Day · Today&apos;s Spotlight
-                          </div>
-                          <h2 className="text-xl sm:text-2xl font-bold" style={{ color: 'var(--color-text)' }}>
-                            {data.problemOfTheDay.title}
-                          </h2>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span
-                              className="text-xs font-semibold px-2.5 py-0.5 rounded-md border"
-                              style={{
-                                backgroundColor: (DIFF_STYLE[data.problemOfTheDay.difficulty] || DIFF_STYLE.Medium).bg,
-                                color: (DIFF_STYLE[data.problemOfTheDay.difficulty] || DIFF_STYLE.Medium).color,
-                                borderColor: (DIFF_STYLE[data.problemOfTheDay.difficulty] || DIFF_STYLE.Medium).border,
-                              }}
-                            >
-                              {data.problemOfTheDay.difficulty}
-                            </span>
-                            <span className="text-xs font-medium px-2.5 py-0.5 rounded-md" style={{ backgroundColor: 'var(--bg-hover)', color: 'var(--color-text-muted)' }}>
-                              {data.problemOfTheDay.topic}
-                            </span>
-                            <span className="text-xs font-bold flex items-center gap-1" style={{ color: '#16a34a' }}>
-                              <Star className="w-3.5 h-3.5" />
-                              +{data.problemOfTheDay.xp} XP Reward
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  filteredSheetProblems.map((p, idx) => {
+                    const dStyle = DIFF_STYLE[p.difficulty] || DIFF_STYLE.Easy;
+                    const isBusy = togglingId === p.id;
+                    return (
+                      <div key={p.id} className={`prep-problem-row ${p.solved ? 'solved' : ''}`}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 14, minWidth: 0, flex: 1 }}>
                           <button
                             type="button"
-                            onClick={() => handleToggleProblem(data.problemOfTheDay)}
-                            disabled={togglingId === data.problemOfTheDay.id}
-                            className="px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all cursor-pointer"
-                            style={{
-                              backgroundColor: data.problemOfTheDay.solved ? 'rgba(22,163,74,0.12)' : 'var(--bg-input)',
-                              color: data.problemOfTheDay.solved ? '#16a34a' : 'var(--color-text)',
-                              borderColor: data.problemOfTheDay.solved ? 'rgba(22,163,74,0.35)' : 'var(--border)',
-                            }}
+                            onClick={() => handleToggleProblem(p)}
+                            disabled={isBusy}
+                            title={p.solved ? 'Mark as unsolved' : 'Mark as solved'}
+                            className={`prep-check-btn ${p.solved ? 'solved' : ''}`}
                           >
-                            {data.problemOfTheDay.solved ? 'Completed ✓' : 'Mark Solved'}
+                            {p.solved && <Check size={14} strokeWidth={3} />}
+                          </button>
+                          <div style={{ minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                              <span style={{ fontSize: 12, fontFamily: 'monospace', color: 'var(--color-text-muted)' }}>
+                                #{idx + 1}
+                              </span>
+                              <a
+                                href={p.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  fontSize: 14,
+                                  fontWeight: 700,
+                                  color: p.solved ? '#16a34a' : 'var(--color-text)',
+                                  textDecoration: 'none',
+                                }}
+                              >
+                                {p.title}
+                              </a>
+                            </div>
+                            <div className="prep-badge-row" style={{ marginTop: 5 }}>
+                              <span
+                                className="prep-badge"
+                                style={{ backgroundColor: dStyle.bg, color: dStyle.color, border: `1px solid ${dStyle.border}` }}
+                              >
+                                {p.difficulty}
+                              </span>
+                              <span className="prep-badge" style={{ backgroundColor: 'var(--bg-hover)', color: 'var(--color-text-muted)' }}>
+                                {p.topic}
+                              </span>
+                              <span style={{ fontSize: 11, fontWeight: 700, color: '#16a34a' }}>
+                                +{p.xp} XP
+                              </span>
+                              {p.solved && p.solvedDate && (
+                                <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
+                                  · Solved {p.solvedDate}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="prep-actions-row">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleProblem(p)}
+                            disabled={isBusy}
+                            className={`prep-btn-secondary ${p.solved ? 'solved' : ''}`}
+                            style={{ padding: '7px 12px', fontSize: 12 }}
+                          >
+                            {isBusy ? 'Saving...' : p.solved ? 'Solved ✓' : 'Mark Solved'}
                           </button>
                           <a
-                            href={data.problemOfTheDay.url}
+                            href={p.url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold shadow-sm"
-                            style={{ backgroundColor: '#16a34a', color: '#ffffff' }}
+                            className="prep-btn-primary"
+                            style={{ padding: '7px 13px', fontSize: 12 }}
                           >
-                            Solve on LeetCode
-                            <ExternalLink className="w-4 h-4" />
+                            <span>Solve on LeetCode</span>
+                            <ExternalLink size={13} />
                           </a>
                         </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              {/* TAB 1: PROBLEMS */}
+              {activeTab === 'problems' && (
+                <>
+                  {data?.problemOfTheDay && (
+                    <div className="prep-potd-card">
+                      <div>
+                        <div className="prep-potd-pill">
+                          <Sparkles size={13} />
+                          <span>Problem of the Day · Today&apos;s Spotlight</span>
+                        </div>
+                        <h2 className="prep-title-lg">{data.problemOfTheDay.title}</h2>
+                        <div className="prep-badge-row">
+                          <span
+                            className="prep-badge"
+                            style={{
+                              backgroundColor: (DIFF_STYLE[data.problemOfTheDay.difficulty] || DIFF_STYLE.Medium).bg,
+                              color: (DIFF_STYLE[data.problemOfTheDay.difficulty] || DIFF_STYLE.Medium).color,
+                              border: `1px solid ${(DIFF_STYLE[data.problemOfTheDay.difficulty] || DIFF_STYLE.Medium).border}`,
+                            }}
+                          >
+                            {data.problemOfTheDay.difficulty}
+                          </span>
+                          <span className="prep-badge" style={{ backgroundColor: 'var(--bg-hover)', color: 'var(--color-text-muted)' }}>
+                            {data.problemOfTheDay.topic}
+                          </span>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: '#16a34a', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                            <Star size={14} /> +{data.problemOfTheDay.xp} XP Reward
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="prep-actions-row">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleProblem(data.problemOfTheDay)}
+                          disabled={togglingId === data.problemOfTheDay.id}
+                          className={`prep-btn-secondary ${data.problemOfTheDay.solved ? 'solved' : ''}`}
+                        >
+                          {data.problemOfTheDay.solved ? 'Completed ✓' : 'Mark Solved'}
+                        </button>
+                        <a
+                          href={data.problemOfTheDay.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="prep-btn-primary"
+                        >
+                          <span>Solve on LeetCode</span>
+                          <ExternalLink size={15} />
+                        </a>
                       </div>
                     </div>
                   )}
 
-                  {/* Practice By Language */}
                   <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div>
-                        <h2 className="text-lg sm:text-xl font-bold" style={{ color: 'var(--color-text)' }}>
-                          Practice By Language
-                        </h2>
-                        <p className="text-xs sm:text-sm" style={{ color: 'var(--color-text-muted)' }}>
-                          {(data?.languageTracks || []).length} Languages · Build core coding fluency with real LeetCode tracks
-                        </p>
-                      </div>
+                    <div style={{ marginBottom: 14 }}>
+                      <h2 className="prep-title-lg">Practice By Language</h2>
+                      <p className="prep-subtitle">
+                        {(data?.languageTracks || []).length} Languages · Build core coding fluency with real LeetCode tracks
+                      </p>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="prep-grid-2">
                       {(data?.languageTracks || []).map((lang) => (
-                        <div
-                          key={lang.id}
-                          className="rounded-2xl p-5 border shadow-sm flex flex-col justify-between transition-all hover:shadow-md"
-                          style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}
-                        >
+                        <div key={lang.id} className="prep-card">
                           <div>
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="flex items-center gap-3">
-                                <div
-                                  className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-base border shrink-0"
-                                  style={{ backgroundColor: lang.bgTint, color: lang.color, borderColor: 'var(--border)' }}
-                                >
+                            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                <div className="prep-icon-box" style={{ backgroundColor: lang.bgTint, color: lang.color }}>
                                   {lang.short}
                                 </div>
                                 <div>
-                                  <h3 className="font-bold text-base" style={{ color: 'var(--color-text)' }}>
-                                    {lang.name}
-                                  </h3>
-                                  <p className="text-xs mt-0.5 line-clamp-1" style={{ color: 'var(--color-text-muted)' }}>
-                                    {lang.description}
-                                  </p>
+                                  <h3 className="prep-title-md">{lang.name}</h3>
+                                  <p className="prep-subtitle">{lang.description}</p>
                                 </div>
                               </div>
-                              <span className="text-xs font-bold shrink-0" style={{ color: '#16a34a' }}>
-                                {lang.progressPct}%
-                              </span>
+                              <span style={{ fontSize: 13, fontWeight: 800, color: '#16a34a' }}>{lang.progressPct}%</span>
                             </div>
 
-                            <div className="flex flex-wrap gap-1.5 mt-4">
-                              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full" style={{ backgroundColor: DIFF_STYLE.Easy.bg, color: DIFF_STYLE.Easy.color }}>
+                            <div className="prep-badge-row" style={{ marginTop: 14 }}>
+                              <span className="prep-badge" style={{ backgroundColor: DIFF_STYLE.Easy.bg, color: DIFF_STYLE.Easy.color }}>
                                 Easy {lang.easyCount}
                               </span>
-                              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full" style={{ backgroundColor: DIFF_STYLE.Medium.bg, color: DIFF_STYLE.Medium.color }}>
+                              <span className="prep-badge" style={{ backgroundColor: DIFF_STYLE.Medium.bg, color: DIFF_STYLE.Medium.color }}>
                                 Med {lang.medCount}
                               </span>
-                              <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full" style={{ backgroundColor: DIFF_STYLE.Hard.bg, color: DIFF_STYLE.Hard.color }}>
+                              <span className="prep-badge" style={{ backgroundColor: DIFF_STYLE.Hard.bg, color: DIFF_STYLE.Hard.color }}>
                                 Hard {lang.hardCount}
                               </span>
                             </div>
 
-                            <div className="mt-4">
-                              <div className="flex items-center justify-between text-xs mb-1.5" style={{ color: 'var(--color-text-muted)' }}>
+                            <div className="prep-progress-wrap">
+                              <div className="prep-progress-meta">
                                 <span>{lang.solvedCount} / {lang.totalProblems} Problems Solved</span>
-                                <span className="font-semibold" style={{ color: '#16a34a' }}>{lang.totalXp} XP</span>
+                                <span style={{ fontWeight: 700, color: '#16a34a' }}>{lang.totalXp} XP</span>
                               </div>
-                              <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-hover)' }}>
-                                <div className="h-full rounded-full transition-all" style={{ width: `${lang.progressPct}%`, backgroundColor: '#16a34a' }} />
+                              <div className="prep-progress-track">
+                                <div className="prep-progress-fill" style={{ width: `${lang.progressPct}%` }} />
                               </div>
                             </div>
                           </div>
@@ -948,8 +866,7 @@ export default function PlacementPrep() {
                           <button
                             type="button"
                             onClick={() => openSheet({ kind: 'language', id: lang.id })}
-                            className="mt-4 w-full py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer"
-                            style={{ backgroundColor: '#16a34a', color: '#ffffff' }}
+                            className="prep-btn-primary prep-btn-full"
                           >
                             Start Learning
                           </button>
@@ -957,125 +874,102 @@ export default function PlacementPrep() {
                       ))}
                     </div>
                   </div>
-                </div>
+                </>
               )}
 
-              {/* ==============================================================
-                  TAB 2: PRACTICE DSA (Linear, Non Linear, Algorithmic Techniques)
-                 ============================================================== */}
+              {/* TAB 2: PRACTICE DSA */}
               {activeTab === 'dsa' && (
-                <div className="space-y-6">
-                  {/* DSA Progress Hero */}
-                  <div className="rounded-2xl p-6 border shadow-sm flex flex-col md:flex-row items-center justify-between gap-6" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                    <div className="space-y-3 w-full">
-                      <div>
-                        <h2 className="text-xl font-bold flex items-center gap-2" style={{ color: 'var(--color-text)' }}>
-                          <Sparkles className="w-5 h-5" style={{ color: '#16a34a' }} />
-                          Your DSA Learning Progress
-                        </h2>
-                        <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
-                          Master Data Structures &amp; Algorithms topic by topic with curated LeetCode sheets.
-                        </p>
-                      </div>
+                <>
+                  <div className="prep-card">
+                    <div style={{ marginBottom: 14 }}>
+                      <h2 className="prep-title-lg" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <Sparkles size={20} style={{ color: '#16a34a' }} />
+                        <span>Your DSA Learning Progress</span>
+                      </h2>
+                      <p className="prep-subtitle">
+                        Master Data Structures &amp; Algorithms topic by topic with curated LeetCode sheets.
+                      </p>
+                    </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-1">
-                        <div className="p-3.5 rounded-xl border flex items-center gap-3" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)' }}>
-                          <CircularRing pct={dsaOverview.pct} size={56} stroke={6} />
-                          <div>
-                            <p className="text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>Overall Mastery</p>
-                            <p className="text-base font-bold" style={{ color: 'var(--color-text)' }}>{dsaOverview.pct}% Complete</p>
+                    <div className="prep-grid-3">
+                      <div className="prep-stat-tile">
+                        <CircularRing pct={dsaOverview.pct} size={56} stroke={6} />
+                        <div>
+                          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Overall Mastery</div>
+                          <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--color-text)' }}>{dsaOverview.pct}% Complete</div>
+                        </div>
+                      </div>
+                      <div className="prep-stat-tile">
+                        <div className="prep-icon-box" style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a', border: 'none' }}>
+                          <BookOpen size={20} />
+                        </div>
+                        <div>
+                          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Topics Mastered</div>
+                          <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--color-text)' }}>
+                            {dsaOverview.masteredTopics} / {dsaOverview.totalTopics}
                           </div>
                         </div>
-                        <div className="p-3.5 rounded-xl border flex items-center gap-3" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)' }}>
-                          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a' }}>
-                            <BookOpen className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <p className="text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>Topics Mastered</p>
-                            <p className="text-base font-bold" style={{ color: 'var(--color-text)' }}>
-                              {dsaOverview.masteredTopics} / {dsaOverview.totalTopics}
-                            </p>
-                          </div>
+                      </div>
+                      <div className="prep-stat-tile">
+                        <div className="prep-icon-box" style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a', border: 'none' }}>
+                          <CheckCircle2 size={20} />
                         </div>
-                        <div className="p-3.5 rounded-xl border flex items-center gap-3" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)' }}>
-                          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a' }}>
-                            <CheckCircle2 className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <p className="text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>Problems Solved</p>
-                            <p className="text-base font-bold" style={{ color: 'var(--color-text)' }}>
-                              {summary.uniqueSolvedCount} / {summary.uniqueTotalCount}
-                            </p>
+                        <div>
+                          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Problems Solved</div>
+                          <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--color-text)' }}>
+                            {summary.uniqueSolvedCount} / {summary.uniqueTotalCount}
                           </div>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* DSA Topic Sections */}
                   {(data?.dsaSections || []).map((section) => (
-                    <div key={section.section} className="space-y-3">
-                      <div>
-                        <h3 className="text-lg font-bold" style={{ color: 'var(--color-text)' }}>
-                          {section.section}
-                        </h3>
-                        <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                    <div key={section.section}>
+                      <div style={{ marginBottom: 12 }}>
+                        <h3 className="prep-title-md">{section.section}</h3>
+                        <p className="prep-subtitle">
                           {section.topicCount} DSA Topics · {section.totalProblems} problems · {section.progressPct}% complete
                         </p>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                      <div className="prep-grid-3">
                         {section.topics.map((topic) => (
-                          <div
-                            key={topic.id}
-                            className="rounded-2xl p-5 border shadow-sm flex flex-col justify-between transition-all hover:shadow-md"
-                            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}
-                          >
+                          <div key={topic.id} className="prep-card">
                             <div>
-                              <div className="flex items-start justify-between gap-2">
+                              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 }}>
                                 <div>
-                                  <h4 className="font-bold text-base" style={{ color: 'var(--color-text)' }}>
-                                    {topic.name}
-                                  </h4>
-                                  <p className="text-xs mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
-                                    {topic.subTopicCount} sub-topics · {topic.totalProblems} problems
-                                  </p>
+                                  <h4 className="prep-title-md">{topic.name}</h4>
+                                  <p className="prep-subtitle">{topic.subTopicCount} sub-topics · {topic.totalProblems} problems</p>
                                 </div>
-                                <div
-                                  className="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-base border shrink-0"
-                                  style={{ backgroundColor: 'rgba(22,163,74,0.1)', color: '#16a34a', borderColor: 'rgba(22,163,74,0.22)' }}
-                                >
+                                <div className="prep-icon-box" style={{ width: 40, height: 40, backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a', borderColor: 'rgba(22,163,74,0.25)' }}>
                                   {topic.short}
                                 </div>
                               </div>
 
-                              <div className="flex flex-wrap gap-1.5 mt-3.5">
-                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: DIFF_STYLE.Easy.bg, color: DIFF_STYLE.Easy.color }}>
+                              <div className="prep-badge-row">
+                                <span className="prep-badge" style={{ backgroundColor: DIFF_STYLE.Easy.bg, color: DIFF_STYLE.Easy.color }}>
                                   Easy {topic.easyCount}
                                 </span>
-                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: DIFF_STYLE.Medium.bg, color: DIFF_STYLE.Medium.color }}>
+                                <span className="prep-badge" style={{ backgroundColor: DIFF_STYLE.Medium.bg, color: DIFF_STYLE.Medium.color }}>
                                   Med {topic.medCount}
                                 </span>
-                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: DIFF_STYLE.Hard.bg, color: DIFF_STYLE.Hard.color }}>
+                                <span className="prep-badge" style={{ backgroundColor: DIFF_STYLE.Hard.bg, color: DIFF_STYLE.Hard.color }}>
                                   Hard {topic.hardCount}
                                 </span>
                               </div>
 
-                              <div className="mt-4">
-                                <div className="flex items-center justify-between text-xs mb-1">
-                                  <span style={{ color: 'var(--color-text-muted)' }}>Progress</span>
-                                  <span className="font-semibold" style={{ color: '#16a34a' }}>{topic.progressPct}%</span>
+                              <div className="prep-progress-wrap">
+                                <div className="prep-progress-meta">
+                                  <span>Progress</span>
+                                  <span style={{ fontWeight: 700, color: '#16a34a' }}>{topic.progressPct}%</span>
                                 </div>
-                                <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-hover)' }}>
-                                  <div className="h-full rounded-full transition-all" style={{ width: `${topic.progressPct}%`, backgroundColor: '#16a34a' }} />
+                                <div className="prep-progress-track">
+                                  <div className="prep-progress-fill" style={{ width: `${topic.progressPct}%` }} />
                                 </div>
-                                <div className="flex items-center justify-between text-xs mt-2">
-                                  <span style={{ color: 'var(--color-text-muted)' }}>
-                                    {topic.solvedCount}/{topic.totalProblems} Problems Solved
-                                  </span>
-                                  <span className="font-semibold" style={{ color: '#16a34a' }}>
-                                    {topic.totalXp} XP
-                                  </span>
+                                <div className="prep-progress-meta" style={{ marginTop: 8, marginBottom: 0 }}>
+                                  <span>{topic.solvedCount}/{topic.totalProblems} Problems Solved</span>
+                                  <span style={{ fontWeight: 700, color: '#16a34a' }}>{topic.totalXp} XP</span>
                                 </div>
                               </div>
                             </div>
@@ -1083,8 +977,7 @@ export default function PlacementPrep() {
                             <button
                               type="button"
                               onClick={() => openSheet({ kind: 'dsa', id: topic.id })}
-                              className="mt-4 w-full py-2 rounded-xl text-sm font-semibold transition-all cursor-pointer"
-                              style={{ backgroundColor: '#16a34a', color: '#ffffff' }}
+                              className="prep-btn-primary prep-btn-full"
                             >
                               Start Learning
                             </button>
@@ -1093,105 +986,79 @@ export default function PlacementPrep() {
                       </div>
                     </div>
                   ))}
-                </div>
+                </>
               )}
 
-              {/* ==============================================================
-                  TAB 3: COMPANIES (Existing Hero + Filter Bar + 12 Company Cards)
-                 ============================================================== */}
+              {/* TAB 3: COMPANIES */}
               {activeTab === 'companies' && (
-                <div className="space-y-6">
-                  {/* Companies Learning Progress Banner */}
-                  <div className="rounded-2xl p-6 border shadow-sm flex flex-col md:flex-row items-center justify-between gap-6" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                    <div className="space-y-3 w-full">
-                      <div>
-                        <h2 className="text-xl font-bold flex items-center gap-2" style={{ color: 'var(--color-text)' }}>
-                          <Sparkles className="w-5 h-5" style={{ color: '#16a34a' }} />
-                          Your Companies Learning Progress
-                        </h2>
-                        <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
-                          Keep learning, keep growing. Practice real LeetCode interview problems asked by top recruiters.
-                        </p>
-                      </div>
+                <>
+                  <div className="prep-card">
+                    <div style={{ marginBottom: 14 }}>
+                      <h2 className="prep-title-lg" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <Sparkles size={20} style={{ color: '#16a34a' }} />
+                        <span>Your Companies Learning Progress</span>
+                      </h2>
+                      <p className="prep-subtitle">
+                        Keep learning, keep growing. Practice real LeetCode interview problems asked by top recruiters.
+                      </p>
+                    </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1">
-                        <div className="p-3 rounded-xl border flex items-center gap-3" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)' }}>
-                          <CircularRing pct={summary.overallPct} size={52} stroke={5} />
-                          <div>
-                            <p className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>Overall Progress</p>
-                            <p className="text-sm font-bold" style={{ color: 'var(--color-text)' }}>{summary.overallPct}%</p>
-                          </div>
+                    <div className="prep-grid-4">
+                      <div className="prep-stat-tile">
+                        <CircularRing pct={summary.overallPct} size={52} stroke={5} />
+                        <div>
+                          <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Overall Progress</div>
+                          <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--color-text)' }}>{summary.overallPct}%</div>
                         </div>
-                        <div className="p-3 rounded-xl border flex items-center gap-3" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)' }}>
-                          <BookOpen className="w-5 h-5 shrink-0" style={{ color: '#16a34a' }} />
-                          <div>
-                            <p className="text-base font-bold" style={{ color: 'var(--color-text)' }}>
-                              {summary.companiesPrepared} / {summary.totalCompanies}
-                            </p>
-                            <p className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>Companies Prepared</p>
-                          </div>
+                      </div>
+                      <div className="prep-stat-tile">
+                        <BookOpen size={20} style={{ color: '#16a34a', flexShrink: 0 }} />
+                        <div>
+                          <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--color-text)' }}>{summary.companiesPrepared} / {summary.totalCompanies}</div>
+                          <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Companies Prepared</div>
                         </div>
-                        <div className="p-3 rounded-xl border flex items-center gap-3" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)' }}>
-                          <Star className="w-5 h-5 shrink-0" style={{ color: '#16a34a' }} />
-                          <div>
-                            <p className="text-base font-bold" style={{ color: 'var(--color-text)' }}>{summary.xpEarned}</p>
-                            <p className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>XP Earned</p>
-                          </div>
+                      </div>
+                      <div className="prep-stat-tile">
+                        <Star size={20} style={{ color: '#16a34a', flexShrink: 0 }} />
+                        <div>
+                          <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--color-text)' }}>{summary.xpEarned}</div>
+                          <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>XP Earned</div>
                         </div>
-                        <div className="p-3 rounded-xl border flex items-center gap-3" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)' }}>
-                          <CheckCircle2 className="w-5 h-5 shrink-0" style={{ color: '#16a34a' }} />
-                          <div>
-                            <p className="text-base font-bold" style={{ color: 'var(--color-text)' }}>
-                              {summary.problemsCompleted} / {summary.totalProblems}
-                            </p>
-                            <p className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>Problems Completed</p>
-                          </div>
+                      </div>
+                      <div className="prep-stat-tile">
+                        <CheckCircle2 size={20} style={{ color: '#16a34a', flexShrink: 0 }} />
+                        <div>
+                          <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--color-text)' }}>{summary.problemsCompleted} / {summary.totalProblems}</div>
+                          <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Problems Completed</div>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Filter Bar */}
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-                    <div className="relative sm:col-span-1">
-                      <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2" style={{ color: 'var(--color-text-muted)' }} />
+                  <div className="prep-filter-bar">
+                    <div className="prep-input-wrap">
+                      <Search size={15} className="prep-input-icon" />
                       <input
                         type="text"
                         value={companySearch}
                         onChange={(e) => setCompanySearch(e.target.value)}
                         placeholder="Search companies..."
-                        className="w-full pl-9 pr-3 py-2.5 rounded-xl border text-sm outline-none"
-                        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
+                        className="prep-input with-icon"
                       />
                     </div>
-                    <select
-                      value={statusFilter}
-                      onChange={(e) => setStatusFilter(e.target.value)}
-                      className="px-3 py-2.5 rounded-xl border text-sm outline-none"
-                      style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
-                    >
+                    <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="prep-select">
                       <option value="all">All Status</option>
                       <option value="in_progress">In Progress</option>
                       <option value="completed">Completed</option>
                       <option value="not_started">Not Started</option>
                     </select>
-                    <select
-                      value={difficultyFilter}
-                      onChange={(e) => setDifficultyFilter(e.target.value)}
-                      className="px-3 py-2.5 rounded-xl border text-sm outline-none"
-                      style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
-                    >
+                    <select value={difficultyFilter} onChange={(e) => setDifficultyFilter(e.target.value)} className="prep-select">
                       <option value="all">All Difficulties</option>
                       <option value="easy">Has Easy</option>
                       <option value="medium">Has Medium</option>
                       <option value="hard">Has Hard</option>
                     </select>
-                    <select
-                      value={sortBy}
-                      onChange={(e) => setSortBy(e.target.value)}
-                      className="px-3 py-2.5 rounded-xl border text-sm outline-none"
-                      style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
-                    >
+                    <select value={sortBy} onChange={(e) => setSortBy(e.target.value)} className="prep-select">
                       <option value="default">Default Order</option>
                       <option value="progress_desc">Highest Progress</option>
                       <option value="problems_desc">Most Problems</option>
@@ -1199,69 +1066,56 @@ export default function PlacementPrep() {
                     </select>
                   </div>
 
-                  {/* Companies Grid */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="prep-grid-3">
                     {filteredCompanies.map((c) => (
-                      <div
-                        key={c.id}
-                        className="rounded-2xl p-5 border shadow-sm flex flex-col justify-between transition-all hover:shadow-md"
-                        style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}
-                      >
+                      <div key={c.id} className="prep-card">
                         <div>
-                          <div className="flex items-start gap-3">
-                            <div
-                              className="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-sm border shrink-0"
-                              style={{ backgroundColor: c.bgTint, color: c.color, borderColor: 'var(--border)' }}
-                            >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                            <div className="prep-icon-box" style={{ backgroundColor: c.bgTint, color: c.color }}>
                               {c.short}
                             </div>
-                            <div className="min-w-0">
-                              <h3 className="font-bold text-base truncate" style={{ color: 'var(--color-text)' }}>
-                                {c.name}
-                              </h3>
-                              <p className="text-xs truncate" style={{ color: 'var(--color-text-muted)' }}>
-                                {c.track}
-                              </p>
+                            <div style={{ minWidth: 0 }}>
+                              <h3 className="prep-title-md">{c.name}</h3>
+                              <p className="prep-subtitle">{c.track}</p>
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap gap-1.5 mt-4">
-                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: DIFF_STYLE.Easy.bg, color: DIFF_STYLE.Easy.color }}>
+                          <div className="prep-badge-row" style={{ marginTop: 14 }}>
+                            <span className="prep-badge" style={{ backgroundColor: DIFF_STYLE.Easy.bg, color: DIFF_STYLE.Easy.color }}>
                               Easy {c.easyCount}
                             </span>
-                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: DIFF_STYLE.Medium.bg, color: DIFF_STYLE.Medium.color }}>
+                            <span className="prep-badge" style={{ backgroundColor: DIFF_STYLE.Medium.bg, color: DIFF_STYLE.Medium.color }}>
                               Med {c.medCount}
                             </span>
-                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full" style={{ backgroundColor: DIFF_STYLE.Hard.bg, color: DIFF_STYLE.Hard.color }}>
+                            <span className="prep-badge" style={{ backgroundColor: DIFF_STYLE.Hard.bg, color: DIFF_STYLE.Hard.color }}>
                               Hard {c.hardCount}
                             </span>
                           </div>
 
-                          <div className="mt-4">
-                            <div className="flex items-center justify-between text-xs mb-1">
-                              <span style={{ color: 'var(--color-text-muted)' }}>Your Progress</span>
-                              <span className="font-bold" style={{ color: '#16a34a' }}>{c.progressPct}%</span>
+                          <div className="prep-progress-wrap">
+                            <div className="prep-progress-meta">
+                              <span>Your Progress</span>
+                              <span style={{ fontWeight: 700, color: '#16a34a' }}>{c.progressPct}%</span>
                             </div>
-                            <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-hover)' }}>
-                              <div className="h-full rounded-full transition-all" style={{ width: `${c.progressPct}%`, backgroundColor: '#16a34a' }} />
+                            <div className="prep-progress-track">
+                              <div className="prep-progress-fill" style={{ width: `${c.progressPct}%` }} />
                             </div>
-                            <p className="text-xs mt-2 flex items-center gap-1.5" style={{ color: 'var(--color-text-muted)' }}>
-                              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: c.solvedCount > 0 ? '#16a34a' : 'var(--border-strong)' }} />
-                              {c.solvedCount} / {c.totalProblems} Problems Solved
+                            <p className="prep-subtitle" style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                              <span style={{ width: 7, height: 7, borderRadius: 99, backgroundColor: c.solvedCount > 0 ? '#16a34a' : 'var(--border-strong)' }} />
+                              <span>{c.solvedCount} / {c.totalProblems} Problems Solved</span>
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 mt-4 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
-                          <span className="text-xs font-bold flex items-center gap-1" style={{ color: '#16a34a' }}>
-                            <Star className="w-3.5 h-3.5" />
-                            {c.totalXp} XP
+                        <div className="prep-card-footer">
+                          <span style={{ fontSize: 12, fontWeight: 800, color: '#16a34a', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                            <Star size={14} /> {c.totalXp} XP
                           </span>
                           <button
                             type="button"
                             onClick={() => openSheet({ kind: 'company', id: c.id })}
-                            className="px-4 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer"
-                            style={{ backgroundColor: '#16a34a', color: '#ffffff' }}
+                            className="prep-btn-primary"
+                            style={{ padding: '8px 14px', fontSize: 12 }}
                           >
                             Select Company
                           </button>
@@ -1269,67 +1123,52 @@ export default function PlacementPrep() {
                       </div>
                     ))}
                   </div>
-                </div>
+                </>
               )}
 
-              {/* ==============================================================
-                  TAB 4: ROADMAPS (Start Your Journey + Multi-Level Explorer)
-                 ============================================================== */}
+              {/* TAB 4: ROADMAPS */}
               {activeTab === 'roadmaps' && (
-                <div className="space-y-6">
+                <>
                   {!selectedRoadmap ? (
                     <>
-                      <div className="rounded-2xl p-6 border shadow-sm" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                        <h2 className="text-xl sm:text-2xl font-bold" style={{ color: 'var(--color-text)' }}>
-                          Start Your Journey
-                        </h2>
-                        <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--color-text-muted)' }}>
-                          Choose a structured multi-level placement roadmap tailored to your career goal and unlock CG Coins level by level.
+                      <div className="prep-card">
+                        <h2 className="prep-title-lg">Start Your Journey</h2>
+                        <p className="prep-subtitle">
+                          Choose a structured multi-level placement roadmap tailored to your goal and unlock CG Coins level by level.
                         </p>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                      <div className="prep-grid-3">
                         {(data?.roadmaps || []).map((rm) => (
-                          <div
-                            key={rm.id}
-                            className="rounded-2xl p-5 border shadow-sm flex flex-col justify-between transition-all hover:shadow-md"
-                            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}
-                          >
-                            <div className="space-y-3">
-                              <div className="flex items-center justify-between gap-2">
-                                <span
-                                  className="text-[11px] font-bold px-2.5 py-1 rounded-full"
-                                  style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a' }}
-                                >
+                          <div key={rm.id} className="prep-card">
+                            <div>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
+                                <span className="prep-badge" style={{ backgroundColor: 'rgba(22,163,74,0.13)', color: '#16a34a' }}>
                                   {rm.statusTag}
                                 </span>
-                                <span className="text-xs font-bold flex items-center gap-1" style={{ color: '#d97706' }}>
-                                  <Coins className="w-3.5 h-3.5" />
-                                  +{rm.coinsReward} CG Coins
+                                <span style={{ fontSize: 12, fontWeight: 800, color: '#d97706', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                  <Coins size={14} /> +{rm.coinsReward} CG Coins
                                 </span>
                               </div>
 
-                              <h3 className="text-lg font-bold leading-snug" style={{ color: 'var(--color-text)' }}>
-                                {rm.name}
-                              </h3>
-                              <p className="text-xs leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
-                                {rm.description}
-                              </p>
+                              <h3 className="prep-title-md">{rm.name}</h3>
+                              <p className="prep-subtitle" style={{ marginTop: 6 }}>{rm.description}</p>
 
-                              <div className="flex items-center justify-between text-xs pt-2" style={{ color: 'var(--color-text-muted)' }}>
-                                <span>{rm.completedLevels} / {rm.totalLevels} Levels</span>
-                                <span>{rm.solvedProblems} / {rm.totalProblems} Problems</span>
-                              </div>
-                              <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-hover)' }}>
-                                <div className="h-full rounded-full transition-all" style={{ width: `${rm.progressPct}%`, backgroundColor: '#16a34a' }} />
+                              <div className="prep-progress-wrap">
+                                <div className="prep-progress-meta">
+                                  <span>{rm.completedLevels} / {rm.totalLevels} Levels</span>
+                                  <span>{rm.solvedProblems} / {rm.totalProblems} Problems</span>
+                                </div>
+                                <div className="prep-progress-track">
+                                  <div className="prep-progress-fill" style={{ width: `${rm.progressPct}%` }} />
+                                </div>
                               </div>
                             </div>
 
                             <button
                               type="button"
                               onClick={() => setSelectedRoadmapId(rm.id)}
-                              className="mt-5 w-full py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer"
-                              style={{ backgroundColor: '#16a34a', color: '#ffffff' }}
+                              className="prep-btn-primary prep-btn-full"
                             >
                               {rm.progressPct > 0 ? 'Continue Roadmap →' : 'Select Roadmap'}
                             </button>
@@ -1338,93 +1177,93 @@ export default function PlacementPrep() {
                       </div>
                     </>
                   ) : (
-                    /* Selected Roadmap Multi-Level Timeline View */
-                    <div className="space-y-5">
-                      <div className="rounded-2xl p-6 border shadow-sm" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
+                    <>
+                      <div className="prep-card">
                         <button
                           type="button"
                           onClick={() => setSelectedRoadmapId(null)}
-                          className="inline-flex items-center gap-1.5 text-xs font-semibold mb-3 hover:underline cursor-pointer"
-                          style={{ color: '#16a34a' }}
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            fontSize: 13,
+                            fontWeight: 700,
+                            color: '#16a34a',
+                            background: 'none',
+                            border: 'none',
+                            padding: 0,
+                            cursor: 'pointer',
+                            marginBottom: 12,
+                            width: 'fit-content',
+                          }}
                         >
-                          <ArrowLeft className="w-3.5 h-3.5" />
-                          Back to All Roadmaps
+                          <ArrowLeft size={15} />
+                          <span>Back to All Roadmaps</span>
                         </button>
 
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                          <div>
-                            <h2 className="text-xl sm:text-2xl font-bold" style={{ color: 'var(--color-text)' }}>
-                              {selectedRoadmap.name}
-                            </h2>
-                            <p className="text-xs sm:text-sm mt-1" style={{ color: 'var(--color-text-muted)' }}>
-                              {selectedRoadmap.description}
-                            </p>
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+                          <div style={{ maxWidth: 680 }}>
+                            <h2 className="prep-title-lg">{selectedRoadmap.name}</h2>
+                            <p className="prep-subtitle">{selectedRoadmap.description}</p>
                           </div>
-                          <div className="flex items-center gap-5 shrink-0">
-                            <div className="text-right">
-                              <p className="text-sm font-bold" style={{ color: '#16a34a' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                            <div style={{ textAlign: 'right' }}>
+                              <div style={{ fontSize: 14, fontWeight: 800, color: '#16a34a' }}>
                                 {selectedRoadmap.completedLevels} / {selectedRoadmap.totalLevels} Levels Completed
-                              </p>
-                              <p className="text-xs" style={{ color: '#d97706' }}>
+                              </div>
+                              <div style={{ fontSize: 12, fontWeight: 700, color: '#d97706' }}>
                                 Earned {selectedRoadmap.earnedCoins} / {selectedRoadmap.coinsReward} CG Coins
-                              </p>
+                              </div>
                             </div>
                             <CircularRing pct={selectedRoadmap.progressPct} size={60} stroke={6} />
                           </div>
                         </div>
                       </div>
 
-                      {/* Numbered Vertical Levels */}
-                      <div className="space-y-4">
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                         {selectedRoadmap.levels.map((lvl) => (
-                          <div key={lvl.id} className="flex items-stretch gap-3 sm:gap-4">
-                            {/* Left Number Circle + Connector */}
-                            <div className="flex flex-col items-center shrink-0 pt-5">
-                              <div
-                                className="w-8 h-8 rounded-full border flex items-center justify-center text-xs font-bold"
-                                style={{
-                                  backgroundColor: lvl.completed ? '#16a34a' : 'var(--bg-card)',
-                                  borderColor: lvl.completed ? '#16a34a' : 'var(--border-strong)',
-                                  color: lvl.completed ? '#ffffff' : 'var(--color-text-muted)',
-                                }}
-                              >
-                                {lvl.completed ? <Check className="w-4 h-4" /> : lvl.number}
+                          <div key={lvl.id} className="prep-roadmap-step">
+                            <div className="prep-roadmap-rail">
+                              <div className={`prep-roadmap-node ${lvl.completed ? 'done' : ''}`}>
+                                {lvl.completed ? <Check size={15} /> : lvl.number}
                               </div>
-                              <div className="w-0.5 flex-1 mt-2" style={{ backgroundColor: 'var(--border)' }} />
+                              <div className="prep-roadmap-line" />
                             </div>
 
-                            {/* Level Card */}
                             <div
-                              className="flex-1 rounded-2xl p-5 border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                              style={{ backgroundColor: 'var(--bg-card)', borderColor: lvl.completed ? 'rgba(22,163,74,0.4)' : 'var(--border)' }}
+                              className="prep-card"
+                              style={{
+                                flex: 1,
+                                flexDirection: 'row',
+                                alignItems: 'center',
+                                flexWrap: 'wrap',
+                                gap: 18,
+                                borderColor: lvl.completed ? 'rgba(22,163,74,0.45)' : 'var(--border)',
+                              }}
                             >
-                              <div className="flex-1 space-y-2.5">
-                                <div className="flex flex-wrap items-center gap-2">
-                                  <h3 className="text-base sm:text-lg font-bold" style={{ color: 'var(--color-text)' }}>
-                                    {lvl.title}
-                                  </h3>
+                              <div style={{ flex: 1, minWidth: 240 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                                  <h3 className="prep-title-md">{lvl.title}</h3>
                                   {lvl.completed && (
-                                    <span className="text-[11px] font-bold px-2 py-0.5 rounded-full" style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a' }}>
+                                    <span className="prep-badge" style={{ backgroundColor: 'rgba(22,163,74,0.14)', color: '#16a34a' }}>
                                       Completed ✓
                                     </span>
                                   )}
                                 </div>
-                                <p className="text-xs leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
-                                  {lvl.description}
-                                </p>
-                                <div className="flex flex-wrap items-center gap-4 text-xs" style={{ color: 'var(--color-text-muted)' }}>
+                                <p className="prep-subtitle">{lvl.description}</p>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', fontSize: 12, color: 'var(--color-text-muted)', marginTop: 10 }}>
                                   <span>{lvl.solvedCount} / {lvl.totalProblems} Problems</span>
-                                  <span style={{ color: '#d97706', fontWeight: 600 }}>+{lvl.coins} CG Coins</span>
+                                  <span style={{ fontWeight: 700, color: '#d97706' }}>+{lvl.coins} CG Coins</span>
                                   <span>2 Rewards</span>
                                 </div>
 
-                                <div>
-                                  <div className="flex items-center justify-between text-[11px] mb-1">
-                                    <span style={{ color: 'var(--color-text-muted)' }}>Progress</span>
-                                    <span className="font-semibold" style={{ color: '#16a34a' }}>{lvl.progressPct}%</span>
+                                <div className="prep-progress-wrap" style={{ marginTop: 10 }}>
+                                  <div className="prep-progress-meta">
+                                    <span>Progress</span>
+                                    <span style={{ fontWeight: 700, color: '#16a34a' }}>{lvl.progressPct}%</span>
                                   </div>
-                                  <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-hover)' }}>
-                                    <div className="h-full rounded-full transition-all" style={{ width: `${lvl.progressPct}%`, backgroundColor: '#16a34a' }} />
+                                  <div className="prep-progress-track">
+                                    <div className="prep-progress-fill" style={{ width: `${lvl.progressPct}%` }} />
                                   </div>
                                 </div>
                               </div>
@@ -1432,8 +1271,7 @@ export default function PlacementPrep() {
                               <button
                                 type="button"
                                 onClick={() => openSheet({ kind: 'roadmapLevel', id: selectedRoadmap.id, levelId: lvl.id })}
-                                className="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold shrink-0 transition-all cursor-pointer"
-                                style={{ backgroundColor: '#16a34a', color: '#ffffff' }}
+                                className="prep-btn-primary"
                               >
                                 {lvl.solvedCount > 0 ? 'Continue Level →' : 'Explore Problems →'}
                               </button>
@@ -1441,46 +1279,33 @@ export default function PlacementPrep() {
                           </div>
                         ))}
                       </div>
-                    </div>
+                    </>
                   )}
-                </div>
+                </>
               )}
 
-              {/* ==============================================================
-                  TAB 5: ANALYSIS (Placement Analysis + Coding Analysis)
-                 ============================================================== */}
+              {/* TAB 5: ANALYSIS */}
               {activeTab === 'analysis' && data?.analysis && (
-                <div className="space-y-6">
-                  {/* Analysis Sub-toggle */}
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                     <div>
-                      <h2 className="text-xl font-bold" style={{ color: 'var(--color-text)' }}>
-                        Performance &amp; Placement Analysis
-                      </h2>
-                      <p className="text-xs sm:text-sm" style={{ color: 'var(--color-text-muted)' }}>
+                      <h2 className="prep-title-lg">Performance &amp; Placement Analysis</h2>
+                      <p className="prep-subtitle">
                         Computed live from your solved LeetCode interview problems, difficulty spread, and department rank.
                       </p>
                     </div>
-                    <div className="inline-flex p-1 rounded-xl border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
+                    <div className="prep-tabs">
                       <button
                         type="button"
                         onClick={() => setAnalysisSubTab('placement')}
-                        className="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold cursor-pointer"
-                        style={{
-                          backgroundColor: analysisSubTab === 'placement' ? '#16a34a' : 'transparent',
-                          color: analysisSubTab === 'placement' ? '#ffffff' : 'var(--color-text-muted)',
-                        }}
+                        className={`prep-tab-btn ${analysisSubTab === 'placement' ? 'active' : ''}`}
                       >
                         Placement Analysis
                       </button>
                       <button
                         type="button"
                         onClick={() => setAnalysisSubTab('coding')}
-                        className="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold cursor-pointer"
-                        style={{
-                          backgroundColor: analysisSubTab === 'coding' ? '#16a34a' : 'transparent',
-                          color: analysisSubTab === 'coding' ? '#ffffff' : 'var(--color-text-muted)',
-                        }}
+                        className={`prep-tab-btn ${analysisSubTab === 'coding' ? 'active' : ''}`}
                       >
                         Coding Analysis
                       </button>
@@ -1488,120 +1313,99 @@ export default function PlacementPrep() {
                   </div>
 
                   {analysisSubTab === 'placement' ? (
-                    <div className="space-y-6">
-                      {/* Green HireScore Gradient Card */}
-                      <div
-                        className="rounded-2xl p-6 sm:p-7 shadow-md text-white"
-                        style={{
-                          background: 'linear-gradient(135deg, #0f5132 0%, #15803d 55%, #16a34a 100%)',
-                        }}
-                      >
-                        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                          <div className="flex items-center gap-5">
+                    <>
+                      <div className="prep-hirescore">
+                        <div className="prep-hirescore-top">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
                             <CircularRing
                               pct={data.analysis.hireScore}
-                              size={92}
+                              size={90}
                               stroke={8}
                               trackColor="rgba(255,255,255,0.22)"
                               strokeColor="#ffffff"
                               textColor="#ffffff"
                               subtext="/ 100"
                             />
-                            <div className="space-y-2">
-                              <p className="text-xs font-bold uppercase tracking-widest opacity-90">
+                            <div>
+                              <div style={{ fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', opacity: 0.9 }}>
                                 YOUR HIRESCORE ({data.analysis.hireScore} / 100)
-                              </p>
-                              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold" style={{ backgroundColor: 'rgba(255,255,255,0.18)' }}>
+                              </div>
+                              <div style={{ display: 'inline-flex', marginTop: 8, padding: '4px 12px', borderRadius: 999, background: 'rgba(255,255,255,0.18)', fontSize: 12, fontWeight: 700 }}>
                                 {data.analysis.hireScore >= data.analysis.readyThreshold
                                   ? 'Placement Ready ✓'
                                   : `Not Placement Ready - Need +${data.analysis.needPoints} pts`}
                               </div>
-                              <p className="text-xs opacity-90">
+                              <div style={{ fontSize: 12, marginTop: 8, opacity: 0.9 }}>
                                 Sri Shakthi Institute of Engineering and Technology · Rank #{data.analysis.rank} / {data.analysis.totalStudents}
-                              </p>
+                              </div>
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-3 gap-3">
+                          <div className="prep-tier-grid">
                             {[
                               { label: 'FAANG', score: data.analysis.categoryScores?.faang || 0 },
                               { label: 'Product', score: data.analysis.categoryScores?.product || 0 },
                               { label: 'Service', score: data.analysis.categoryScores?.service || 0 },
                             ].map((tier) => (
-                              <div
-                                key={tier.label}
-                                className="px-4 py-3 rounded-xl text-center"
-                                style={{ backgroundColor: 'rgba(255,255,255,0.14)' }}
-                              >
-                                <p className="text-[11px] uppercase tracking-wider opacity-85">{tier.label}</p>
-                                <p className="text-lg font-bold mt-0.5">{tier.score}%</p>
+                              <div key={tier.label} className="prep-tier-box">
+                                <div style={{ fontSize: 11, textTransform: 'uppercase', opacity: 0.85 }}>{tier.label}</div>
+                                <div style={{ fontSize: 20, fontWeight: 800, marginTop: 2 }}>{tier.score}%</div>
                               </div>
                             ))}
                           </div>
                         </div>
 
-                        {/* Threshold Bar */}
-                        <div className="mt-6">
-                          <div className="flex items-center justify-between text-[11px] mb-1.5 opacity-90">
+                        <div style={{ marginTop: 22 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 6, opacity: 0.9 }}>
                             <span>Current HireScore: {data.analysis.hireScore}%</span>
                             <span>Ready Threshold: {data.analysis.readyThreshold}%</span>
                           </div>
-                          <div className="h-2.5 rounded-full overflow-hidden relative" style={{ backgroundColor: 'rgba(255,255,255,0.22)' }}>
-                            <div
-                              className="h-full rounded-full transition-all"
-                              style={{ width: `${data.analysis.hireScore}%`, backgroundColor: '#ffffff' }}
-                            />
+                          <div style={{ height: 10, borderRadius: 999, background: 'rgba(255,255,255,0.22)', overflow: 'hidden' }}>
+                            <div style={{ height: '100%', width: `${data.analysis.hireScore}%`, borderRadius: 999, background: '#ffffff' }} />
                           </div>
                         </div>
                       </div>
 
-                      {/* Today's Mission */}
-                      <div className="rounded-2xl p-5 border shadow-sm" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                        <div className="flex items-center justify-between mb-4">
-                          <h3 className="font-bold text-base flex items-center gap-2" style={{ color: 'var(--color-text)' }}>
-                            <Target className="w-4 h-4" style={{ color: '#16a34a' }} />
-                            Today&apos;s Mission ({summary.todaySolvedCount} / {summary.dailyGoalTarget} Daily Goal)
+                      <div className="prep-card">
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
+                          <h3 className="prep-title-md" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <Target size={18} style={{ color: '#16a34a' }} />
+                            <span>Today&apos;s Mission ({summary.todaySolvedCount} / {summary.dailyGoalTarget} Daily Goal)</span>
                           </h3>
-                          <span className="text-xs font-semibold" style={{ color: '#16a34a' }}>
-                            Recommended Unsolved Problems
-                          </span>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: '#16a34a' }}>Recommended Unsolved Problems</span>
                         </div>
 
                         {data.analysis.todayMission?.length === 0 ? (
-                          <p className="text-sm" style={{ color: '#16a34a' }}>
+                          <p style={{ fontSize: 13, color: '#16a34a', margin: 0 }}>
                             Amazing! You solved every problem in our sheet catalog!
                           </p>
                         ) : (
-                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                          <div className="prep-grid-3">
                             {data.analysis.todayMission.map((m) => (
-                              <div
-                                key={m.id}
-                                className="p-4 rounded-xl border flex flex-col justify-between gap-3"
-                                style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)' }}
-                              >
+                              <div key={m.id} className="prep-stat-tile" style={{ flexDirection: 'column', alignItems: 'stretch', justifyContent: 'space-between' }}>
                                 <div>
-                                  <div className="flex items-center justify-between gap-2 mb-1">
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                                     <span
-                                      className="text-[10px] font-bold px-2 py-0.5 rounded-md border"
+                                      className="prep-badge"
                                       style={{
                                         backgroundColor: (DIFF_STYLE[m.difficulty] || DIFF_STYLE.Easy).bg,
                                         color: (DIFF_STYLE[m.difficulty] || DIFF_STYLE.Easy).color,
-                                        borderColor: (DIFF_STYLE[m.difficulty] || DIFF_STYLE.Easy).border,
+                                        border: `1px solid ${(DIFF_STYLE[m.difficulty] || DIFF_STYLE.Easy).border}`,
                                       }}
                                     >
                                       {m.difficulty}
                                     </span>
-                                    <span className="text-xs font-bold" style={{ color: '#16a34a' }}>+{m.xp} XP</span>
+                                    <span style={{ fontSize: 12, fontWeight: 800, color: '#16a34a' }}>+{m.xp} XP</span>
                                   </div>
-                                  <p className="text-sm font-bold" style={{ color: 'var(--color-text)' }}>{m.title}</p>
-                                  <p className="text-xs mt-0.5" style={{ color: 'var(--color-text-muted)' }}>{m.topic}</p>
+                                  <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text)' }}>{m.title}</div>
+                                  <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>{m.topic}</div>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                                   <button
                                     type="button"
                                     onClick={() => handleToggleProblem(m)}
-                                    className="flex-1 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer"
-                                    style={{ backgroundColor: 'var(--bg-card)', color: 'var(--color-text)', borderColor: 'var(--border)' }}
+                                    className="prep-btn-secondary"
+                                    style={{ flex: 1, padding: '7px 10px', fontSize: 12 }}
                                   >
                                     Mark Done
                                   </button>
@@ -1609,11 +1413,11 @@ export default function PlacementPrep() {
                                     href={m.url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="flex-1 inline-flex items-center justify-center gap-1 py-1.5 rounded-lg text-xs font-semibold"
-                                    style={{ backgroundColor: '#16a34a', color: '#ffffff' }}
+                                    className="prep-btn-primary"
+                                    style={{ flex: 1, padding: '7px 10px', fontSize: 12 }}
                                   >
-                                    Solve
-                                    <ExternalLink className="w-3 h-3" />
+                                    <span>Solve</span>
+                                    <ExternalLink size={12} />
                                   </a>
                                 </div>
                               </div>
@@ -1622,33 +1426,30 @@ export default function PlacementPrep() {
                         )}
                       </div>
 
-                      {/* Company Readiness Radar */}
-                      <div className="rounded-2xl p-5 border shadow-sm space-y-4" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="prep-card">
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
                           <div>
-                            <h3 className="font-bold text-base" style={{ color: 'var(--color-text)' }}>
-                              Company Readiness Radar
-                            </h3>
-                            <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
-                              Reach 75%+ sheet completion to mark Ready for a company&apos;s coding rounds.
-                            </p>
+                            <h3 className="prep-title-md">Company Readiness Radar</h3>
+                            <p className="prep-subtitle">Reach 75%+ sheet completion to mark Ready for a company&apos;s coding rounds.</p>
                           </div>
-                          <div className="flex flex-wrap items-center gap-2">
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                             <input
                               type="text"
                               value={radarSearch}
                               onChange={(e) => setRadarSearch(e.target.value)}
                               placeholder="Filter company..."
-                              className="px-3 py-1.5 rounded-xl border text-xs outline-none"
-                              style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
+                              className="prep-input"
+                              style={{ width: 170, padding: '7px 11px' }}
                             />
                             {['all', 'ready', 'not_ready'].map((st) => (
                               <button
                                 key={st}
                                 type="button"
                                 onClick={() => setRadarStatus(st)}
-                                className="px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer"
+                                className="prep-btn-secondary"
                                 style={{
+                                  padding: '7px 12px',
+                                  fontSize: 12,
                                   backgroundColor: radarStatus === st ? '#16a34a' : 'var(--bg-input)',
                                   color: radarStatus === st ? '#ffffff' : 'var(--color-text-muted)',
                                   borderColor: radarStatus === st ? '#16a34a' : 'var(--border)',
@@ -1660,7 +1461,7 @@ export default function PlacementPrep() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                        <div className="prep-grid-3">
                           {filteredRadar.map((c) => (
                             <button
                               key={c.id}
@@ -1669,26 +1470,27 @@ export default function PlacementPrep() {
                                 setActiveTab('companies');
                                 openSheet({ kind: 'company', id: c.id });
                               }}
-                              className="text-left p-4 rounded-xl border transition-all hover:shadow-sm cursor-pointer"
-                              style={{ backgroundColor: 'var(--bg-input)', borderColor: c.ready ? 'rgba(22,163,74,0.45)' : 'var(--border)' }}
+                              className="prep-stat-tile"
+                              style={{
+                                flexDirection: 'column',
+                                alignItems: 'stretch',
+                                cursor: 'pointer',
+                                textAlign: 'left',
+                                borderColor: c.ready ? 'rgba(22,163,74,0.45)' : 'var(--border)',
+                              }}
                             >
-                              <div className="flex items-center justify-between gap-2 mb-2">
-                                <div className="flex items-center gap-2.5">
-                                  <div
-                                    className="w-9 h-9 rounded-lg flex items-center justify-center font-bold text-xs border"
-                                    style={{ backgroundColor: c.bgTint, color: c.color, borderColor: 'var(--border)' }}
-                                  >
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                                  <div className="prep-icon-box" style={{ width: 38, height: 38, fontSize: 12, backgroundColor: c.bgTint, color: c.color }}>
                                     {c.short}
                                   </div>
                                   <div>
-                                    <p className="text-sm font-bold" style={{ color: 'var(--color-text)' }}>{c.name}</p>
-                                    <p className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                                      Solved {c.solvedCount} / {c.totalProblems}
-                                    </p>
+                                    <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--color-text)' }}>{c.name}</div>
+                                    <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Solved {c.solvedCount} / {c.totalProblems}</div>
                                   </div>
                                 </div>
                                 <span
-                                  className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                  className="prep-badge"
                                   style={{
                                     backgroundColor: c.ready ? 'rgba(22,163,74,0.14)' : 'rgba(239,68,68,0.12)',
                                     color: c.ready ? '#16a34a' : '#ef4444',
@@ -1697,11 +1499,14 @@ export default function PlacementPrep() {
                                   {c.ready ? 'Ready ✓' : 'Not Ready'}
                                 </span>
                               </div>
-                              <div className="h-1.5 rounded-full overflow-hidden my-2" style={{ backgroundColor: 'var(--bg-hover)' }}>
-                                <div className="h-full rounded-full" style={{ width: `${c.pct}%`, backgroundColor: c.ready ? '#16a34a' : '#d97706' }} />
+                              <div className="prep-progress-track" style={{ height: 6 }}>
+                                <div
+                                  className="prep-progress-fill"
+                                  style={{ width: `${c.pct}%`, backgroundColor: c.ready ? '#16a34a' : '#d97706' }}
+                                />
                               </div>
-                              <div className="flex items-center justify-between text-[11px]">
-                                <span className="font-bold" style={{ color: 'var(--color-text)' }}>{c.pct}% Score</span>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11 }}>
+                                <strong style={{ color: 'var(--color-text)' }}>{c.pct}% Score</strong>
                                 <span style={{ color: 'var(--color-text-muted)' }}>
                                   {c.ready ? 'Target met' : `Need +${c.needPct}% to reach Ready`}
                                 </span>
@@ -1710,87 +1515,82 @@ export default function PlacementPrep() {
                           ))}
                         </div>
                       </div>
-                    </div>
+                    </>
                   ) : (
-                    /* Coding Analysis View */
-                    <div className="space-y-6">
-                      {/* Top 4 Metric Cards */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                        <div className="rounded-2xl p-4 border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                          <p className="text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>Problems Solved</p>
-                          <p className="text-2xl font-bold mt-1" style={{ color: 'var(--color-text)' }}>
-                            {data.analysis.codingAnalysis.uniqueSolvedCount}
-                            <span className="text-sm font-normal" style={{ color: 'var(--color-text-muted)' }}>
-                              {' '}/ {data.analysis.codingAnalysis.uniqueTotalCount}
+                    <>
+                      <div className="prep-grid-4">
+                        <div className="prep-card">
+                          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Problems Solved</div>
+                          <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--color-text)', marginTop: 4 }}>
+                            {data.analysis.codingAnalysis.uniqueSolvedCount}{' '}
+                            <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--color-text-muted)' }}>
+                              / {data.analysis.codingAnalysis.uniqueTotalCount}
                             </span>
-                          </p>
-                          <p className="text-[11px] mt-1" style={{ color: '#16a34a' }}>
+                          </div>
+                          <div style={{ fontSize: 11, color: '#16a34a', marginTop: 6 }}>
                             {data.analysis.codingAnalysis.leetcodeSolvedExternal > 0
                               ? `+ ${data.analysis.codingAnalysis.leetcodeSolvedExternal} synced LeetCode profile`
                               : 'Unique sheets solved'}
-                          </p>
+                          </div>
                         </div>
 
-                        <div className="rounded-2xl p-4 border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                          <p className="text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>Difficulty Split</p>
-                          <div className="flex items-center gap-2 mt-2">
-                            <span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{ backgroundColor: DIFF_STYLE.Easy.bg, color: DIFF_STYLE.Easy.color }}>
+                        <div className="prep-card">
+                          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Difficulty Split</div>
+                          <div className="prep-badge-row" style={{ marginTop: 8 }}>
+                            <span className="prep-badge" style={{ backgroundColor: DIFF_STYLE.Easy.bg, color: DIFF_STYLE.Easy.color }}>
                               E {data.analysis.codingAnalysis.easySolved}
                             </span>
-                            <span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{ backgroundColor: DIFF_STYLE.Medium.bg, color: DIFF_STYLE.Medium.color }}>
+                            <span className="prep-badge" style={{ backgroundColor: DIFF_STYLE.Medium.bg, color: DIFF_STYLE.Medium.color }}>
                               M {data.analysis.codingAnalysis.medSolved}
                             </span>
-                            <span className="text-xs font-bold px-2 py-0.5 rounded-md" style={{ backgroundColor: DIFF_STYLE.Hard.bg, color: DIFF_STYLE.Hard.color }}>
+                            <span className="prep-badge" style={{ backgroundColor: DIFF_STYLE.Hard.bg, color: DIFF_STYLE.Hard.color }}>
                               H {data.analysis.codingAnalysis.hardSolved}
                             </span>
                           </div>
-                          <p className="text-[11px] mt-2" style={{ color: 'var(--color-text-muted)' }}>
+                          <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 8 }}>
                             Catalog: {data.analysis.codingAnalysis.easyTotal}E / {data.analysis.codingAnalysis.medTotal}M / {data.analysis.codingAnalysis.hardTotal}H
-                          </p>
+                          </div>
                         </div>
 
-                        <div className="rounded-2xl p-4 border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                          <p className="text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>Rank Percentile</p>
-                          <p className="text-2xl font-bold mt-1" style={{ color: '#16a34a' }}>
+                        <div className="prep-card">
+                          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Rank Percentile</div>
+                          <div style={{ fontSize: 24, fontWeight: 800, color: '#16a34a', marginTop: 4 }}>
                             Top {Math.max(1, 100 - data.analysis.rankPercentile)}%
-                          </p>
-                          <p className="text-[11px] mt-1" style={{ color: 'var(--color-text-muted)' }}>
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 6 }}>
                             Rank #{data.analysis.rank} of {data.analysis.totalStudents} CSE students
-                          </p>
+                          </div>
                         </div>
 
-                        <div className="rounded-2xl p-4 border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                          <p className="text-xs font-medium" style={{ color: 'var(--color-text-muted)' }}>Consistency Score</p>
-                          <p className="text-2xl font-bold mt-1" style={{ color: 'var(--color-text)' }}>
+                        <div className="prep-card">
+                          <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Consistency Score</div>
+                          <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--color-text)', marginTop: 4 }}>
                             {data.analysis.codingAnalysis.consistencyScore}%
-                          </p>
-                          <p className="text-[11px] mt-1" style={{ color: 'var(--color-text-muted)' }}>
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 6 }}>
                             Current streak: {summary.currentStreak} day(s)
-                          </p>
+                          </div>
                         </div>
                       </div>
 
-                      {/* Difficulty Donut + Skills Radar */}
-                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                        <div className="lg:col-span-5 rounded-2xl p-5 border flex flex-col justify-between" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                          <h3 className="font-bold text-base mb-4" style={{ color: 'var(--color-text)' }}>
-                            Difficulty Distribution
-                          </h3>
-                          <div className="flex flex-col sm:flex-row items-center justify-around gap-5 my-auto">
+                      <div className="prep-analysis-split">
+                        <div className="prep-card">
+                          <h3 className="prep-title-md" style={{ marginBottom: 18 }}>Difficulty Distribution</h3>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-around', flexWrap: 'wrap', gap: 18, margin: 'auto 0' }}>
                             <DifficultyDonut
                               easySolved={data.analysis.codingAnalysis.easySolved}
                               medSolved={data.analysis.codingAnalysis.medSolved}
                               hardSolved={data.analysis.codingAnalysis.hardSolved}
                             />
-                            <div className="space-y-3 w-full sm:w-auto min-w-[140px]">
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 140 }}>
                               {[
                                 { label: 'Easy', val: data.analysis.codingAnalysis.easySolved, tot: data.analysis.codingAnalysis.easyTotal, color: '#10b981' },
                                 { label: 'Medium', val: data.analysis.codingAnalysis.medSolved, tot: data.analysis.codingAnalysis.medTotal, color: '#f59e0b' },
                                 { label: 'Hard', val: data.analysis.codingAnalysis.hardSolved, tot: data.analysis.codingAnalysis.hardTotal, color: '#ef4444' },
                               ].map((d) => (
-                                <div key={d.label} className="flex items-center justify-between text-xs">
-                                  <span className="flex items-center gap-2 font-semibold" style={{ color: 'var(--color-text)' }}>
-                                    <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: d.color }} />
+                                <div key={d.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13 }}>
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 600, color: 'var(--color-text)' }}>
+                                    <span style={{ width: 10, height: 10, borderRadius: 99, backgroundColor: d.color }} />
                                     {d.label}
                                   </span>
                                   <span style={{ color: 'var(--color-text-muted)' }}>
@@ -1802,29 +1602,27 @@ export default function PlacementPrep() {
                           </div>
                         </div>
 
-                        <div className="lg:col-span-7 rounded-2xl p-5 border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                          <h3 className="font-bold text-base mb-4" style={{ color: 'var(--color-text)' }}>
-                            Skills Breakdown &amp; Performance Radar
-                          </h3>
-                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                        <div className="prep-card">
+                          <h3 className="prep-title-md" style={{ marginBottom: 14 }}>Skills Breakdown &amp; Performance Radar</h3>
+                          <div className="prep-radar-split">
                             <SkillsRadarSvg skills={data.analysis.codingAnalysis.skillsBreakdown} />
-                            <div className="space-y-3">
+                            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                               {data.analysis.codingAnalysis.skillsBreakdown.map((sk) => {
                                 const tb = TIER_BADGE[sk.tier] || TIER_BADGE['NOT STARTED'];
                                 return (
                                   <div key={sk.name}>
-                                    <div className="flex items-center justify-between text-xs mb-1">
-                                      <span className="font-semibold truncate pr-2" style={{ color: 'var(--color-text)' }}>{sk.name}</span>
-                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0" style={{ backgroundColor: tb.bg, color: tb.color }}>
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+                                      <span style={{ fontWeight: 700, color: 'var(--color-text)' }}>{sk.name}</span>
+                                      <span className="prep-badge" style={{ backgroundColor: tb.bg, color: tb.color, fontSize: 10 }}>
                                         {sk.tier}
                                       </span>
                                     </div>
-                                    <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-hover)' }}>
-                                      <div className="h-full rounded-full" style={{ width: `${sk.pct}%`, backgroundColor: '#16a34a' }} />
+                                    <div className="prep-progress-track">
+                                      <div className="prep-progress-fill" style={{ width: `${sk.pct}%` }} />
                                     </div>
-                                    <p className="text-[11px] mt-0.5 text-right" style={{ color: 'var(--color-text-muted)' }}>
+                                    <div style={{ fontSize: 11, textAlign: 'right', color: 'var(--color-text-muted)', marginTop: 3 }}>
                                       {sk.solved} / {sk.total} ({sk.pct}%)
-                                    </p>
+                                    </div>
                                   </div>
                                 );
                               })}
@@ -1833,76 +1631,68 @@ export default function PlacementPrep() {
                         </div>
                       </div>
 
-                      {/* Positives & Improvements Insights */}
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div className="rounded-2xl p-5 border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'rgba(16,185,129,0.3)' }}>
-                          <h4 className="font-bold text-sm flex items-center gap-2 mb-3" style={{ color: '#10b981' }}>
-                            <TrendingUp className="w-4 h-4" />
-                            Strengths &amp; Positives
+                      <div className="prep-grid-2">
+                        <div className="prep-card" style={{ borderColor: 'rgba(16,185,129,0.35)' }}>
+                          <h4 className="prep-title-md" style={{ color: '#10b981', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                            <TrendingUp size={17} />
+                            <span>Strengths &amp; Positives</span>
                           </h4>
-                          <ul className="space-y-2 text-xs leading-relaxed" style={{ color: 'var(--color-text)' }}>
+                          <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, color: 'var(--color-text)' }}>
                             {data.analysis.codingAnalysis.positives.map((p, i) => (
-                              <li key={i} className="flex items-start gap-2">
-                                <CheckCircle2 className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: '#10b981' }} />
+                              <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                                <CheckCircle2 size={15} style={{ color: '#10b981', flexShrink: 0, marginTop: 2 }} />
                                 <span>{p}</span>
                               </li>
                             ))}
                           </ul>
                         </div>
 
-                        <div className="rounded-2xl p-5 border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'rgba(245,158,11,0.3)' }}>
-                          <h4 className="font-bold text-sm flex items-center gap-2 mb-3" style={{ color: '#d97706' }}>
-                            <AlertCircle className="w-4 h-4" />
-                            Actionable Improvements
+                        <div className="prep-card" style={{ borderColor: 'rgba(245,158,11,0.35)' }}>
+                          <h4 className="prep-title-md" style={{ color: '#d97706', display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                            <AlertCircle size={17} />
+                            <span>Actionable Improvements</span>
                           </h4>
-                          <ul className="space-y-2 text-xs leading-relaxed" style={{ color: 'var(--color-text)' }}>
+                          <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, color: 'var(--color-text)' }}>
                             {(data.analysis.codingAnalysis.improvements.length > 0
                               ? data.analysis.codingAnalysis.improvements
                               : ['Great momentum — keep solving Medium & Hard problems from FAANG sheets!']
                             ).map((imp, i) => (
-                              <li key={i} className="flex items-start gap-2">
-                                <Circle className="w-3 h-3 shrink-0 mt-1" style={{ color: '#d97706' }} />
+                              <li key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+                                <Circle size={13} style={{ color: '#d97706', flexShrink: 0, marginTop: 4 }} />
                                 <span>{imp}</span>
                               </li>
                             ))}
                           </ul>
                         </div>
                       </div>
-                    </div>
+                    </>
                   )}
-                </div>
+                </>
               )}
 
-              {/* ==============================================================
-                  TAB 6: BOARD (Department Placement Prep Leaderboard)
-                 ============================================================== */}
+              {/* TAB 6: BOARD */}
               {activeTab === 'board' && (
-                <div className="space-y-5">
-                  <div className="rounded-2xl p-6 border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
+                <>
+                  <div className="prep-card" style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
                     <div>
-                      <h2 className="text-xl font-bold flex items-center gap-2" style={{ color: 'var(--color-text)' }}>
-                        <Trophy className="w-5 h-5" style={{ color: '#16a34a' }} />
-                        Department Placement Prep Board
+                      <h2 className="prep-title-lg" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <Trophy size={20} style={{ color: '#16a34a' }} />
+                        <span>Department Placement Prep Board</span>
                       </h2>
-                      <p className="text-xs sm:text-sm mt-0.5" style={{ color: 'var(--color-text-muted)' }}>
+                      <p className="prep-subtitle">
                         Live department standings ranked by Placement Prep XP earned, solved LeetCode problems, and coding consistency.
                       </p>
                     </div>
-                    <div className="flex flex-wrap items-center gap-2.5">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                       <input
                         type="text"
                         value={boardSearch}
                         onChange={(e) => setBoardSearch(e.target.value)}
                         placeholder="Search student or roll no..."
-                        className="px-3 py-2 rounded-xl border text-xs sm:text-sm outline-none"
-                        style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
+                        className="prep-input"
+                        style={{ width: 210 }}
                       />
-                      <select
-                        value={boardClass}
-                        onChange={(e) => setBoardClass(e.target.value)}
-                        className="px-3 py-2 rounded-xl border text-xs sm:text-sm outline-none"
-                        style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)', color: 'var(--color-text)' }}
-                      >
+                      <select value={boardClass} onChange={(e) => setBoardClass(e.target.value)} className="prep-select" style={{ width: 130 }}>
                         <option value="all">All Classes</option>
                         {['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E'].map((cls) => (
                           <option key={cls} value={cls}>{cls}</option>
@@ -1911,105 +1701,84 @@ export default function PlacementPrep() {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border overflow-hidden shadow-sm" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs sm:text-sm">
-                        <thead className="border-b" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)' }}>
-                          <tr style={{ color: 'var(--color-text-muted)' }}>
-                            <th className="py-3.5 px-4 font-semibold">Rank</th>
-                            <th className="py-3.5 px-4 font-semibold">Student</th>
-                            <th className="py-3.5 px-4 font-semibold">Class</th>
-                            <th className="py-3.5 px-4 font-semibold">Problems Solved</th>
-                            <th className="py-3.5 px-4 font-semibold">XP Earned</th>
-                            <th className="py-3.5 px-4 font-semibold">Active Days</th>
-                            <th className="py-3.5 px-4 font-semibold">CG Coins</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y" style={{ borderColor: 'var(--border)' }}>
-                          {filteredBoard.map((row) => {
-                            const isMe = row.user_id === user?.id;
-                            return (
-                              <tr
-                                key={row.user_id}
-                                style={{
-                                  backgroundColor: isMe ? 'rgba(22, 163, 74, 0.08)' : 'transparent',
-                                }}
-                              >
-                                <td className="py-3 px-4 font-bold" style={{ color: row.rank <= 3 ? '#16a34a' : 'var(--color-text)' }}>
-                                  #{row.rank}
-                                </td>
-                                <td className="py-3 px-4">
-                                  <div className="flex items-center gap-2">
-                                    <span className="font-semibold" style={{ color: 'var(--color-text)' }}>
-                                      {row.name}
+                  <div className="prep-table-wrap">
+                    <table className="prep-table">
+                      <thead>
+                        <tr>
+                          <th>Rank</th>
+                          <th>Student</th>
+                          <th>Class</th>
+                          <th>Problems Solved</th>
+                          <th>XP Earned</th>
+                          <th>Active Days</th>
+                          <th>CG Coins</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredBoard.map((row) => {
+                          const isMe = row.user_id === user?.id;
+                          return (
+                            <tr key={row.user_id} className={isMe ? 'is-me' : ''}>
+                              <td style={{ fontWeight: 800, color: row.rank <= 3 ? '#16a34a' : 'var(--color-text)' }}>
+                                #{row.rank}
+                              </td>
+                              <td>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                  <span style={{ fontWeight: 700 }}>{row.name}</span>
+                                  {isMe && (
+                                    <span className="prep-badge" style={{ backgroundColor: '#16a34a', color: '#ffffff', fontSize: 10 }}>
+                                      YOU
                                     </span>
-                                    {isMe && (
-                                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full" style={{ backgroundColor: '#16a34a', color: '#ffffff' }}>
-                                        YOU
-                                      </span>
-                                    )}
-                                  </div>
-                                  <p className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>
-                                    {row.roll_no} · {row.reg_no}
-                                  </p>
-                                </td>
-                                <td className="py-3 px-4">
-                                  <span className="text-xs font-semibold px-2 py-0.5 rounded-md" style={{ backgroundColor: 'var(--bg-hover)', color: 'var(--color-text-muted)' }}>
-                                    {row.class}
-                                  </span>
-                                </td>
-                                <td className="py-3 px-4 font-semibold" style={{ color: 'var(--color-text)' }}>
-                                  {row.problemsSolved}
-                                </td>
-                                <td className="py-3 px-4 font-bold" style={{ color: '#16a34a' }}>
-                                  {row.xpEarned} XP
-                                </td>
-                                <td className="py-3 px-4" style={{ color: 'var(--color-text-muted)' }}>
-                                  {row.activeDays}d
-                                </td>
-                                <td className="py-3 px-4 font-semibold" style={{ color: '#d97706' }}>
-                                  {row.coins}
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
+                                  )}
+                                </div>
+                                <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
+                                  {row.roll_no} · {row.reg_no}
+                                </div>
+                              </td>
+                              <td>
+                                <span className="prep-badge" style={{ backgroundColor: 'var(--bg-hover)', color: 'var(--color-text-muted)' }}>
+                                  {row.class}
+                                </span>
+                              </td>
+                              <td style={{ fontWeight: 700 }}>{row.problemsSolved}</td>
+                              <td style={{ fontWeight: 800, color: '#16a34a' }}>{row.xpEarned} XP</td>
+                              <td style={{ color: 'var(--color-text-muted)' }}>{row.activeDays}d</td>
+                              <td style={{ fontWeight: 700, color: '#d97706' }}>{row.coins}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
-                </div>
+                </>
               )}
             </>
           )}
         </div>
 
-        {/* ==============================================================
-            PERSISTENT RIGHT SIDEBAR (Calendar, Daily Goal, Heatmap, Coins Wallet)
-           ============================================================== */}
+        {/* PERSISTENT RIGHT SIDEBAR */}
         {showSidebar && (
-          <aside className="xl:col-span-3 space-y-4">
+          <aside className="prep-sidebar">
             {/* Activity Calendar */}
-            <div className="rounded-2xl p-4 border shadow-sm" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-bold flex items-center gap-1.5" style={{ color: 'var(--color-text)' }}>
-                  Activity Calendar
-                </h3>
-                <div className="flex items-center gap-1 text-xs font-semibold" style={{ color: 'var(--color-text)' }}>
-                  <button type="button" onClick={prevMonth} className="p-1 rounded-lg hover:opacity-75 cursor-pointer">
-                    <ChevronLeft className="w-3.5 h-3.5" />
+            <div className="prep-card-compact">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--color-text)' }}>Activity Calendar</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: 'var(--color-text)' }}>
+                  <button type="button" onClick={prevMonth} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 3 }}>
+                    <ChevronLeft size={14} />
                   </button>
-                  <span className="min-w-[46px] text-center">{MONTH_NAMES[calMonth]}</span>
-                  <button type="button" onClick={nextMonth} className="p-1 rounded-lg hover:opacity-75 cursor-pointer">
-                    <ChevronRight className="w-3.5 h-3.5" />
+                  <span style={{ minWidth: 36, textAlign: 'center' }}>{MONTH_NAMES[calMonth]}</span>
+                  <button type="button" onClick={nextMonth} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 3 }}>
+                    <ChevronRight size={14} />
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold mb-1.5" style={{ color: 'var(--color-text-muted)' }}>
+              <div className="prep-cal-grid" style={{ fontSize: 10, fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: 6 }}>
                 {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => <div key={i}>{d}</div>)}
               </div>
 
-              <div className="grid grid-cols-7 gap-1 text-center text-[11px]">
+              <div className="prep-cal-grid">
                 {calendarCells.map((cell, idx) => {
                   if (!cell) return <div key={`empty-${idx}`} />;
                   let bg = 'transparent';
@@ -2017,16 +1786,19 @@ export default function PlacementPrep() {
                   if (cell.count > 0) {
                     bg = cell.count >= 3 ? '#15803d' : '#16a34a';
                     color = '#ffffff';
+                  } else if (cell.isToday) {
+                    bg = '#16a34a';
+                    color = '#ffffff';
                   }
                   return (
                     <div
                       key={cell.dateStr}
                       title={`${cell.dateStr}: ${cell.count} problem(s)`}
-                      className="h-7 rounded-lg flex items-center justify-center font-medium transition-all"
+                      className="prep-cal-cell"
                       style={{
-                        backgroundColor: cell.isToday && cell.count === 0 ? '#16a34a' : bg,
-                        color: cell.isToday && cell.count === 0 ? '#ffffff' : color,
-                        outline: cell.isToday ? '2px solid rgba(22,163,74,0.4)' : undefined,
+                        backgroundColor: bg,
+                        color,
+                        outline: cell.isToday ? '2px solid rgba(22,163,74,0.35)' : undefined,
                       }}
                     >
                       {cell.day}
@@ -2035,59 +1807,55 @@ export default function PlacementPrep() {
                 })}
               </div>
 
-              <div className="flex items-center justify-end gap-1 mt-3 text-[10px]" style={{ color: 'var(--color-text-muted)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 10, fontSize: 10, color: 'var(--color-text-muted)' }}>
                 <span>Less</span>
-                <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: 'var(--bg-hover)' }} />
-                <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: 'rgba(22,163,74,0.35)' }} />
-                <span className="w-2.5 h-2.5 rounded-sm" style={{ backgroundColor: '#16a34a' }} />
+                <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: 'var(--bg-hover)' }} />
+                <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: 'rgba(22,163,74,0.35)' }} />
+                <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: '#16a34a' }} />
                 <span>More</span>
               </div>
             </div>
 
             {/* Daily Goal */}
-            <div className="rounded-2xl p-4 border shadow-sm space-y-2.5" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-bold" style={{ color: 'var(--color-text)' }}>Daily Goal</h3>
+            <div className="prep-card-compact">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--color-text)' }}>Daily Goal</span>
                 <button
                   type="button"
                   onClick={() => setShowGoalModal(true)}
-                  className="text-xs font-semibold hover:underline cursor-pointer"
-                  style={{ color: '#16a34a' }}
+                  style={{ fontSize: 12, fontWeight: 700, color: '#16a34a', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
                 >
                   View
                 </button>
               </div>
-              <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+              <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '0 0 10px' }}>
                 Solve {summary.dailyGoalTarget} problems today.
               </p>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--bg-hover)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div className="prep-progress-track" style={{ flex: 1 }}>
                   <div
-                    className="h-full rounded-full transition-all"
-                    style={{
-                      width: `${Math.min(100, Math.round((summary.todaySolvedCount / Math.max(1, summary.dailyGoalTarget)) * 100))}%`,
-                      backgroundColor: '#16a34a',
-                    }}
+                    className="prep-progress-fill"
+                    style={{ width: `${Math.min(100, Math.round((summary.todaySolvedCount / Math.max(1, summary.dailyGoalTarget)) * 100))}%` }}
                   />
                 </div>
-                <span className="text-xs font-semibold" style={{ color: 'var(--color-text)' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text)' }}>
                   {summary.todaySolvedCount} / {summary.dailyGoalTarget}
                 </span>
               </div>
             </div>
 
             {/* Streak Heatmap */}
-            <div className="rounded-2xl p-4 border shadow-sm space-y-3" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-              <h3 className="text-sm font-bold flex items-center gap-1.5" style={{ color: 'var(--color-text)' }}>
-                <Flame className="w-4 h-4" style={{ color: '#16a34a' }} />
-                Streak Heatmap
-              </h3>
-              <div className="grid grid-cols-7 gap-1.5">
+            <div className="prep-card-compact">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, color: 'var(--color-text)', marginBottom: 10 }}>
+                <Flame size={15} style={{ color: '#16a34a' }} />
+                <span>Streak Heatmap</span>
+              </div>
+              <div className="prep-heat-grid">
                 {(data?.streakHeatmap || []).map((cell) => (
                   <div
                     key={cell.date}
                     title={`${cell.date}: ${cell.count} solved`}
-                    className="aspect-square rounded-md border"
+                    className="prep-heat-cell"
                     style={{
                       backgroundColor:
                         cell.count >= 3
@@ -2095,7 +1863,7 @@ export default function PlacementPrep() {
                           : cell.count > 0
                           ? '#16a34a'
                           : 'var(--bg-hover)',
-                      borderColor: cell.isToday ? '#16a34a' : 'transparent',
+                      border: cell.isToday ? '1.5px solid #16a34a' : '1px solid transparent',
                     }}
                   />
                 ))}
@@ -2103,39 +1871,39 @@ export default function PlacementPrep() {
             </div>
 
             {/* 3 Mini Stat Boxes */}
-            <div className="grid grid-cols-3 gap-2.5">
-              <div className="rounded-2xl p-3 border text-center" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                <p className="text-lg font-bold" style={{ color: '#16a34a' }}>{summary.currentStreak}</p>
-                <p className="text-[10px] leading-tight mt-0.5" style={{ color: 'var(--color-text-muted)' }}>Current Streak</p>
+            <div className="prep-mini-stats">
+              <div className="prep-mini-stat">
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#16a34a' }}>{summary.currentStreak}</div>
+                <div style={{ fontSize: 10, color: 'var(--color-text-muted)', marginTop: 2 }}>Current Streak</div>
               </div>
-              <div className="rounded-2xl p-3 border text-center" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                <p className="text-lg font-bold" style={{ color: '#16a34a' }}>{summary.longestStreak}</p>
-                <p className="text-[10px] leading-tight mt-0.5" style={{ color: 'var(--color-text-muted)' }}>Longest Streak</p>
+              <div className="prep-mini-stat">
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#16a34a' }}>{summary.longestStreak}</div>
+                <div style={{ fontSize: 10, color: 'var(--color-text-muted)', marginTop: 2 }}>Longest Streak</div>
               </div>
-              <div className="rounded-2xl p-3 border text-center" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-                <p className="text-lg font-bold" style={{ color: '#16a34a' }}>{summary.uniqueSolvedCount}</p>
-                <p className="text-[10px] leading-tight mt-0.5" style={{ color: 'var(--color-text-muted)' }}>Problems Solved</p>
+              <div className="prep-mini-stat">
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#16a34a' }}>{summary.uniqueSolvedCount}</div>
+                <div style={{ fontSize: 10, color: 'var(--color-text-muted)', marginTop: 2 }}>Problems Solved</div>
               </div>
             </div>
 
             {/* Coins Wallet */}
-            <div className="rounded-2xl p-4 border shadow-sm space-y-2.5" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}>
-              <h3 className="text-sm font-bold" style={{ color: 'var(--color-text)' }}>Coins Wallet</h3>
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-full flex items-center justify-center" style={{ backgroundColor: 'rgba(245, 158, 11, 0.16)', color: '#d97706' }}>
-                    <Coins className="w-5 h-5" />
+            <div className="prep-card-compact">
+              <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--color-text)', marginBottom: 10 }}>Coins Wallet</div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <div style={{ width: 34, height: 34, borderRadius: 99, backgroundColor: 'rgba(245,158,11,0.16)', color: '#d97706', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Coins size={18} />
                   </div>
                   <div>
-                    <p className="text-base font-bold leading-none" style={{ color: 'var(--color-text)' }}>{summary.coins}</p>
-                    <p className="text-[11px] mt-0.5" style={{ color: 'var(--color-text-muted)' }}>CG Coins</p>
+                    <div style={{ fontSize: 16, fontWeight: 800, lineHeight: 1, color: 'var(--color-text)' }}>{summary.coins}</div>
+                    <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 2 }}>CG Coins</div>
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowWalletModal(true)}
-                  className="px-3 py-1.5 rounded-xl text-xs font-semibold border cursor-pointer"
-                  style={{ backgroundColor: 'var(--bg-input)', color: 'var(--color-text)', borderColor: 'var(--border)' }}
+                  className="prep-btn-secondary"
+                  style={{ padding: '6px 12px', fontSize: 12 }}
                 >
                   Redeem
                 </button>
@@ -2147,37 +1915,33 @@ export default function PlacementPrep() {
 
       {/* Daily Goal Modal */}
       {showGoalModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setShowGoalModal(false)}>
-          <div
-            className="w-full max-w-md rounded-2xl p-6 border shadow-xl space-y-4"
-            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold" style={{ color: 'var(--color-text)' }}>Daily Placement Goal</h3>
-              <button type="button" onClick={() => setShowGoalModal(false)} className="text-xs font-semibold cursor-pointer" style={{ color: 'var(--color-text-muted)' }}>
+        <div className="prep-modal-backdrop" onClick={() => setShowGoalModal(false)}>
+          <div className="prep-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <h3 className="prep-title-md">Daily Placement Goal</h3>
+              <button type="button" onClick={() => setShowGoalModal(false)} className="prep-btn-secondary" style={{ padding: '4px 10px', fontSize: 12 }}>
                 Close
               </button>
             </div>
-            <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>
+            <p className="prep-subtitle" style={{ marginBottom: 14 }}>
               You have completed <strong>{summary.todaySolvedCount}</strong> of <strong>{summary.dailyGoalTarget}</strong> problems today.
-              Pick any recommended problem below to open on LeetCode:
+              Pick any recommended problem below to solve on LeetCode:
             </p>
-            <div className="space-y-2">
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {(data?.analysis?.todayMission || []).map((m) => (
                 <a
                   key={m.id}
                   href={m.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center justify-between p-3 rounded-xl border hover:opacity-90"
-                  style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)' }}
+                  className="prep-stat-tile"
+                  style={{ justifyContent: 'space-between', textDecoration: 'none' }}
                 >
                   <div>
-                    <p className="text-xs font-bold" style={{ color: 'var(--color-text)' }}>{m.title}</p>
-                    <p className="text-[11px]" style={{ color: 'var(--color-text-muted)' }}>{m.topic} · {m.difficulty}</p>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text)' }}>{m.title}</div>
+                    <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{m.topic} · {m.difficulty}</div>
                   </div>
-                  <ExternalLink className="w-3.5 h-3.5" style={{ color: '#16a34a' }} />
+                  <ExternalLink size={14} style={{ color: '#16a34a' }} />
                 </a>
               ))}
             </div>
@@ -2187,29 +1951,25 @@ export default function PlacementPrep() {
 
       {/* Coins Wallet Modal */}
       {showWalletModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" onClick={() => setShowWalletModal(false)}>
-          <div
-            className="w-full max-w-md rounded-2xl p-6 border shadow-xl space-y-4"
-            style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border)' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <h3 className="text-lg font-bold" style={{ color: 'var(--color-text)' }}>CG Coins Wallet</h3>
-              <button type="button" onClick={() => setShowWalletModal(false)} className="text-xs font-semibold cursor-pointer" style={{ color: 'var(--color-text-muted)' }}>
+        <div className="prep-modal-backdrop" onClick={() => setShowWalletModal(false)}>
+          <div className="prep-modal-box" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <h3 className="prep-title-md">CG Coins Wallet</h3>
+              <button type="button" onClick={() => setShowWalletModal(false)} className="prep-btn-secondary" style={{ padding: '4px 10px', fontSize: 12 }}>
                 Close
               </button>
             </div>
-            <div className="p-4 rounded-xl border flex items-center justify-between" style={{ backgroundColor: 'var(--bg-input)', borderColor: 'var(--border)' }}>
+            <div className="prep-stat-tile" style={{ justifyContent: 'space-between', marginBottom: 12 }}>
               <div>
-                <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>Available Balance</p>
-                <p className="text-2xl font-bold" style={{ color: '#d97706' }}>{summary.coins} CG Coins</p>
+                <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Available Balance</div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: '#d97706' }}>{summary.coins} CG Coins</div>
               </div>
-              <div className="text-right">
-                <p className="text-xs" style={{ color: 'var(--color-text-muted)' }}>Total XP</p>
-                <p className="text-base font-bold" style={{ color: '#16a34a' }}>{summary.xpEarned} XP</p>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Total XP</div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: '#16a34a' }}>{summary.xpEarned} XP</div>
               </div>
             </div>
-            <p className="text-xs leading-relaxed" style={{ color: 'var(--color-text-muted)' }}>
+            <p className="prep-subtitle">
               You earn <strong>1 CG Coin per 10 XP</strong> solved across LeetCode company sheets, DSA topics, Language tracks, and Roadmaps. Keep completing roadmap levels to boost your department Board rank!
             </p>
           </div>
