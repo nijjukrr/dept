@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import SwitchMode from '../components/ui/switch-mode';
-import { Eye, EyeOff, Lock, User, ArrowRight, AlertCircle, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, Lock, User, ArrowRight, AlertCircle } from 'lucide-react';
 
 export default function Login() {
   const { login } = useAuth();
@@ -32,10 +32,6 @@ export default function Login() {
     <div className="login-experience">
       {/* Top Navigation Controls */}
       <div className="login-top-controls">
-        <Link to="/showcase" className="login-back-btn">
-          <ArrowLeft size={16} />
-          <span>Back to Showcase</span>
-        </Link>
         <SwitchMode width={72} height={36} />
       </div>
 
@@ -217,44 +213,6 @@ export default function Login() {
           display: flex;
           align-items: center;
           gap: 12px;
-        }
-
-        .login-back-btn {
-          display: inline-flex;
-          align-items: center;
-          gap: 8px;
-          padding: 8px 16px;
-          border-radius: 9999px;
-          font-size: 13px;
-          font-weight: 600;
-          color: #ffffff;
-          background: rgba(15, 23, 42, 0.75);
-          backdrop-filter: blur(10px);
-          -webkit-backdrop-filter: blur(10px);
-          border: 1px solid rgba(255, 255, 255, 0.18);
-          text-decoration: none;
-          transition: all 0.2s ease;
-          box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
-        }
-
-        .login-back-btn:hover {
-          background: rgba(30, 41, 59, 0.9);
-          transform: translateX(-2px);
-          color: var(--color-green, #84cc16);
-          border-color: rgba(132, 204, 22, 0.4);
-        }
-
-        [data-theme="light"] .login-back-btn {
-          color: #0f172a;
-          background: rgba(255, 255, 255, 0.9);
-          border: 1px solid #cbd5e1;
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-        }
-
-        [data-theme="light"] .login-back-btn:hover {
-          background: #ffffff;
-          color: var(--theme-primary, #2A7D14);
-          border-color: var(--theme-primary, #2A7D14);
         }
 
         .login-stage {
