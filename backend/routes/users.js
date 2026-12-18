@@ -236,6 +236,9 @@ router.post('/:id/change-password', authMiddleware, async (req, res) => {
   const { currentPassword, newPassword } = req.body;
   if (!currentPassword || !newPassword) return res.status(400).json({ error: 'Both passwords required' });
   if (newPassword.length < 8) return res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+  if (process.env.NODE_ENV === 'production' && ['admin123', 'advisor123', 'student123'].includes(newPassword)) {
+    return res.status(400).json({ error: 'Choose a different password.' });
+  }
 
   const { data: user, error: fetchErr } = await supabase
     .from('users')

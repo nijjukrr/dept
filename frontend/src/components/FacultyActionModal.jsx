@@ -11,7 +11,7 @@ export default function FacultyActionModal({ onClose, onSaved, showToast }) {
     department: 'CSE',
     advising_class: 'CSE-A',
     advising_batch: '2025-2029',
-    password: 'advisor123',
+    password: import.meta.env.DEV ? 'advisor123' : '',
   });
   const [loading, setLoading] = useState(false);
 
@@ -102,7 +102,7 @@ export default function FacultyActionModal({ onClose, onSaved, showToast }) {
                 className="form-input"
                 value={form.password}
                 onChange={e => setForm({ ...form, password: e.target.value })}
-                placeholder="advisor123"
+                placeholder="Leave blank to generate a password"
               />
             </div>
           </div>

@@ -144,7 +144,10 @@ router.post('/students', async (req, res) => {
     studentClass = getSectionFromRegisterNo(reg_no || roll_no, studentClass);
   }
 
-  const tempPassword = (req.body.password && String(req.body.password).trim()) || generateTemporaryPassword();
+  const requestedPassword = req.body.password && String(req.body.password).trim();
+  const tempPassword = process.env.NODE_ENV === 'production' && ['admin123', 'advisor123', 'student123'].includes(requestedPassword)
+    ? generateTemporaryPassword()
+    : requestedPassword || generateTemporaryPassword();
   const password_hash = await bcrypt.hash(tempPassword, 10);
 
   // Insert into users
@@ -247,6 +250,12 @@ router.post('/students/import', async (req, res) => {
       continue;
     }
 
+    if (process.env.NODE_ENV === 'production' && (!raw.password || ['admin123', 'advisor123', 'student123'].includes(String(raw.password).trim()))) {
+      skipped++;
+      errors.push({ name, email, reason: 'Provide a unique temporary password for this student in the import file.' });
+      continue;
+    }
+
     const tempPassword = String(raw.password || 'student123');
     const password_hash = await bcrypt.hash(tempPassword, 10);
 
@@ -331,7 +340,10 @@ router.post('/students/:id/reset-password', async (req, res) => {
     return res.status(403).json({ error: 'You can only reset passwords for students in your assigned class.' });
   }
 
-  const newPassword = (req.body?.password && String(req.body.password).trim()) || 'student123';
+  const requestedPassword = req.body?.password && String(req.body.password).trim();
+  const newPassword = process.env.NODE_ENV === 'production'
+    ? (requestedPassword && !['admin123', 'advisor123', 'student123'].includes(requestedPassword) ? requestedPassword : generateTemporaryPassword())
+    : requestedPassword || 'student123';
   const password_hash = await bcrypt.hash(newPassword, 10);
 
   const { error } = await supabase
@@ -720,7 +732,10 @@ router.post('/faculty', hodMiddleware, async (req, res) => {
   const { name, email, designation, department, advising_class, advising_batch, is_hod } = req.body;
   if (!name || !email) return res.status(400).json({ error: 'Name and email are required' });
 
-  const tempPassword = (req.body.password && String(req.body.password).trim()) || generateTemporaryPassword();
+  const requestedPassword = req.body.password && String(req.body.password).trim();
+  const tempPassword = process.env.NODE_ENV === 'production' && ['admin123', 'advisor123', 'student123'].includes(requestedPassword)
+    ? generateTemporaryPassword()
+    : requestedPassword || generateTemporaryPassword();
   const password_hash = await bcrypt.hash(tempPassword, 10);
 
   // 1. Create user

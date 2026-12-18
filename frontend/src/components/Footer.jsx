@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import { MapPin, Mail, Globe, Phone } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
+import { useAuth } from "../contexts/AuthContext";
 
 const Footer = () => {
   const { theme } = useTheme();
+  const { user } = useAuth();
   const [showTop, setShowTop] = useState(false);
 
   useEffect(() => {
@@ -15,12 +17,14 @@ const Footer = () => {
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
   const quickLinks = [
-    { label: "Live Feed", href: "/feed" },
+    user?.role === 'student'
+      ? { label: "Live Feed", href: "/updates" }
+      : { label: "OD Requests", href: "/od" },
     { label: "Leaderboard", href: "/leaderboard" },
     { label: "Teams", href: "/teams" },
-    { label: "My Profile", href: "/profile" },
-    { label: "Submit Achievement", href: "/submit" },
-    { label: "About Inceptron", href: "/about" },
+    { label: "My Profile", href: `/profile/${user?.id}` },
+    { label: "My Achievements", href: `/profile/${user?.id}` },
+    { label: "Home", href: "/" },
   ];
 
   const socialLinks = [

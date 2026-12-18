@@ -21,7 +21,7 @@ export default function StudentActionModal({
     class: student?.class || (isFullAdmin ? 'CSE-A' : (advisorClass || 'CSE-A')),
     batch: student?.batch || (isFullAdmin ? '2025-2029' : (advisorBatch || '2025-2029')),
     date_of_birth: student?.date_of_birth || '',
-    password: 'student123',
+    password: import.meta.env.DEV ? 'student123' : '',
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -154,7 +154,7 @@ export default function StudentActionModal({
                   className="form-input"
                   value={form.password}
                   onChange={e => set('password', e.target.value)}
-                  placeholder="student123"
+                  placeholder="Leave blank to generate a password"
                 />
               </div>
             )}

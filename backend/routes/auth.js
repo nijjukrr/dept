@@ -107,6 +107,9 @@ router.post('/login', loginIpLimiter, loginIdentifierLimiter, async (req, res) =
   const { email, identifier: reqId, roll_no, reg_no, username, password } = req.body;
   const rawIdentifier = email || reqId || roll_no || reg_no || username;
   if (!rawIdentifier || !password) return res.status(400).json({ error: 'Identifier and password required.' });
+  if (process.env.NODE_ENV === 'production' && ['admin123', 'advisor123', 'student123'].includes(password)) {
+    return res.status(401).json({ error: 'This temporary password has expired. Contact your administrator.' });
+  }
 
   const rawTrimmed = String(rawIdentifier).trim();
   const identifier = LOGIN_ALIASES[rawTrimmed.toLowerCase()] || rawTrimmed;
@@ -212,6 +215,9 @@ router.post('/change-password', authMiddleware, async (req, res) => {
   }
   if (newPassword.length < 8) {
     return res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+  }
+  if (process.env.NODE_ENV === 'production' && ['admin123', 'advisor123', 'student123'].includes(newPassword)) {
+    return res.status(400).json({ error: 'Choose a different password.' });
   }
 
   const { data: user, error: fetchErr } = await supabase

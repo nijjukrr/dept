@@ -285,7 +285,7 @@ export default function Admin() {
   const handleResetPassword = async (s) => {
     try {
       const res = await client.post(`/admin/students/${s.id}/reset-password`);
-      const pwd = res.data?.temporary_password || 'student123';
+      const pwd = res.data?.temporary_password;
       showToast(<span><Key size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} /> Password reset for {s.name}: <b>{pwd}</b></span>);
     } catch (err) {
       showToast(err.response?.data?.error || 'Failed to reset password.', 'error');

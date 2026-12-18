@@ -16,7 +16,7 @@ app.use((req, res, next) => {
 
 if (process.env.NODE_ENV === 'production') {
   if (!process.env.FRONTEND_URL) {
-    console.warn('⚠️  [CORS] FRONTEND_URL is not set in production; permissive dev CORS fallback active.');
+    console.warn('⚠️  [CORS] FRONTEND_URL is not set in production; cross-origin requests will be denied.');
   }
   if (!process.env.REDIS_URL) {
     console.warn('⚠️  [REDIS] REDIS_URL is not set; rate limiting & caches use local process memory.');
@@ -33,7 +33,7 @@ app.set('trust proxy', trustProxyVal);
 const allowedOrigins = process.env.FRONTEND_URL
   ? process.env.FRONTEND_URL.split(',').map(s => s.trim()).filter(Boolean)
   : [];
-const isDev = !process.env.FRONTEND_URL || process.env.NODE_ENV === 'development' || process.env.APP_ENV === 'development';
+const isDev = process.env.NODE_ENV !== 'production';
 
 app.use(cors((req, callback) => {
   const origin = req.header('Origin');

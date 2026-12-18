@@ -123,7 +123,7 @@ export default function Login() {
                       id="login-email"
                       type="text"
                       className="auth-07-input"
-                      placeholder="admin@cse.portal"
+                      placeholder="you@siet.ac.in or register number"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
                       required
@@ -140,7 +140,7 @@ export default function Login() {
                     <button
                       type="button"
                       className="auth-07-forgot-pass"
-                      onClick={() => setInfoMsg('Contact CSE Admin or use the Test Credentials below to sign in.')}
+                      onClick={() => setInfoMsg(import.meta.env.DEV ? 'Contact CSE Admin or use the Test Credentials below to sign in.' : 'Contact CSE Admin to reset your password.')}
                       style={{ background: 'none', border: 'none', padding: 0 }}
                     >
                       Forgot password?
@@ -209,7 +209,7 @@ export default function Login() {
               </form>
 
               {/* TEST CREDENTIALS: 3 ROLES */}
-              <div className="auth-07-demo-section">
+              {import.meta.env.DEV && <div className="auth-07-demo-section">
                 <div className="auth-07-divider">
                   <span>Test Credentials</span>
                 </div>
@@ -273,7 +273,7 @@ export default function Login() {
                     <span className="auth-07-demo-val">25CSE173 · 714025104173</span>
                   </button>
                 </div>
-              </div>
+              </div>}
             </div>
           </div>
         </div>

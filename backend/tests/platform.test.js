@@ -1456,7 +1456,7 @@ async function runPlatformTests() {
         return {
           select: () => ({
             eq: (col, val) => ({
-              single: async () => {
+              maybeSingle: async () => {
                 if (val === 'advisor_a') return { data: { designation: 'Assistant Professor', advising_class: 'CSE-A', advising_batch: '2022-2026' } };
                 return { data: null };
               }
@@ -1553,7 +1553,7 @@ async function runPlatformTests() {
         return {
           select: () => ({
             eq: (col, val) => ({
-              single: async () => {
+              maybeSingle: async () => {
                 if (val === 'advisor_a') return { data: { designation: 'Assistant Professor', advising_class: 'CSE-A', advising_batch: '2022-2026' } };
                 return { data: null };
               }
