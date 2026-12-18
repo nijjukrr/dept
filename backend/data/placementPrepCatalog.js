@@ -1,5 +1,50 @@
 const XP_BY_DIFFICULTY = { Easy: 10, Medium: 20, Hard: 30 };
 
+const CF_TAG_MAP = {
+  Arrays: 'implementation',
+  Strings: 'strings',
+  Hashing: 'hashing',
+  'Two Pointers': 'two pointers',
+  'Sliding Window': 'two pointers',
+  'Binary Search': 'binary search',
+  'Linked List': 'data structures',
+  'Stack & Queue': 'data structures',
+  Trees: 'trees',
+  Heap: 'data structures',
+  Graphs: 'graphs',
+  Greedy: 'greedy',
+  Backtracking: 'brute force',
+  'Dynamic Programming': 'dp',
+};
+
+const HR_DOMAIN_MAP = {
+  Arrays: 'data-structures',
+  Strings: 'algorithms/strings',
+  Hashing: 'data-structures',
+  'Two Pointers': 'algorithms/search',
+  'Sliding Window': 'algorithms/search',
+  'Binary Search': 'algorithms/search',
+  'Linked List': 'data-structures/linked-lists',
+  'Stack & Queue': 'data-structures/stacks',
+  Trees: 'data-structures/trees',
+  Heap: 'data-structures/heap',
+  Graphs: 'algorithms/graph-theory',
+  Greedy: 'algorithms/greedy',
+  Backtracking: 'algorithms/recursion',
+  'Dynamic Programming': 'algorithms/dynamic-programming',
+};
+
+function buildPlatformLinks(p) {
+  const cfTag = CF_TAG_MAP[p.topic] || 'implementation';
+  const hrPath = HR_DOMAIN_MAP[p.topic] || 'algorithms';
+  return {
+    leetcode: `https://leetcode.com/problems/${p.slug}/`,
+    geeksforgeeks: `https://www.geeksforgeeks.org/explore?page=1&sortBy=submissions&search=${encodeURIComponent(p.title)}`,
+    codeforces: `https://codeforces.com/problemset?tags=${encodeURIComponent(cfTag)}`,
+    hackerrank: `https://www.hackerrank.com/domains/${hrPath}`,
+  };
+}
+
 const BASE_COMPANIES = [
   {
     id: 'accenture',
@@ -267,16 +312,20 @@ const BASE_COMPANIES = [
 ];
 
 const PLACEMENT_COMPANIES = BASE_COMPANIES.map((company) => {
-  const problems = company.problems.map((p) => ({
-    id: `${company.id}:${p.slug}`,
-    company_id: company.id,
-    title: p.title,
-    slug: p.slug,
-    url: `https://leetcode.com/problems/${p.slug}/`,
-    difficulty: p.difficulty,
-    topic: p.topic,
-    xp: XP_BY_DIFFICULTY[p.difficulty] || 10,
-  }));
+  const problems = company.problems.map((p) => {
+    const platformLinks = buildPlatformLinks(p);
+    return {
+      id: `${company.id}:${p.slug}`,
+      company_id: company.id,
+      title: p.title,
+      slug: p.slug,
+      url: platformLinks.leetcode,
+      platformLinks,
+      difficulty: p.difficulty,
+      topic: p.topic,
+      xp: XP_BY_DIFFICULTY[p.difficulty] || 10,
+    };
+  });
 
   const easyCount = problems.filter((p) => p.difficulty === 'Easy').length;
   const medCount = problems.filter((p) => p.difficulty === 'Medium').length;
@@ -385,47 +434,80 @@ const LANGUAGE_TRACK_DEFINITIONS = [
   },
 ];
 
+const CHALLENGE_DEFINITIONS = [
+  {
+    id: 'challenge-weekly-sprint',
+    title: 'Weekly Placement Contest · Round 1',
+    status: 'LIVE',
+    schedule: 'Open Weekly Practice',
+    platform: 'LeetCode + Codeforces + GfG + HackerRank',
+    description: 'Timed mixed-difficulty placement sprint covering arrays, sliding window, and dynamic programming.',
+    slugs: ['two-sum', 'longest-substring-without-repeating-characters', 'merge-intervals', 'coin-change', 'trapping-rain-water'],
+  },
+  {
+    id: 'challenge-service-mock',
+    title: 'Service Company Mock Assessment',
+    status: 'LIVE',
+    schedule: '45 Mins Mock Set',
+    platform: 'TCS NQT / Infosys / Accenture Style',
+    description: 'Essential screening assessment targeting service-based placement rounds.',
+    slugs: ['palindrome-number', 'valid-anagram', 'rotate-array', 'valid-parentheses', 'climbing-stairs'],
+  },
+  {
+    id: 'challenge-product-sde',
+    title: 'Product & FAANG SDE Coding Battle',
+    status: 'UPCOMING',
+    schedule: '60 Mins High-Package Set',
+    platform: 'Amazon / Microsoft / Google Style',
+    description: 'High-signal graph, LRU design, and sliding window challenge modeled on SDE-1 assessments.',
+    slugs: ['lru-cache', 'number-of-islands', 'course-schedule', 'kth-largest-element-in-an-array', 'sliding-window-maximum'],
+  },
+  {
+    id: 'challenge-graph-dp',
+    title: 'Graphs, Trees & DP Mastery Cup',
+    status: 'ENDED',
+    schedule: 'Past Archive · Practice Anytime',
+    platform: 'Multi-Platform Competitive Set',
+    description: 'Archive contest set for honing recursion, BST validation, and optimal substructure DP.',
+    slugs: ['validate-binary-search-tree', 'lowest-common-ancestor-of-a-binary-tree', 'house-robber', 'edit-distance', 'word-ladder'],
+  },
+];
+
 const ROADMAP_DEFINITIONS = [
   {
     id: 'roadmap-service',
     name: 'Service Based Company Placement Roadmap',
     statusTag: 'PLACEMENT TRACK',
-    coinsReward: 100,
     description: 'A step-by-step journey built for campus placements at TCS, Infosys, Wipro, Accenture, Cognizant, Capgemini, and Zoho rounds.',
     levels: [
       {
         id: 'lvl-svc-1',
         title: 'Level 1 · Coding Basics & Number Logic',
         description: 'Warm up with loops, palindromes, duplicates, and fundamental array indexing expected in NQT/ASE screening tests.',
-        coins: 10,
         slugs: ['two-sum', 'palindrome-number', 'missing-number', 'single-number', 'plus-one'],
       },
       {
         id: 'lvl-svc-2',
         title: 'Level 2 · Arrays & Matrix Foundations',
         description: 'Solve rotation, sliding Kadane sums, stocks, and matrix traversal asked in Zoho and Accenture rounds.',
-        coins: 15,
         slugs: ['best-time-to-buy-and-sell-stock', 'maximum-subarray', 'rotate-array', 'spiral-matrix', 'set-matrix-zeroes'],
       },
       {
         id: 'lvl-svc-3',
         title: 'Level 3 · Strings & Hashing Mastery',
         description: 'Handle anagrams, prefix matching, palindrome checks, and character frequency maps cleanly.',
-        coins: 15,
         slugs: ['valid-palindrome', 'valid-anagram', 'longest-common-prefix', 'first-unique-character-in-a-string', 'group-anagrams'],
       },
       {
         id: 'lvl-svc-4',
         title: 'Level 4 · Linked Lists, Stacks & Searching',
         description: 'Clear GenC Elevate and Capgemini technical rounds with linked list pointers, stacks, and binary search.',
-        coins: 20,
         slugs: ['reverse-linked-list', 'merge-two-sorted-lists', 'linked-list-cycle', 'valid-parentheses', 'binary-search'],
       },
       {
         id: 'lvl-svc-5',
         title: 'Level 5 · Dynamic Programming & Final Prep',
         description: 'Master TCS Digital / Prime and Infosys SP DP optimization problems.',
-        coins: 40,
         slugs: ['climbing-stairs', 'house-robber', 'coin-change', 'longest-increasing-subsequence', 'word-break'],
       },
     ],
@@ -434,49 +516,42 @@ const ROADMAP_DEFINITIONS = [
     id: 'roadmap-product',
     name: 'Product & FAANG SDE Interview Roadmap',
     statusTag: 'HIGH PACKAGE',
-    coinsReward: 120,
     description: 'Master the exact DSA ladder expected in Amazon, Microsoft, Google, Flipkart, and PayPal technical interviews.',
     levels: [
       {
         id: 'lvl-prd-1',
         title: 'Explore Array Master',
         description: 'Master the array problems product interviews start with: stocks, product except self, intervals, and next permutation.',
-        coins: 15,
         slugs: ['best-time-to-buy-and-sell-stock', 'product-of-array-except-self', 'merge-intervals', 'next-permutation', 'trapping-rain-water'],
       },
       {
         id: 'lvl-prd-2',
         title: 'Explore String Master',
         description: 'Solve classic string & window questions: longest unique substring, palindromic substrings, and minimum window substring.',
-        coins: 15,
         slugs: ['longest-substring-without-repeating-characters', 'longest-palindromic-substring', 'group-anagrams', 'minimum-window-substring'],
       },
       {
         id: 'lvl-prd-3',
         title: 'Explore Linked List Master',
         description: 'Handle linked lists the way SDE interviewers expect: cycle detection, adding two numbers, random pointers, and reversing k-groups.',
-        coins: 20,
         slugs: ['middle-of-the-linked-list', 'add-two-numbers', 'copy-list-with-random-pointer', 'reorder-list', 'reverse-nodes-in-k-group'],
       },
       {
         id: 'lvl-prd-4',
         title: 'Explore Stack, Queue & Design Master',
         description: 'Build LRU/LFU Caches and use monotonic stacks for temperatures, RPN, and sliding window maximum.',
-        coins: 20,
         slugs: ['min-stack', 'daily-temperatures', 'lru-cache', 'largest-rectangle-in-histogram', 'sliding-window-maximum'],
       },
       {
         id: 'lvl-prd-5',
         title: 'Explore Tree Master',
         description: 'Solve binary tree interview problems: level order, validating BST, lowest common ancestor, serialize/deserialize, and max path sum.',
-        coins: 25,
         slugs: ['maximum-depth-of-binary-tree', 'binary-tree-level-order-traversal', 'validate-binary-search-tree', 'lowest-common-ancestor-of-a-binary-tree', 'binary-tree-maximum-path-sum'],
       },
       {
         id: 'lvl-prd-6',
         title: 'Explore Online Test Ready',
         description: 'The final online coding test level: islands, rotting oranges, topological course schedules, word ladder, and DP.',
-        coins: 25,
         slugs: ['number-of-islands', 'rotting-oranges', 'course-schedule', 'word-ladder', 'coin-change'],
       },
     ],
@@ -485,35 +560,30 @@ const ROADMAP_DEFINITIONS = [
     id: 'roadmap-core',
     name: 'Full-Stack Problem Solver & Graph/DP Mastery',
     statusTag: 'ADVANCED DSA',
-    coinsReward: 80,
     description: 'Deep dive into backtracking, heaps, binary search on answer, and multi-dimensional dynamic programming.',
     levels: [
       {
         id: 'lvl-core-1',
         title: 'Level 1 · Binary Search on Answer & Rotated Arrays',
         description: 'Sharpen logarithmic search skills beyond basic sorted arrays.',
-        coins: 15,
         slugs: ['binary-search', 'find-first-and-last-position-of-element-in-sorted-array', 'search-in-rotated-sorted-array', 'koko-eating-bananas', 'median-of-two-sorted-arrays'],
       },
       {
         id: 'lvl-core-2',
         title: 'Level 2 · Recursion & Backtracking',
         description: 'Master subsets, permutations, combination sums, and N-Queens pruning.',
-        coins: 20,
         slugs: ['generate-parentheses', 'subsets', 'permutations', 'combination-sum', 'n-queens'],
       },
       {
         id: 'lvl-core-3',
         title: 'Level 3 · Heaps & Stream Processing',
         description: 'Conquer top-K elements, k-sorted list merges, and running median streams.',
-        coins: 20,
         slugs: ['kth-largest-element-in-an-array', 'top-k-frequent-elements', 'merge-k-sorted-lists', 'find-median-from-data-stream'],
       },
       {
         id: 'lvl-core-4',
         title: 'Level 4 · Hard Graph & DP Challenges',
         description: 'High-signal competitive problems for Google, Atlassian, and Hackathons.',
-        coins: 25,
         slugs: ['pacific-atlantic-water-flow', 'network-delay-time', 'partition-equal-subset-sum', 'edit-distance', 'burst-balloons'],
       },
     ],
@@ -528,5 +598,6 @@ module.exports = {
   DSA_SECTION_DEFINITIONS,
   LANGUAGE_TRACK_DEFINITIONS,
   ROADMAP_DEFINITIONS,
+  CHALLENGE_DEFINITIONS,
   pickBySlugs,
 };

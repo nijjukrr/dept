@@ -1,12 +1,12 @@
 /* ============================================
-   Placement Preparation Tracker Styles
+   Placement Preparation & Analytics Styles
    Theme-aware via semantic CSS variables
    ============================================ */
 
 .prep-page {
   max-width: 1360px;
   margin: 0 auto;
-  padding: 24px 20px 56px;
+  padding: calc(var(--navbar-height, 60px) + 26px) 20px 64px;
 }
 
 .prep-topbar {
@@ -16,14 +16,16 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 22px;
+  position: relative;
+  z-index: 5;
 }
 
 .prep-tabs {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  padding: 6px;
+  gap: 4px;
+  padding: 5px;
   border-radius: 16px;
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -98,7 +100,7 @@
   flex-direction: column;
   gap: 14px;
   position: sticky;
-  top: 84px;
+  top: calc(var(--navbar-height, 60px) + 18px);
 }
 
 .prep-card {
@@ -192,16 +194,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .prep-btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 10px 18px;
-  border-radius: 12px;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: 11px;
   border: none;
   background: #16a34a;
   color: #ffffff;
@@ -209,7 +211,7 @@
   font-weight: 700;
   cursor: pointer;
   text-decoration: none;
-  transition: filter 0.15s ease, transform 0.1s ease;
+  transition: filter 0.15s ease;
 }
 
 .prep-btn-primary:hover {
@@ -225,13 +227,13 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 9px 15px;
-  border-radius: 12px;
+  gap: 6px;
+  padding: 8px 13px;
+  border-radius: 11px;
   border: 1px solid var(--border);
   background: var(--bg-input);
   color: var(--color-text);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
@@ -242,6 +244,30 @@
   border-color: rgba(22, 163, 74, 0.35);
   color: #16a34a;
 }
+
+.prep-plat-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-input);
+  color: var(--color-text);
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: border-color 0.15s ease;
+}
+
+.prep-plat-link:hover {
+  border-color: #16a34a;
+}
+
+.prep-plat-link.lc { color: #d97706; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.08); }
+.prep-plat-link.gfg { color: #16a34a; border-color: rgba(22, 163, 74, 0.35); background: rgba(22, 163, 74, 0.08); }
+.prep-plat-link.cf { color: #3b82f6; border-color: rgba(59, 130, 246, 0.35); background: rgba(59, 130, 246, 0.08); }
+.prep-plat-link.hr { color: #10b981; border-color: rgba(16, 185, 129, 0.35); background: rgba(16, 185, 129, 0.08); }
 
 .prep-btn-full {
   width: 100%;
@@ -264,6 +290,12 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
+}
+
+.prep-hirescore-grid {
+  display: grid;
+  grid-template-columns: 1.65fr 1fr;
+  gap: 18px;
 }
 
 .prep-stat-tile {
@@ -459,30 +491,49 @@
 
 .prep-hirescore {
   border-radius: 20px;
-  padding: 26px;
+  padding: 24px;
   background: linear-gradient(135deg, #0f5132 0%, #15803d 55%, #16a34a 100%);
   color: #ffffff;
   box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
 }
 
-.prep-hirescore-top {
+.prep-mission-card {
+  border-radius: 20px;
+  padding: 22px;
+  background: linear-gradient(155deg, #15803d 0%, #16a34a 100%);
+  color: #ffffff;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.prep-mission-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 20px;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.prep-mission-item:last-child {
+  border-bottom: none;
 }
 
 .prep-tier-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(84px, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(76px, 1fr));
+  gap: 8px;
 }
 
 .prep-tier-box {
-  padding: 12px 14px;
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.14);
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.15);
   text-align: center;
 }
 
@@ -549,6 +600,7 @@
   color: var(--color-text-muted);
   font-weight: 700;
   border-bottom: 1px solid var(--border);
+  white-space: nowrap;
 }
 
 .prep-table td {
@@ -561,10 +613,37 @@
   background: rgba(22, 163, 74, 0.09);
 }
 
+.prep-bars-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 150px;
+  padding: 14px 4px 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.prep-bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  justify-content: flex-end;
+  min-width: 6px;
+}
+
+.prep-bar-fill {
+  width: 100%;
+  max-width: 16px;
+  border-radius: 4px 4px 0 0;
+  background: #16a34a;
+  transition: height 0.25s ease;
+}
+
 .prep-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 999;
+  z-index: 1200;
   background: rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: center;
@@ -574,7 +653,7 @@
 
 .prep-modal-box {
   width: 100%;
-  max-width: 440px;
+  max-width: 480px;
   background: var(--bg-card);
   border: 1px solid var(--border);
   border-radius: 18px;
@@ -586,7 +665,7 @@
   position: fixed;
   bottom: 22px;
   right: 22px;
-  z-index: 1000;
+  z-index: 1300;
   padding: 12px 18px;
   border-radius: 13px;
   color: #ffffff;
@@ -612,14 +691,13 @@
 }
 
 @media (max-width: 1080px) {
-  .prep-layout {
+  .prep-layout,
+  .prep-hirescore-grid,
+  .prep-analysis-split {
     grid-template-columns: minmax(0, 1fr);
   }
   .prep-sidebar {
     position: static;
-  }
-  .prep-analysis-split {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -628,9 +706,7 @@
   .prep-grid-4,
   .prep-filter-bar,
   .prep-filter-bar-3,
-  .prep-radar-split {
-    grid-template-columns: 1fr;
-  }
+  .prep-radar-split,
   .prep-grid-2 {
     grid-template-columns: 1fr;
   }

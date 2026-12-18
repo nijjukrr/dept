@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { supabase } = require('../db/supabase');
 const { authMiddleware } = require('../middleware/auth');
+const { calculateUserCompetitiveScore } = require('../services/competitiveScoreService');
 const {
   PLACEMENT_COMPANIES,
   PROBLEM_BY_ID,
@@ -9,6 +10,7 @@ const {
   DSA_SECTION_DEFINITIONS,
   LANGUAGE_TRACK_DEFINITIONS,
   ROADMAP_DEFINITIONS,
+  CHALLENGE_DEFINITIONS,
   pickBySlugs,
 } = require('../data/placementPrepCatalog');
 
@@ -58,10 +60,160 @@ function computeStreaks(activityByDate, todayStr) {
   return { currentStreak, longestStreak };
 }
 
+function hydrateProblems(problemList, solvedBySlug, solvedById) {
+  return problemList.map((p) => {
+    const record = solvedById.get(p.id) || solvedBySlug.get(p.slug);
+    return {
+      ...p,
+      solved: Boolean(record),
+      solvedDate: record?.solved_date || null,
+    };
+  });
+}
+
+function statusTier(pct) {
+  if (pct >= 75) return 'STRONG';
+  if (pct >= 45) return 'GOOD';
+  if (pct > 0) return 'IMPROVE';
+  return 'NOT STARTED';
+}
+
+function buildCoreAnalytics(solvedRows, platformConns, todayStr) {
+  const solvedById = new Map();
+  const solvedBySlug = new Map();
+  const activityByDate = {};
+  let xpEarned = 0;
+
+  for (const r of (solvedRows || [])) {
+    solvedById.set(r.problem_id, r);
+    const canon = PROBLEM_BY_ID.get(r.problem_id);
+    if (canon?.slug && !solvedBySlug.has(canon.slug)) {
+      solvedBySlug.set(canon.slug, r);
+    }
+    xpEarned += canon?.xp || r.xp || 10;
+    if (r.solved_date) {
+      activityByDate[r.solved_date] = (activityByDate[r.solved_date] || 0) + 1;
+    }
+  }
+
+  const ext = calculateUserCompetitiveScore(platformConns || []);
+  const pb = ext.platformBreakdown;
+  const externalTotalSolved = Object.values(pb).reduce((sum, p) => {
+    if (!p?.connected) return sum;
+    if (typeof p.solvedProblems === 'number') return sum + p.solvedProblems;
+    return sum + (p.easySolved || 0) + (p.mediumSolved || 0) + (p.hardSolved || 0);
+  }, 0);
+  const connectedCount = Object.values(pb).filter((p) => p.connected).length;
+
+  // Unique curated problems
+  const uniqueProblemsAll = hydrateProblems([...UNIQUE_BY_SLUG.values()], solvedBySlug, solvedById);
+  const uniqueSolvedCount = uniqueProblemsAll.filter((p) => p.solved).length;
+  const uniqueTotalCount = uniqueProblemsAll.length;
+
+  const sheetEasy = uniqueProblemsAll.filter((p) => p.solved && p.difficulty === 'Easy').length;
+  const sheetMed = uniqueProblemsAll.filter((p) => p.solved && p.difficulty === 'Medium').length;
+  const sheetHard = uniqueProblemsAll.filter((p) => p.solved && p.difficulty === 'Hard').length;
+
+  const easyTotal = uniqueProblemsAll.filter((p) => p.difficulty === 'Easy').length;
+  const medTotal = uniqueProblemsAll.filter((p) => p.difficulty === 'Medium').length;
+  const hardTotal = uniqueProblemsAll.filter((p) => p.difficulty === 'Hard').length;
+
+  const combinedEasy = sheetEasy + (ext.easySolved || 0);
+  const combinedMed = sheetMed + (ext.mediumSolved || 0);
+  const combinedHard = sheetHard + (ext.hardSolved || 0);
+  const combinedTotalSolved = Math.max(uniqueSolvedCount + externalTotalSolved, combinedEasy + combinedMed + combinedHard);
+
+  const { currentStreak, longestStreak } = computeStreaks(activityByDate, todayStr);
+  const consistencyScore = Math.min(100, Math.round((Object.keys(activityByDate).length / 14) * 100));
+
+  const sheetPct = uniqueTotalCount > 0 ? (uniqueSolvedCount / uniqueTotalCount) * 100 : 0;
+  const extBonus = Math.min(25, Math.round(externalTotalSolved * 0.25));
+  const hireScore = Math.min(100, Math.round(sheetPct * 0.6 + consistencyScore * 0.15 + extBonus));
+
+  const topicGroups = [
+    { key: 'Arrays & Strings', filters: ['Arrays', 'Strings'] },
+    { key: 'Two Pointers & Sliding Window', filters: ['Two Pointers', 'Sliding Window', 'Hashing', 'Binary Search'] },
+    { key: 'Linked List & Stack', filters: ['Linked List', 'Stack & Queue'] },
+    { key: 'Trees & Graphs', filters: ['Trees', 'Graphs', 'Heap'] },
+    { key: 'DP & Backtracking', filters: ['Dynamic Programming', 'Backtracking', 'Greedy'] },
+  ];
+
+  const skillsBreakdown = topicGroups.map((grp) => {
+    const pool = uniqueProblemsAll.filter((p) => grp.filters.includes(p.topic));
+    const done = pool.filter((p) => p.solved).length;
+    const pct = pool.length > 0 ? Math.round((done / pool.length) * 100) : 0;
+    return { name: grp.key, solved: done, total: pool.length, pct, tier: statusTier(pct) };
+  });
+
+  const denomSolved = Math.max(1, combinedEasy + combinedMed + combinedHard);
+  const accuracyPct = (combinedEasy + combinedMed + combinedHard) > 0
+    ? Math.min(100, Math.round(((combinedEasy * 0.85 + combinedMed * 0.95 + combinedHard) / denomSolved) * 100))
+    : 0;
+  const speedPct = (uniqueSolvedCount > 0 || externalTotalSolved > 0)
+    ? Math.min(100, Math.round(uniqueSolvedCount * 4 + currentStreak * 10 + Math.min(40, externalTotalSolved * 0.4)))
+    : 0;
+  const qualityPct = (combinedEasy + combinedMed + combinedHard) > 0
+    ? Math.min(100, Math.round(55 + ((combinedMed + combinedHard * 1.5) / denomSolved) * 45))
+    : 0;
+
+  const codingDna = {
+    overall: Math.round((accuracyPct + speedPct + qualityPct + consistencyScore) / 4),
+    accuracy: { pct: accuracyPct, status: statusTier(accuracyPct) },
+    speed: { pct: speedPct, status: statusTier(speedPct) },
+    codeQuality: { pct: qualityPct, status: statusTier(qualityPct) },
+    consistency: { pct: consistencyScore, status: statusTier(consistencyScore) },
+  };
+
+  const analyticalAvg = skillsBreakdown.length > 0
+    ? Math.round(skillsBreakdown.reduce((s, sk) => s + sk.pct, 0) / skillsBreakdown.length)
+    : 0;
+
+  // Exact 5-axis Spider/Radar chart matching screenshot: Consistency, Analytical, Quality, Performance, Correctness
+  const performanceEfficiency = [
+    { axis: 'Consistency', value: consistencyScore },
+    { axis: 'Analytical', value: Math.min(100, Math.round(analyticalAvg * 0.7 + (externalTotalSolved > 0 ? Math.min(30, externalTotalSolved * 0.3) : 0))) },
+    { axis: 'Quality', value: qualityPct },
+    { axis: 'Performance', value: hireScore },
+    { axis: 'Correctness', value: accuracyPct },
+  ];
+
+  return {
+    solvedById,
+    solvedBySlug,
+    activityByDate,
+    xpEarned,
+    ext,
+    connectedPlatforms: pb,
+    externalTotalSolved,
+    connectedCount,
+    uniqueProblemsAll,
+    uniqueSolvedCount,
+    uniqueTotalCount,
+    sheetEasy,
+    sheetMed,
+    sheetHard,
+    easyTotal,
+    medTotal,
+    hardTotal,
+    combinedEasy,
+    combinedMed,
+    combinedHard,
+    combinedTotalSolved,
+    currentStreak,
+    longestStreak,
+    consistencyScore,
+    hireScore,
+    skillsBreakdown,
+    codingDna,
+    performanceEfficiency,
+  };
+}
+
 async function computeBoardRows() {
-  const [{ data: allProgress }, { data: students }] = await Promise.all([
+  const [{ data: allProgress }, { data: students }, { data: allConns }] = await Promise.all([
     supabase.from('placement_prep_progress').select('user_id, problem_id, xp, solved_date'),
     supabase.from('students').select('user_id, name, roll_no, reg_no, class, batch'),
+    supabase.from('student_platform_connections').select('user_id, platform_code, handle, status, metrics'),
   ]);
 
   const byUser = new Map();
@@ -77,10 +229,23 @@ async function computeBoardRows() {
     if (r.solved_date) entry.dates.add(r.solved_date);
   }
 
+  const connsByUser = new Map();
+  for (const c of (allConns || [])) {
+    if (!connsByUser.has(c.user_id)) connsByUser.set(c.user_id, []);
+    connsByUser.get(c.user_id).push(c);
+  }
+
   const rows = (students || []).map((s) => {
     const agg = byUser.get(s.user_id);
-    const xpEarned = agg?.xp || 0;
+    const uConns = connsByUser.get(s.user_id) || [];
+    const ext = calculateUserCompetitiveScore(uConns);
+    const xpEarned = (agg?.xp || 0) + (ext.totalScore || 0);
     const problemsSolved = agg?.solvedSlugs?.size || agg?.solvedIds || 0;
+    const extSolved = Object.values(ext.platformBreakdown).reduce((sum, p) => {
+      if (!p?.connected) return sum;
+      return sum + (typeof p.solvedProblems === 'number' ? p.solvedProblems : ((p.easySolved || 0) + (p.mediumSolved || 0) + (p.hardSolved || 0)));
+    }, 0);
+
     return {
       user_id: s.user_id,
       name: s.name,
@@ -89,8 +254,10 @@ async function computeBoardRows() {
       class: s.class,
       batch: s.batch,
       xpEarned,
+      sheetXp: agg?.xp || 0,
+      externalScore: ext.totalScore || 0,
       problemsSolved,
-      coins: Math.floor(xpEarned / 10),
+      externalSolved: extSolved,
       activeDays: agg?.dates?.size || 0,
     };
   });
@@ -99,52 +266,25 @@ async function computeBoardRows() {
   return rows.map((r, i) => ({ ...r, rank: i + 1 }));
 }
 
-function hydrateProblems(problemList, solvedBySlug, solvedById) {
-  return problemList.map((p) => {
-    const record = solvedById.get(p.id) || solvedBySlug.get(p.slug);
-    return {
-      ...p,
-      solved: Boolean(record),
-      solvedDate: record?.solved_date || null,
-    };
-  });
-}
-
 async function buildTrackerPayload(userId) {
-  const [{ data: rows, error }, { data: lcConn }] = await Promise.all([
+  const [{ data: rows, error }, { data: platformConns }] = await Promise.all([
     supabase
       .from('placement_prep_progress')
       .select('problem_id, company_id, xp, solved_date, solved_at')
       .eq('user_id', userId),
     supabase
       .from('student_platform_connections')
-      .select('handle, status, metrics')
-      .eq('user_id', userId)
-      .eq('platform_code', 'leetcode')
-      .maybeSingle(),
+      .select('platform_code, handle, status, ownership_verified, metrics, last_synced_at')
+      .eq('user_id', userId),
   ]);
 
   if (error) {
     throw new Error('Failed to load placement preparation progress: ' + error.message);
   }
 
-  const solvedRows = rows || [];
-  const solvedById = new Map();
-  const solvedBySlug = new Map();
-  const activityByDate = {};
-  let xpEarned = 0;
-
-  for (const r of solvedRows) {
-    solvedById.set(r.problem_id, r);
-    const canon = PROBLEM_BY_ID.get(r.problem_id);
-    if (canon?.slug && !solvedBySlug.has(canon.slug)) {
-      solvedBySlug.set(canon.slug, r);
-    }
-    xpEarned += canon?.xp || r.xp || 10;
-    if (r.solved_date) {
-      activityByDate[r.solved_date] = (activityByDate[r.solved_date] || 0) + 1;
-    }
-  }
+  const todayStr = toDateStr(new Date());
+  const core = buildCoreAnalytics(rows, platformConns, todayStr);
+  const { solvedById, solvedBySlug, activityByDate, xpEarned } = core;
 
   // 1. Companies
   const companies = PLACEMENT_COMPANIES.map((c) => {
@@ -163,15 +303,11 @@ async function buildTrackerPayload(userId) {
     };
   });
 
-  // 2. Unique problems pool & DSA Topic Sections
-  const uniqueProblemsAll = hydrateProblems([...UNIQUE_BY_SLUG.values()], solvedBySlug, solvedById);
-  const uniqueSolvedCount = uniqueProblemsAll.filter((p) => p.solved).length;
-  const uniqueTotalCount = uniqueProblemsAll.length;
-
+  // 2. DSA Topic Sections
   const dsaSections = DSA_SECTION_DEFINITIONS.map((sec) => {
     const topics = sec.topics.map((t) => {
       const filters = t.topicFilters || [t.topicFilter];
-      const probs = uniqueProblemsAll.filter((p) => filters.includes(p.topic));
+      const probs = core.uniqueProblemsAll.filter((p) => filters.includes(p.topic));
       const easyCount = probs.filter((p) => p.difficulty === 'Easy').length;
       const medCount = probs.filter((p) => p.difficulty === 'Medium').length;
       const hardCount = probs.filter((p) => p.difficulty === 'Hard').length;
@@ -179,13 +315,21 @@ async function buildTrackerPayload(userId) {
       const totalXp = probs.reduce((acc, p) => acc + p.xp, 0);
       const earnedXp = probs.reduce((acc, p) => (p.solved ? acc + p.xp : acc), 0);
       const progressPct = probs.length > 0 ? Math.round((solvedCount / probs.length) * 100) : 0;
+      const unsolvedEasy = probs.filter((p) => !p.solved && p.difficulty === 'Easy').length;
+      const unsolvedMed = probs.filter((p) => !p.solved && p.difficulty === 'Medium').length;
+      const unsolvedHard = probs.filter((p) => !p.solved && p.difficulty === 'Hard').length;
+
       return {
         id: t.id,
         name: t.name,
         short: t.short,
+        subTopicCount: Math.max(2, Math.ceil(probs.length / 4)),
         easyCount,
         medCount,
         hardCount,
+        unsolvedEasy,
+        unsolvedMed,
+        unsolvedHard,
         totalProblems: probs.length,
         solvedCount,
         totalXp,
@@ -234,18 +378,36 @@ async function buildTrackerPayload(userId) {
     };
   });
 
-  // 4. Roadmaps
+  // 4. Challenges
+  const challenges = CHALLENGE_DEFINITIONS.map((ch) => {
+    const probs = hydrateProblems(pickBySlugs(ch.slugs), solvedBySlug, solvedById);
+    const solvedCount = probs.filter((p) => p.solved).length;
+    const totalXp = probs.reduce((s, p) => s + p.xp, 0);
+    return {
+      ...ch,
+      totalProblems: probs.length,
+      solvedCount,
+      totalXp,
+      progressPct: probs.length > 0 ? Math.round((solvedCount / probs.length) * 100) : 0,
+      problems: probs,
+    };
+  });
+
+  // 5. Roadmaps (XP-based, no CG Coins)
   const roadmaps = ROADMAP_DEFINITIONS.map((rm) => {
     const levels = rm.levels.map((lvl, idx) => {
       const probs = hydrateProblems(pickBySlugs(lvl.slugs), solvedBySlug, solvedById);
       const solvedCount = probs.filter((p) => p.solved).length;
+      const levelTotalXp = probs.reduce((s, p) => s + p.xp, 0);
+      const levelEarnedXp = probs.reduce((s, p) => (p.solved ? s + p.xp : s), 0);
       const progressPct = probs.length > 0 ? Math.round((solvedCount / probs.length) * 100) : 0;
       return {
         id: lvl.id,
         number: idx + 1,
         title: lvl.title,
         description: lvl.description,
-        coins: lvl.coins,
+        totalXp: levelTotalXp,
+        earnedXp: levelEarnedXp,
         totalProblems: probs.length,
         solvedCount,
         progressPct,
@@ -256,13 +418,14 @@ async function buildTrackerPayload(userId) {
     const totalProblems = levels.reduce((s, l) => s + l.totalProblems, 0);
     const solvedProblems = levels.reduce((s, l) => s + l.solvedCount, 0);
     const completedLevels = levels.filter((l) => l.completed).length;
-    const earnedCoins = levels.reduce((s, l) => (l.completed ? s + l.coins : s), 0);
+    const totalXp = levels.reduce((s, l) => s + l.totalXp, 0);
+    const earnedXp = levels.reduce((s, l) => s + l.earnedXp, 0);
     return {
       id: rm.id,
       name: rm.name,
       statusTag: rm.statusTag,
-      coinsReward: rm.coinsReward,
-      earnedCoins,
+      totalXp,
+      earnedXp,
       description: rm.description,
       totalLevels: levels.length,
       completedLevels,
@@ -273,12 +436,9 @@ async function buildTrackerPayload(userId) {
     };
   });
 
-  // 5. Streaks, Daily Goal, Problem of the Day
-  const todayStr = toDateStr(new Date());
   const todaySolvedCount = activityByDate[todayStr] || 0;
-  const { currentStreak, longestStreak } = computeStreaks(activityByDate, todayStr);
   const dayIndex = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
-  const problemOfTheDay = uniqueProblemsAll.length > 0 ? uniqueProblemsAll[dayIndex % uniqueProblemsAll.length] : null;
+  const problemOfTheDay = core.uniqueProblemsAll.length > 0 ? core.uniqueProblemsAll[dayIndex % core.uniqueProblemsAll.length] : null;
 
   const totalProblems = companies.reduce((s, c) => s + c.totalProblems, 0);
   const problemsCompleted = companies.reduce((s, c) => s + c.solvedCount, 0);
@@ -295,30 +455,47 @@ async function buildTrackerPayload(userId) {
     });
   }
 
-  // 6. Placement & Coding Analysis (100% derived from real user solves & department board)
-  const easySolved = uniqueProblemsAll.filter((p) => p.solved && p.difficulty === 'Easy').length;
-  const medSolved = uniqueProblemsAll.filter((p) => p.solved && p.difficulty === 'Medium').length;
-  const hardSolved = uniqueProblemsAll.filter((p) => p.solved && p.difficulty === 'Hard').length;
+  // Practice History & Monthly Activity Bars
+  const practiceHistory = [...(rows || [])]
+    .sort((a, b) => (b.solved_at || b.solved_date || '').localeCompare(a.solved_at || a.solved_date || ''))
+    .map((r) => {
+      const canon = PROBLEM_BY_ID.get(r.problem_id);
+      return {
+        id: r.problem_id,
+        title: canon?.title || r.problem_id,
+        difficulty: canon?.difficulty || 'Easy',
+        topic: canon?.topic || 'DSA',
+        xp: canon?.xp || r.xp || 10,
+        solvedDate: r.solved_date || todayStr,
+        status: 'Accepted',
+        url: canon?.url || '#',
+        platformLinks: canon?.platformLinks || {},
+      };
+    });
 
-  const easyTotal = uniqueProblemsAll.filter((p) => p.difficulty === 'Easy').length;
-  const medTotal = uniqueProblemsAll.filter((p) => p.difficulty === 'Medium').length;
-  const hardTotal = uniqueProblemsAll.filter((p) => p.difficulty === 'Hard').length;
+  const dailyBuckets = new Map();
+  for (const h of practiceHistory) {
+    if (!dailyBuckets.has(h.solvedDate)) {
+      dailyBuckets.set(h.solvedDate, { easy: 0, medium: 0, hard: 0, total: 0, xp: 0 });
+    }
+    const b = dailyBuckets.get(h.solvedDate);
+    if (h.difficulty === 'Easy') b.easy++;
+    else if (h.difficulty === 'Medium') b.medium++;
+    else b.hard++;
+    b.total++;
+    b.xp += h.xp;
+  }
 
-  const topicGroups = [
-    { key: 'Arrays & Strings', filters: ['Arrays', 'Strings'] },
-    { key: 'Two Pointers & Sliding Window', filters: ['Two Pointers', 'Sliding Window', 'Hashing', 'Binary Search'] },
-    { key: 'Linked List & Stack', filters: ['Linked List', 'Stack & Queue'] },
-    { key: 'Trees & Graphs', filters: ['Trees', 'Graphs', 'Heap'] },
-    { key: 'DP & Backtracking', filters: ['Dynamic Programming', 'Backtracking', 'Greedy'] },
-  ];
-
-  const skillsBreakdown = topicGroups.map((grp) => {
-    const pool = uniqueProblemsAll.filter((p) => grp.filters.includes(p.topic));
-    const done = pool.filter((p) => p.solved).length;
-    const pct = pool.length > 0 ? Math.round((done / pool.length) * 100) : 0;
-    const tier = pct >= 75 ? 'STRONG' : pct >= 40 ? 'GOOD' : pct > 0 ? 'GROWING' : 'NOT STARTED';
-    return { name: grp.key, solved: done, total: pool.length, pct, tier };
-  });
+  const monthlyActivity = [];
+  for (let offset = 29; offset >= 0; offset--) {
+    const dStr = addDays(todayStr, -offset);
+    const b = dailyBuckets.get(dStr) || { easy: 0, medium: 0, hard: 0, total: 0, xp: 0 };
+    monthlyActivity.push({
+      dateStr: dStr,
+      label: dStr.slice(5),
+      ...b,
+    });
+  }
 
   const tierScore = (tierName) => {
     const subset = companies.filter((c) => c.tier === tierName);
@@ -326,20 +503,28 @@ async function buildTrackerPayload(userId) {
     return Math.round(subset.reduce((s, c) => s + c.progressPct, 0) / subset.length);
   };
 
-  const lcSolvedTotal = Number(lcConn?.metrics?.totalSolved || 0);
-  const consistencyScore = Math.min(100, Math.round((Object.keys(activityByDate).length / 14) * 100));
-  const sheetPct = uniqueTotalCount > 0 ? (uniqueSolvedCount / uniqueTotalCount) * 100 : 0;
-  const hireScore = Math.min(
-    100,
-    Math.round(sheetPct * 0.65 + consistencyScore * 0.2 + Math.min(15, lcSolvedTotal * 0.15))
-  );
-
   const board = await computeBoardRows();
   const myBoardIndex = board.findIndex((b) => b.user_id === userId);
   const myRank = myBoardIndex >= 0 ? myBoardIndex + 1 : board.length;
   const rankPercentile = board.length > 1 ? Math.max(1, Math.round(((board.length - myRank) / board.length) * 100)) : 100;
 
-  const todayMission = uniqueProblemsAll.filter((p) => !p.solved).slice(0, 3);
+  const todayMission = core.uniqueProblemsAll.filter((p) => !p.solved).slice(0, 3);
+  const dangerZones = dsaSections
+    .flatMap((s) => s.topics)
+    .filter((t) => t.progressPct < 50 && t.totalProblems > 0)
+    .sort((a, b) => a.progressPct - b.progressPct)
+    .slice(0, 4)
+    .map((t) => ({
+      id: t.id,
+      name: t.name,
+      pct: t.progressPct,
+      needEasy: t.unsolvedEasy,
+      needMed: t.unsolvedMed,
+      needHard: t.unsolvedHard,
+    }));
+
+  const weeklyActionPlan = core.uniqueProblemsAll.filter((p) => !p.solved).slice(0, 5);
+
   const companyRadar = companies.map((c) => {
     const ready = c.progressPct >= 75;
     return {
@@ -361,52 +546,62 @@ async function buildTrackerPayload(userId) {
 
   const positives = [];
   const improvements = [];
-  if (uniqueSolvedCount > 0) {
-    positives.push(`Completed ${uniqueSolvedCount} unique LeetCode interview problems across ${companiesPrepared} companies.`);
+  if (core.combinedTotalSolved > 0) {
+    positives.push(`Solved ${core.uniqueSolvedCount} curated sheet problems + ${core.externalTotalSolved} verified external platform problems.`);
   } else {
-    positives.push('Ready to start — solve your Problem of the Day or pick a Roadmap level.');
+    positives.push('Ready to start — solve Today\'s Mission or connect your LeetCode/Codeforces/GfG/HackerRank handles.');
   }
-  if (currentStreak > 0) {
-    positives.push(`Active coding streak of ${currentStreak} day(s) with ${todaySolvedCount} solved today.`);
+  if (core.currentStreak > 0) {
+    positives.push(`Active coding streak of ${core.currentStreak} day(s) with ${todaySolvedCount} solved today.`);
   }
-  for (const sk of skillsBreakdown) {
+  if (core.connectedCount > 0) {
+    positives.push(`Connected ${core.connectedCount} / 4 coding platforms (${Object.values(core.connectedPlatforms).filter((p) => p.connected).map((p) => p.name).join(', ')}).`);
+  }
+  for (const sk of core.skillsBreakdown) {
     if (sk.pct >= 50) positives.push(`${sk.name}: strong coverage (${sk.solved}/${sk.total} problems solved).`);
-    else if (sk.total > 0) improvements.push(`Practice ${sk.name} (${sk.solved}/${sk.total} solved) to raise topic mastery.`);
+    else if (sk.total > 0) improvements.push(`Practice ${sk.name} (${sk.solved}/${sk.total} solved) to strengthen your Spider profile.`);
   }
-  if (medSolved + hardSolved < 5) {
-    improvements.push('Attempt more Medium & Hard problems from Amazon, Microsoft, or Zoho sheets for product readiness.');
+  if (core.combinedMed + core.combinedHard < 5) {
+    improvements.push('Tackle more Medium & Hard problems from Amazon, Microsoft, or Zoho sheets.');
   }
 
   return {
     success: true,
-    leetcodeHandle: lcConn?.handle || null,
+    leetcodeHandle: core.connectedPlatforms.leetcode?.handle || null,
+    connectedPlatforms: core.connectedPlatforms,
+    externalTotalSolved: core.externalTotalSolved,
     summary: {
       overallPct,
       companiesPrepared,
       totalCompanies: companies.length,
-      xpEarned,
+      xpEarned: xpEarned + (core.ext.totalScore || 0),
+      sheetXpEarned: xpEarned,
+      externalScore: core.ext.totalScore || 0,
       problemsCompleted,
       totalProblems,
-      uniqueSolvedCount,
-      uniqueTotalCount,
+      uniqueSolvedCount: core.uniqueSolvedCount,
+      uniqueTotalCount: core.uniqueTotalCount,
+      combinedTotalSolved: core.combinedTotalSolved,
       dailyGoalTarget: 3,
       todaySolvedCount,
-      currentStreak,
-      longestStreak,
-      coins: Math.floor(xpEarned / 10),
+      currentStreak: core.currentStreak,
+      longestStreak: core.longestStreak,
       todayStr,
     },
     problemOfTheDay,
     activityByDate,
     streakHeatmap,
+    practiceHistory: practiceHistory.slice(0, 30),
+    monthlyActivity,
+    challenges,
     companies,
     languageTracks,
     dsaSections,
     roadmaps,
     analysis: {
-      hireScore,
+      hireScore: core.hireScore,
       readyThreshold: 80,
-      needPoints: Math.max(0, 80 - hireScore),
+      needPoints: Math.max(0, 80 - core.hireScore),
       rank: myRank,
       totalStudents: board.length,
       rankPercentile,
@@ -417,20 +612,28 @@ async function buildTrackerPayload(userId) {
       },
       todayMission,
       companyRadar,
+      codingDna: core.codingDna,
+      dangerZones,
+      weeklyActionPlan,
       codingAnalysis: {
-        uniqueSolvedCount,
-        uniqueTotalCount,
-        easySolved,
-        medSolved,
-        hardSolved,
-        easyTotal,
-        medTotal,
-        hardTotal,
-        consistencyScore,
-        leetcodeSolvedExternal: lcSolvedTotal,
-        skillsBreakdown,
-        positives: positives.slice(0, 3),
-        improvements: improvements.slice(0, 3),
+        uniqueSolvedCount: core.uniqueSolvedCount,
+        uniqueTotalCount: core.uniqueTotalCount,
+        combinedTotalSolved: core.combinedTotalSolved,
+        externalTotalSolved: core.externalTotalSolved,
+        easySolved: core.combinedEasy,
+        medSolved: core.combinedMed,
+        hardSolved: core.combinedHard,
+        sheetEasy: core.sheetEasy,
+        sheetMed: core.sheetMed,
+        sheetHard: core.sheetHard,
+        easyTotal: core.easyTotal,
+        medTotal: core.medTotal,
+        hardTotal: core.hardTotal,
+        consistencyScore: core.consistencyScore,
+        performanceEfficiency: core.performanceEfficiency,
+        skillsBreakdown: core.skillsBreakdown,
+        positives: positives.slice(0, 4),
+        improvements: improvements.slice(0, 4),
       },
     },
     board: board.slice(0, 50),
@@ -445,6 +648,139 @@ router.get('/', authMiddleware, async (req, res) => {
   } catch (err) {
     console.error('Placement prep load error:', err);
     res.status(500).json({ error: err.message || 'Failed to load placement preparation tracker.' });
+  }
+});
+
+// ─── GET /api/placement-prep/staff/overview (Faculty Advisor & HOD / Admin) ──
+router.get('/staff/overview', authMiddleware, async (req, res) => {
+  try {
+    const isAdmin = req.user.role === 'admin' || Boolean(req.user.is_hod);
+    const isFaculty = req.user.role === 'faculty';
+    if (!isAdmin && !isFaculty) {
+      return res.status(403).json({ error: 'Faculty Advisor or HOD/Admin access required.' });
+    }
+
+    let stuQuery = supabase.from('students').select('user_id, name, roll_no, reg_no, class, batch').order('roll_no');
+    if (isFaculty && !isAdmin && req.user.advising_class) {
+      stuQuery = stuQuery.eq('class', req.user.advising_class);
+      if (req.user.advising_batch) {
+        stuQuery = stuQuery.eq('batch', req.user.advising_batch);
+      }
+    }
+
+    const [{ data: students, error: stuErr }, { data: allProgress }, { data: allConns }] = await Promise.all([
+      stuQuery,
+      supabase.from('placement_prep_progress').select('user_id, problem_id, xp, solved_date'),
+      supabase.from('student_platform_connections').select('user_id, platform_code, handle, status, ownership_verified, metrics'),
+    ]);
+
+    if (stuErr) {
+      return res.status(500).json({ error: 'Failed to load students for placement tracking.' });
+    }
+
+    const progressByUser = new Map();
+    for (const r of (allProgress || [])) {
+      if (!progressByUser.has(r.user_id)) progressByUser.set(r.user_id, []);
+      progressByUser.get(r.user_id).push(r);
+    }
+
+    const connsByUser = new Map();
+    for (const c of (allConns || [])) {
+      if (!connsByUser.has(c.user_id)) connsByUser.set(c.user_id, []);
+      connsByUser.get(c.user_id).push(c);
+    }
+
+    const todayStr = toDateStr(new Date());
+    const studentSummaries = (students || []).map((st) => {
+      const core = buildCoreAnalytics(progressByUser.get(st.user_id) || [], connsByUser.get(st.user_id) || [], todayStr);
+      const cp = core.connectedPlatforms;
+      return {
+        user_id: st.user_id,
+        name: st.name,
+        roll_no: st.roll_no,
+        reg_no: st.reg_no,
+        class: st.class,
+        batch: st.batch,
+        hireScore: core.hireScore,
+        ready: core.hireScore >= 80,
+        uniqueSolvedCount: core.uniqueSolvedCount,
+        uniqueTotalCount: core.uniqueTotalCount,
+        externalTotalSolved: core.externalTotalSolved,
+        combinedTotalSolved: core.combinedTotalSolved,
+        xpEarned: core.xpEarned + (core.ext.totalScore || 0),
+        easySolved: core.combinedEasy,
+        medSolved: core.combinedMed,
+        hardSolved: core.combinedHard,
+        currentStreak: core.currentStreak,
+        consistencyScore: core.consistencyScore,
+        codingDnaOverall: core.codingDna.overall,
+        performanceEfficiency: core.performanceEfficiency,
+        connectedCount: core.connectedCount,
+        platforms: {
+          leetcode: cp.leetcode?.connected ? (cp.leetcode.solvedProblems ?? cp.leetcode.easySolved ?? 0) : null,
+          codeforces: cp.codeforces?.connected ? (cp.codeforces.solvedProblems ?? cp.codeforces.easySolved ?? 0) : null,
+          geeksforgeeks: cp.geeksforgeeks?.connected ? (cp.geeksforgeeks.solvedProblems ?? cp.geeksforgeeks.easySolved ?? 0) : null,
+          hackerrank: cp.hackerrank?.connected ? (cp.hackerrank.solvedProblems ?? cp.hackerrank.easySolved ?? 0) : null,
+        },
+      };
+    });
+
+    studentSummaries.sort((a, b) => b.hireScore - a.hireScore || b.xpEarned - a.xpEarned || (a.roll_no || '').localeCompare(b.roll_no || ''));
+
+    const total = studentSummaries.length;
+    const avgHireScore = total > 0 ? Math.round(studentSummaries.reduce((s, r) => s + r.hireScore, 0) / total) : 0;
+    const readyCount = studentSummaries.filter((r) => r.ready).length;
+    const activeCoders = studentSummaries.filter((r) => r.combinedTotalSolved > 0 || r.connectedCount > 0).length;
+
+    res.json({
+      success: true,
+      scope: isAdmin ? 'DEPARTMENT' : (req.user.advising_class || 'CLASS'),
+      advisingClass: isAdmin ? null : (req.user.advising_class || null),
+      summary: {
+        totalStudents: total,
+        avgHireScore,
+        readyCount,
+        activeCoders,
+      },
+      students: studentSummaries,
+    });
+  } catch (err) {
+    console.error('Staff placement overview error:', err);
+    res.status(500).json({ error: 'Failed to load staff placement analytics.' });
+  }
+});
+
+// ─── GET /api/placement-prep/staff/student/:userId ───────────────────────────
+router.get('/staff/student/:userId', authMiddleware, async (req, res) => {
+  try {
+    const isAdmin = req.user.role === 'admin' || Boolean(req.user.is_hod);
+    const isFaculty = req.user.role === 'faculty';
+    if (!isAdmin && !isFaculty) {
+      return res.status(403).json({ error: 'Faculty Advisor or HOD/Admin access required.' });
+    }
+
+    const { data: student, error: stuErr } = await supabase
+      .from('students')
+      .select('user_id, name, roll_no, reg_no, class, batch')
+      .eq('user_id', req.params.userId)
+      .maybeSingle();
+
+    if (stuErr || !student) {
+      return res.status(404).json({ error: 'Student not found.' });
+    }
+
+    if (isFaculty && !isAdmin && req.user.advising_class && student.class !== req.user.advising_class) {
+      return res.status(403).json({ error: `Advisors can only inspect students in ${req.user.advising_class}.` });
+    }
+
+    const payload = await buildTrackerPayload(student.user_id);
+    res.json({
+      ...payload,
+      studentProfile: student,
+    });
+  } catch (err) {
+    console.error('Staff student analytics error:', err);
+    res.status(500).json({ error: 'Failed to load individual student coding analysis.' });
   }
 });
 

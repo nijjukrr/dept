@@ -65,6 +65,7 @@ export default function Navbar() {
     { to: '/leaderboard', label: 'Leaderboard', shortLabel: 'Leaderboard', icon: <Trophy size={16} /> },
     ...(isStudent ? [{ to: '/platforms', label: 'Platforms', shortLabel: 'Platforms', icon: <Code size={16} /> }] : []),
     ...(isStudent ? [{ to: '/placement-prep', label: 'Placement Prep', shortLabel: 'Prep', icon: <Target size={16} /> }] : []),
+    ...(isStaff ? [{ to: '/placement-prep', label: 'Prep Tracker', shortLabel: 'Prep', icon: <Target size={16} /> }] : []),
     ...(isStaff ? [{ to: '/students', label: 'Students', shortLabel: 'Students', icon: <GraduationCap size={16} /> }] : []),
   ];
 
