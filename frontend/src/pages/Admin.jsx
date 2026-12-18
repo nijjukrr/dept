@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import client from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
-import { useUndoableDelete } from '../contexts/UndoDeleteContext';
 import StudentActionModal from '../components/StudentActionModal';
 import ImportModal from '../components/ImportModal';
 import MarksheetUploadModal from '../components/MarksheetUploadModal';
@@ -23,7 +22,6 @@ const CLASSES = ['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E'];
 
 export default function Admin() {
   const { user, refreshUser } = useAuth();
-  const { requestUndoableDelete } = useUndoableDelete();
   const location = useLocation();
   const navigate = useNavigate();
   const searchParams = new URLSearchParams(location.search);
@@ -189,27 +187,13 @@ export default function Admin() {
     const targetId = target.user_id || target.id;
     setDeleteFacultyTarget(null);
 
-    requestUndoableDelete({
-      id: targetId,
-      type: 'Faculty',
-      label: target.name || 'Faculty Member',
-      itemData: target,
-      onOptimisticRemove: () => {
-        setFaculties(prev => prev.filter(f => f.id !== targetId && f.user_id !== targetId));
-      },
-      onRestore: () => {
-        setFaculties(prev => {
-          if (prev.some(f => f.id === targetId || f.user_id === targetId)) return prev;
-          return [...prev, target];
-        });
-      },
-      onCommit: async () => {
-        await client.delete(`/admin/faculty/${targetId}`);
-      },
-      onFailure: (err) => {
-        showToast(err?.response?.data?.error || 'Unable to delete faculty. Please try again.', 'error');
-      }
-    });
+    try {
+      await client.delete(`/admin/faculty/${targetId}`);
+      setFaculties(prev => prev.filter(f => f.id !== targetId && f.user_id !== targetId));
+      showToast(`Deleted "${target.name || 'Teacher'}" permanently.`);
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Unable to delete teacher. Please try again.', 'error');
+    }
   };
 
   useEffect(() => {
@@ -263,42 +247,33 @@ export default function Admin() {
     const targetId = s.id;
     setDeleteConfirm(null);
 
-    requestUndoableDelete({
-      id: targetId,
-      type: 'Student',
-      label: targetStudent.name || 'Student Profile',
-      itemData: targetStudent,
-      onOptimisticRemove: () => {
-        setManagedStudents(prev => prev.filter(st => st.id !== targetId));
-        setSelectedIds(prev => { const n = new Set(prev); n.delete(targetId); return n; });
-      },
-      onRestore: () => {
-        setManagedStudents(prev => {
-          if (prev.some(st => st.id === targetId)) return prev;
-          return [...prev, targetStudent];
-        });
-      },
-      onCommit: async () => {
-        await client.delete(`/admin/students/${targetId}`);
-      },
-      onFailure: () => {
-        showToast('Failed to delete student.', 'error');
-      }
-    });
+    try {
+      await client.delete(`/admin/students/${targetId}`);
+      setManagedStudents(prev => prev.filter(st => st.id !== targetId));
+      setStudents(prev => prev.filter(st => st.id !== targetId));
+      setSelectedIds(prev => { const n = new Set(prev); n.delete(targetId); return n; });
+      showToast(`Deleted "${targetStudent.name}" and all academic records.`);
+    } catch (err) {
+      showToast(err?.response?.data?.error || 'Failed to delete student.', 'error');
+    }
   };
 
   const handleBulkDelete = async () => {
     const ids = [...selectedIds];
+    setDeleteConfirm(null);
     let count = 0;
+    const deletedIds = new Set();
     for (const id of ids) {
       try {
         await client.delete(`/admin/students/${id}`);
+        deletedIds.add(id);
         count++;
       } catch { /* continue */ }
     }
-    setManagedStudents(prev => prev.filter(s => !selectedIds.has(s.id)));
+    setManagedStudents(prev => prev.filter(s => !deletedIds.has(s.id)));
+    setStudents(prev => prev.filter(s => !deletedIds.has(s.id)));
     setSelectedIds(new Set());
-    showToast(<span><Trash2 size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} /> {count} students deleted.</span>);
+    showToast(<span><Trash2 size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }} /> {count} student{count !== 1 ? 's' : ''} deleted.</span>);
   };
 
   const handleResetPassword = async (s) => {
@@ -628,7 +603,7 @@ export default function Admin() {
                     <p>Try adjusting your filters or import a CSV.</p>
                   </div>
                 ) : (
-                  <div className="card" style={{ overflow: 'hidden', marginTop: 16 }}>
+                  <div className="card" style={{ overflow: 'visible', marginTop: 16 }}>
                     {/* Table header */}
                     <div className="manage-table-header">
                         <input
@@ -639,18 +614,18 @@ export default function Admin() {
                           title="Select all"
                         />
                       <span>Student</span>
-                      <span>Roll No</span>
+                      <span>Roll / Reg No</span>
                       <span>Class</span>
                       <span>Batch</span>
                       <span>DOB</span>
                       <span>Action</span>
                     </div>
 
-                    {managedStudents.map((s, i) => (
+                    {managedStudents.map((s) => (
                       <div
                         key={s.id}
                         className="manage-table-row"
-                        style={{ background: selectedIds.has(s.id) ? 'var(--green-50)' : undefined, animation: `fadeInUp 0.25s ease ${i * 0.015}s both` }}
+                        style={{ background: selectedIds.has(s.id) ? 'var(--green-50)' : undefined }}
                       >
                         {isFullAdmin ? (
                           <input
@@ -680,7 +655,7 @@ export default function Admin() {
                         <span><span className="badge badge-violet">{s.class}</span></span>
                         <span><span className="badge badge-blue">{s.batch}</span></span>
                         <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{s.date_of_birth || '—'}</span>
-                        <div style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', position: 'relative', zIndex: 5 }}>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', alignItems: 'center' }}>
                           <SplitActions
                             primaryLabel="Manage"
                             primaryIcon={Edit3}
@@ -802,7 +777,7 @@ export default function Admin() {
                     <p>Add faculty to begin managing advisor roles.</p>
                   </div>
                 ) : (
-                  <div className="card" style={{ overflow: 'hidden' }}>
+                  <div className="card" style={{ overflow: 'visible' }}>
                     <div className="manage-table-header" style={{ gridTemplateColumns: '1.5fr 1fr 1fr 1fr 1fr 140px' }}>
                       <span>Faculty Name</span>
                       <span>Designation</span>
@@ -811,14 +786,14 @@ export default function Admin() {
                       <span>Advising Batch</span>
                       <span>Manage</span>
                     </div>
-                    {faculties.map((f, i) => (
-                      <div key={f.id} className="manage-table-row" style={{ gridTemplateColumns: '1.5fr 1fr 1fr 1fr 1fr 140px', animation: `fadeInUp 0.3s ease ${i * 0.02}s both` }}>
+                    {faculties.map((f) => (
+                      <div key={f.id} className="manage-table-row" style={{ gridTemplateColumns: '1.5fr 1fr 1fr 1fr 1fr 140px' }}>
                         <div style={{ fontWeight: 700, color: 'var(--color-text)' }}>{f.name}</div>
                         <div style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>{f.designation || '—'}</div>
                         <div style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>{f.department || 'CSE'}</div>
                         <div>{f.advising_class ? <span className="badge badge-green">{f.advising_class}</span> : <span style={{ color: 'var(--color-text-muted)' }}>—</span>}</div>
                         <div>{f.advising_batch ? <span className="badge badge-violet">{f.advising_batch}</span> : <span style={{ color: 'var(--color-text-muted)' }}>—</span>}</div>
-                        <div style={{ display: 'flex', gap: 6, alignItems: 'center', position: 'relative', zIndex: 5 }}>
+                        <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                           <SplitActions
                             primaryLabel="Adjust"
                             primaryIcon={Edit3}

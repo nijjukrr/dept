@@ -1,50 +1,74 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, MoreVertical } from 'lucide-react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
+import { ChevronDown } from 'lucide-react';
 import { useTheme } from '../../contexts/ThemeContext';
 
 /**
- * Watermelon SplitActions Component
- * Provides a primary action button coupled with a dropdown trigger button for secondary/destructive actions.
+ * SplitActions Component
+ * Renders a primary action button paired with a portaled dropdown menu so adjacent rows or overflow:hidden cards never overlap or clip it.
  */
 export function SplitActions({
   primaryLabel,
   primaryIcon: PrimaryIcon,
   onPrimaryClick,
-  primaryVariant = 'primary', // 'primary' | 'secondary' | 'ghost'
-  dropdownActions = [], // Array of { label, icon: IconComponent, onClick, destructive?: boolean, hidden?: boolean }
+  primaryVariant = 'primary',
+  dropdownActions = [],
   ariaLabel = 'More management actions',
   className = ''
 }) {
   const { theme } = useTheme();
   const isLight = theme === 'light';
   const [open, setOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
   const containerRef = useRef(null);
+  const menuRef = useRef(null);
 
-  // Filter out hidden actions
   const visibleActions = dropdownActions.filter(a => !a.hidden);
 
-  // Close on outside click
+  const updateMenuPosition = useCallback(() => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const estimatedHeight = visibleActions.length * 38 + 20;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < estimatedHeight && rect.top > estimatedHeight;
+    setMenuPos({
+      top: openUp ? Math.max(8, rect.top - estimatedHeight - 4) : rect.bottom + 4,
+      right: Math.max(8, window.innerWidth - rect.right),
+    });
+  }, [visibleActions.length]);
+
   useEffect(() => {
     if (!open) return;
+    updateMenuPosition();
+
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      if (
+        containerRef.current &&
+        !containerRef.current.contains(e.target) &&
+        (!menuRef.current || !menuRef.current.contains(e.target))
+      ) {
         setOpen(false);
       }
     };
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') setOpen(false);
     };
+    const handleReposition = () => setOpen(false);
+
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside);
     document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('scroll', handleReposition, true);
+    window.addEventListener('resize', handleReposition);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('touchstart', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('scroll', handleReposition, true);
+      window.removeEventListener('resize', handleReposition);
     };
-  }, [open]);
+  }, [open, updateMenuPosition]);
 
-  // Color theme mapping
   const primaryBg = isLight ? '#ffffff' : 'var(--bg-card, #0f172a)';
   const primaryBorder = isLight ? '#d7e2d3' : 'var(--border, rgba(132, 204, 22, 0.25))';
   const primaryText = 'var(--color-green)';
@@ -52,13 +76,12 @@ export function SplitActions({
 
   const menuBg = isLight ? '#ffffff' : '#0f172a';
   const menuBorder = isLight ? '#d7e2d3' : 'rgba(132, 204, 22, 0.25)';
-  const menuShadow = isLight ? '0 10px 25px -5px rgba(15, 23, 42, 0.12)' : '0 14px 35px rgba(0, 0, 0, 0.4)';
+  const menuShadow = isLight ? '0 10px 25px -5px rgba(15, 23, 42, 0.16)' : '0 14px 35px rgba(0, 0, 0, 0.55)';
   const itemText = isLight ? '#111827' : '#f8fafc';
   const itemHover = isLight ? '#f0fdf4' : 'rgba(255, 255, 255, 0.06)';
   const destructiveText = isLight ? '#dc2626' : '#ef4444';
   const destructiveHover = isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.12)';
 
-  // If no dropdown actions, render simple primary button
   if (visibleActions.length === 0) {
     return (
       <button
@@ -81,7 +104,6 @@ export function SplitActions({
         display: 'inline-flex',
         alignItems: 'center',
         position: 'relative',
-        zIndex: open ? 9999 : 5,
         borderRadius: 8,
         border: `1px solid ${primaryBorder}`,
         background: primaryBg,
@@ -89,7 +111,6 @@ export function SplitActions({
         transition: 'all 180ms ease'
       }}
     >
-      {/* Primary Action Button */}
       <button
         type="button"
         onClick={(e) => {
@@ -121,7 +142,6 @@ export function SplitActions({
         <span>{primaryLabel}</span>
       </button>
 
-      {/* Divider */}
       <div
         style={{
           width: 1,
@@ -131,11 +151,11 @@ export function SplitActions({
         }}
       />
 
-      {/* Dropdown Trigger Button */}
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
+          if (!open) updateMenuPosition();
           setOpen(prev => !prev);
         }}
         aria-label={ariaLabel}
@@ -162,21 +182,21 @@ export function SplitActions({
         <ChevronDown size={14} style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 200ms ease' }} />
       </button>
 
-      {/* Dropdown Menu */}
-      {open && (
+      {open && typeof document !== 'undefined' && createPortal(
         <div
-          className="split-actions-dropdown animate-fadeIn"
+          ref={menuRef}
+          className="split-actions-dropdown"
           style={{
-            position: 'absolute',
-            top: 'calc(100% + 4px)',
-            right: 0,
-            minWidth: 160,
+            position: 'fixed',
+            top: menuPos.top,
+            right: menuPos.right,
+            minWidth: 175,
             background: menuBg,
             border: `1.5px solid ${menuBorder}`,
             borderRadius: 10,
             boxShadow: menuShadow,
             padding: '4px 0',
-            zIndex: 9999,
+            zIndex: 99999,
             overflow: 'hidden'
           }}
         >
@@ -201,7 +221,7 @@ export function SplitActions({
                     display: 'flex',
                     alignItems: 'center',
                     gap: 8,
-                    padding: '8px 14px',
+                    padding: '9px 14px',
                     fontSize: 12.5,
                     fontWeight: isDestructive ? 700 : 600,
                     color: isDestructive ? destructiveText : itemText,
@@ -220,7 +240,8 @@ export function SplitActions({
               </React.Fragment>
             );
           })}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

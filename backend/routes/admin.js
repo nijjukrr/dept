@@ -225,23 +225,44 @@ router.delete('/students/:id', async (req, res) => {
   const { id } = req.params;
   const scope = await getAdminScope(req.user.id, req.user.role);
 
+  const { data: currentStudent } = await supabase
+    .from('students')
+    .select('user_id, roll_no, reg_no, class, batch')
+    .eq('user_id', id)
+    .maybeSingle();
+
   if (!scope.hasFullAccess) {
-    const { data: currentStudent } = await supabase.from('students').select('class, batch').eq('user_id', id).single();
     if (!currentStudent || currentStudent.class !== scope.advisingClass || currentStudent.batch !== scope.advisingBatch) {
       return res.status(403).json({ error: 'You can only delete students within your assigned class.' });
     }
   }
 
-  // Deleting from users cascades to students (via FK ON DELETE CASCADE)
+  if (!currentStudent) {
+    const { data: userExists } = await supabase.from('users').select('id').eq('id', id).maybeSingle();
+    if (!userExists) return res.status(404).json({ error: 'Student not found.' });
+  }
+
+  // Delete academic records (cascades to semester & course results) and related data cleanly
+  await supabase.from('academic_students').delete().eq('user_id', id);
+  if (currentStudent?.roll_no) {
+    await supabase.from('academic_students').delete().eq('roll_no', currentStudent.roll_no);
+  }
+  await supabase.from('student_platform_connections').delete().eq('user_id', id);
+  await supabase.from('internship_applications').delete().eq('user_id', id);
+  await supabase.from('notifications').delete().eq('recipient_id', id);
+
+  // Deleting from users cascades to students, achievements, teams, team_members
   const { error } = await supabase.from('users').delete().eq('id', id);
   if (error) return res.status(500).json({ error: 'Failed to delete student.', details: error.message });
 
-  // Clear cache for admin students
+  // Clear caches across students, leaderboard, academics, platforms
   await cache.delPrefix('admin:students:');
   await cache.delPrefix('leaderboard:');
   await cache.delPrefix('users:');
+  await cache.delPrefix('academics:');
+  await cache.delPrefix('platforms:');
 
-  res.json({ message: 'Student deleted successfully.' });
+  res.json({ success: true, message: 'Student and all associated records deleted successfully.' });
 });
 
 // ─── Faculty Advisor Routes ──────────────────────────────────────────────────
