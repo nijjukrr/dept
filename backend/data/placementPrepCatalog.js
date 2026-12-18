@@ -7,6 +7,7 @@ const BASE_COMPANIES = [
     short: 'A',
     color: '#A100FF',
     bgTint: 'rgba(161, 0, 255, 0.12)',
+    tier: 'service',
     track: 'ASE / FSE Campus Coding',
     problems: [
       { title: 'Two Sum', slug: 'two-sum', difficulty: 'Easy', topic: 'Arrays' },
@@ -31,10 +32,11 @@ const BASE_COMPANIES = [
     short: 'a',
     color: '#FF9900',
     bgTint: 'rgba(255, 153, 0, 0.14)',
+    tier: 'faang',
     track: 'SDE Campus & Intern Sheet',
     problems: [
       { title: 'Two Sum', slug: 'two-sum', difficulty: 'Easy', topic: 'Hashing' },
-      { title: 'LRU Cache', slug: 'lru-cache', difficulty: 'Medium', topic: 'Design' },
+      { title: 'LRU Cache', slug: 'lru-cache', difficulty: 'Medium', topic: 'Stack & Queue' },
       { title: 'Number of Islands', slug: 'number-of-islands', difficulty: 'Medium', topic: 'Graphs' },
       { title: 'Merge Intervals', slug: 'merge-intervals', difficulty: 'Medium', topic: 'Arrays' },
       { title: 'Rotting Oranges', slug: 'rotting-oranges', difficulty: 'Medium', topic: 'Graphs' },
@@ -56,13 +58,14 @@ const BASE_COMPANIES = [
     short: 'C',
     color: '#0070AD',
     bgTint: 'rgba(0, 112, 173, 0.14)',
+    tier: 'service',
     track: 'Exceller & Senior Analyst',
     problems: [
       { title: 'Reverse String', slug: 'reverse-string', difficulty: 'Easy', topic: 'Strings' },
-      { title: 'Palindrome Number', slug: 'palindrome-number', difficulty: 'Easy', topic: 'Math' },
+      { title: 'Palindrome Number', slug: 'palindrome-number', difficulty: 'Easy', topic: 'Arrays' },
       { title: 'Remove Duplicates from Sorted Array', slug: 'remove-duplicates-from-sorted-array', difficulty: 'Easy', topic: 'Two Pointers' },
       { title: 'Missing Number', slug: 'missing-number', difficulty: 'Easy', topic: 'Arrays' },
-      { title: 'Single Number', slug: 'single-number', difficulty: 'Easy', topic: 'Bit Manipulation' },
+      { title: 'Single Number', slug: 'single-number', difficulty: 'Easy', topic: 'Arrays' },
       { title: 'Majority Element', slug: 'majority-element', difficulty: 'Easy', topic: 'Arrays' },
       { title: 'Linked List Cycle', slug: 'linked-list-cycle', difficulty: 'Easy', topic: 'Linked List' },
       { title: 'Binary Search', slug: 'binary-search', difficulty: 'Easy', topic: 'Binary Search' },
@@ -78,10 +81,11 @@ const BASE_COMPANIES = [
     short: 'T',
     color: '#0F62FE',
     bgTint: 'rgba(15, 98, 254, 0.14)',
+    tier: 'service',
     track: 'TCS NQT / Digital / Prime',
     problems: [
       { title: 'Two Sum', slug: 'two-sum', difficulty: 'Easy', topic: 'Arrays' },
-      { title: 'Palindrome Number', slug: 'palindrome-number', difficulty: 'Easy', topic: 'Math' },
+      { title: 'Palindrome Number', slug: 'palindrome-number', difficulty: 'Easy', topic: 'Arrays' },
       { title: 'Fibonacci Number', slug: 'fibonacci-number', difficulty: 'Easy', topic: 'Dynamic Programming' },
       { title: 'Missing Number', slug: 'missing-number', difficulty: 'Easy', topic: 'Arrays' },
       { title: 'Valid Anagram', slug: 'valid-anagram', difficulty: 'Easy', topic: 'Strings' },
@@ -100,6 +104,7 @@ const BASE_COMPANIES = [
     short: 'Z',
     color: '#E42527',
     bgTint: 'rgba(228, 37, 39, 0.13)',
+    tier: 'product',
     track: 'Round 2 & Advanced Programming',
     problems: [
       { title: 'Roman to Integer', slug: 'roman-to-integer', difficulty: 'Easy', topic: 'Strings' },
@@ -122,6 +127,7 @@ const BASE_COMPANIES = [
     short: 'I',
     color: '#007CC3',
     bgTint: 'rgba(0, 124, 195, 0.14)',
+    tier: 'service',
     track: 'SP & DSE Coding Track',
     problems: [
       { title: 'Best Time to Buy and Sell Stock', slug: 'best-time-to-buy-and-sell-stock', difficulty: 'Easy', topic: 'Arrays' },
@@ -142,6 +148,7 @@ const BASE_COMPANIES = [
     short: 'Cg',
     color: '#0033A0',
     bgTint: 'rgba(0, 51, 160, 0.13)',
+    tier: 'service',
     track: 'GenC Next & GenC Elevate',
     problems: [
       { title: 'Two Sum', slug: 'two-sum', difficulty: 'Easy', topic: 'Arrays' },
@@ -162,6 +169,7 @@ const BASE_COMPANIES = [
     short: 'W',
     color: '#7B2CBF',
     bgTint: 'rgba(123, 44, 191, 0.13)',
+    tier: 'service',
     track: 'Elite / Turbo Coding Prep',
     problems: [
       { title: 'Valid Palindrome', slug: 'valid-palindrome', difficulty: 'Easy', topic: 'Strings' },
@@ -182,15 +190,16 @@ const BASE_COMPANIES = [
     short: 'M',
     color: '#00A4EF',
     bgTint: 'rgba(0, 164, 239, 0.14)',
+    tier: 'faang',
     track: 'Product SDE DSA Sheet',
     problems: [
       { title: 'Reverse Linked List', slug: 'reverse-linked-list', difficulty: 'Easy', topic: 'Linked List' },
       { title: 'Add Two Numbers', slug: 'add-two-numbers', difficulty: 'Medium', topic: 'Linked List' },
       { title: 'Lowest Common Ancestor of a Binary Tree', slug: 'lowest-common-ancestor-of-a-binary-tree', difficulty: 'Medium', topic: 'Trees' },
       { title: 'Clone Graph', slug: 'clone-graph', difficulty: 'Medium', topic: 'Graphs' },
-      { title: 'Meeting Rooms II', slug: 'car-pooling', difficulty: 'Medium', topic: 'Intervals' },
+      { title: 'Car Pooling', slug: 'car-pooling', difficulty: 'Medium', topic: 'Greedy' },
       { title: 'Word Search', slug: 'word-search', difficulty: 'Medium', topic: 'Backtracking' },
-      { title: 'Trie (Implement Prefix Tree)', slug: 'implement-trie-prefix-tree', difficulty: 'Medium', topic: 'Trie' },
+      { title: 'Implement Trie (Prefix Tree)', slug: 'implement-trie-prefix-tree', difficulty: 'Medium', topic: 'Trees' },
       { title: 'Reverse Nodes in k-Group', slug: 'reverse-nodes-in-k-group', difficulty: 'Hard', topic: 'Linked List' },
       { title: 'Serialize and Deserialize Binary Tree', slug: 'serialize-and-deserialize-binary-tree', difficulty: 'Hard', topic: 'Trees' },
       { title: 'Binary Tree Maximum Path Sum', slug: 'binary-tree-maximum-path-sum', difficulty: 'Hard', topic: 'Trees' },
@@ -202,6 +211,7 @@ const BASE_COMPANIES = [
     short: 'G',
     color: '#10B981',
     bgTint: 'rgba(16, 185, 129, 0.14)',
+    tier: 'faang',
     track: 'Competitive & Graph/DP Sheet',
     problems: [
       { title: 'Valid Parentheses', slug: 'valid-parentheses', difficulty: 'Easy', topic: 'Stack & Queue' },
@@ -209,11 +219,11 @@ const BASE_COMPANIES = [
       { title: 'Pacific Atlantic Water Flow', slug: 'pacific-atlantic-water-flow', difficulty: 'Medium', topic: 'Graphs' },
       { title: 'Network Delay Time', slug: 'network-delay-time', difficulty: 'Medium', topic: 'Graphs' },
       { title: 'Find Median from Data Stream', slug: 'find-median-from-data-stream', difficulty: 'Hard', topic: 'Heap' },
-      { title: 'Word Search II', slug: 'word-search-ii', difficulty: 'Hard', topic: 'Trie' },
+      { title: 'Word Search II', slug: 'word-search-ii', difficulty: 'Hard', topic: 'Backtracking' },
       { title: 'Longest Increasing Path in a Matrix', slug: 'longest-increasing-path-in-a-matrix', difficulty: 'Hard', topic: 'Graphs' },
       { title: 'Regular Expression Matching', slug: 'regular-expression-matching', difficulty: 'Hard', topic: 'Dynamic Programming' },
       { title: 'Minimum Window Substring', slug: 'minimum-window-substring', difficulty: 'Hard', topic: 'Sliding Window' },
-      { title: 'Alien Dictionary / Course Schedule II', slug: 'course-schedule-ii', difficulty: 'Medium', topic: 'Graphs' },
+      { title: 'Course Schedule II', slug: 'course-schedule-ii', difficulty: 'Medium', topic: 'Graphs' },
     ],
   },
   {
@@ -222,16 +232,17 @@ const BASE_COMPANIES = [
     short: 'F',
     color: '#2874F0',
     bgTint: 'rgba(40, 116, 240, 0.14)',
+    tier: 'product',
     track: 'SDE Grid / Campus Track',
     problems: [
-      { title: 'Kadane / Maximum Subarray', slug: 'maximum-subarray', difficulty: 'Medium', topic: 'Arrays' },
+      { title: 'Maximum Subarray', slug: 'maximum-subarray', difficulty: 'Medium', topic: 'Arrays' },
       { title: 'Next Greater Element I', slug: 'next-greater-element-i', difficulty: 'Easy', topic: 'Stack & Queue' },
       { title: '01 Matrix', slug: '01-matrix', difficulty: 'Medium', topic: 'Graphs' },
       { title: 'Koko Eating Bananas', slug: 'koko-eating-bananas', difficulty: 'Medium', topic: 'Binary Search' },
       { title: 'Partition Equal Subset Sum', slug: 'partition-equal-subset-sum', difficulty: 'Medium', topic: 'Dynamic Programming' },
       { title: 'Task Scheduler', slug: 'task-scheduler', difficulty: 'Medium', topic: 'Greedy' },
       { title: 'Gas Station', slug: 'gas-station', difficulty: 'Medium', topic: 'Greedy' },
-      { title: 'LFU Cache', slug: 'lfu-cache', difficulty: 'Hard', topic: 'Design' },
+      { title: 'LFU Cache', slug: 'lfu-cache', difficulty: 'Hard', topic: 'Stack & Queue' },
     ],
   },
   {
@@ -240,6 +251,7 @@ const BASE_COMPANIES = [
     short: 'P',
     color: '#003087',
     bgTint: 'rgba(0, 48, 135, 0.14)',
+    tier: 'product',
     track: 'Backend & Core DSA',
     problems: [
       { title: 'Two Sum', slug: 'two-sum', difficulty: 'Easy', topic: 'Hashing' },
@@ -277,6 +289,7 @@ const PLACEMENT_COMPANIES = BASE_COMPANIES.map((company) => {
     short: company.short,
     color: company.color,
     bgTint: company.bgTint,
+    tier: company.tier,
     track: company.track,
     easyCount,
     medCount,
@@ -287,15 +300,233 @@ const PLACEMENT_COMPANIES = BASE_COMPANIES.map((company) => {
   };
 });
 
+// Canonical unique problem pool (by slug) mapped to first company problem id so solving anywhere syncs across Company, DSA, Language & Roadmap!
 const PROBLEM_BY_ID = new Map();
+const UNIQUE_BY_SLUG = new Map();
+
 for (const c of PLACEMENT_COMPANIES) {
   for (const p of c.problems) {
     PROBLEM_BY_ID.set(p.id, p);
+    if (!UNIQUE_BY_SLUG.has(p.slug)) {
+      UNIQUE_BY_SLUG.set(p.slug, p);
+    }
   }
 }
+
+const pickBySlugs = (slugs) => slugs.map((s) => UNIQUE_BY_SLUG.get(s)).filter(Boolean);
+
+const DSA_SECTION_DEFINITIONS = [
+  {
+    section: 'Linear Data Structures',
+    topics: [
+      { id: 'dsa-arrays', name: 'Arrays', short: 'A', topicFilter: 'Arrays' },
+      { id: 'dsa-strings', name: 'Strings', short: 'S', topicFilter: 'Strings' },
+      { id: 'dsa-linked-list', name: 'Linked List', short: 'L', topicFilter: 'Linked List' },
+      { id: 'dsa-stack-queue', name: 'Stack & Queue', short: 'SQ', topicFilter: 'Stack & Queue' },
+      { id: 'dsa-two-pointers', name: 'Two Pointers & Sliding Window', short: 'TP', topicFilters: ['Two Pointers', 'Sliding Window'] },
+    ],
+  },
+  {
+    section: 'Non Linear Data Structures',
+    topics: [
+      { id: 'dsa-trees', name: 'Trees & BST', short: 'T', topicFilter: 'Trees' },
+      { id: 'dsa-heap', name: 'Heap & Priority Queue', short: 'H', topicFilter: 'Heap' },
+      { id: 'dsa-graphs', name: 'Graphs', short: 'G', topicFilter: 'Graphs' },
+      { id: 'dsa-hashing', name: 'Hashing', short: '#', topicFilter: 'Hashing' },
+    ],
+  },
+  {
+    section: 'Algorithmic Techniques',
+    topics: [
+      { id: 'dsa-recursion', name: 'Recursion & Backtracking', short: 'R', topicFilter: 'Backtracking' },
+      { id: 'dsa-dp', name: 'Dynamic Programming', short: 'DP', topicFilter: 'Dynamic Programming' },
+      { id: 'dsa-greedy', name: 'Greedy Algorithms', short: 'Gr', topicFilter: 'Greedy' },
+      { id: 'dsa-binary-search', name: 'Binary Search', short: 'BS', topicFilter: 'Binary Search' },
+    ],
+  },
+];
+
+const LANGUAGE_TRACK_DEFINITIONS = [
+  {
+    id: 'lang-c',
+    name: 'C',
+    short: 'C',
+    color: '#2563EB',
+    bgTint: 'rgba(37, 99, 235, 0.12)',
+    description: 'Practice core C pointers, arrays, strings, and number logic problems.',
+    slugs: ['two-sum', 'palindrome-number', 'reverse-string', 'missing-number', 'single-number', 'move-zeroes', 'rotate-array', 'maximum-subarray', 'binary-search', 'reverse-linked-list', 'merge-two-sorted-lists', 'linked-list-cycle', 'spiral-matrix', 'set-matrix-zeroes'],
+  },
+  {
+    id: 'lang-cpp',
+    name: 'C++',
+    short: 'C++',
+    color: '#0284C7',
+    bgTint: 'rgba(2, 132, 199, 0.12)',
+    description: 'Solve problems using C++ STL vectors, maps, stacks, and graphs.',
+    slugs: ['two-sum', 'valid-anagram', 'group-anagrams', '3sum', 'product-of-array-except-self', 'valid-parentheses', 'min-stack', 'daily-temperatures', 'binary-search', 'search-in-rotated-sorted-array', 'number-of-islands', 'course-schedule', 'coin-change', 'trapping-rain-water'],
+  },
+  {
+    id: 'lang-java',
+    name: 'Java',
+    short: 'J',
+    color: '#EA580C',
+    bgTint: 'rgba(234, 88, 12, 0.12)',
+    description: 'Practice Java collections, OOP design, trees, and interview problems.',
+    slugs: ['two-sum', 'best-time-to-buy-and-sell-stock', 'valid-parentheses', 'merge-intervals', 'lru-cache', 'top-k-frequent-elements', 'kth-largest-element-in-an-array', 'invert-binary-tree', 'binary-tree-level-order-traversal', 'validate-binary-search-tree', 'lowest-common-ancestor-of-a-binary-tree', 'rotting-oranges', 'word-break', 'merge-k-sorted-lists'],
+  },
+  {
+    id: 'lang-python',
+    name: 'Python',
+    short: 'Py',
+    color: '#16A34A',
+    bgTint: 'rgba(22, 163, 74, 0.12)',
+    description: 'Master Python dicts, slicing, sliding windows, DP, and backtracking.',
+    slugs: ['contains-duplicate', 'valid-palindrome', 'longest-substring-without-repeating-characters', 'longest-palindromic-substring', 'subarray-sum-equals-k', 'container-with-most-water', 'climbing-stairs', 'house-robber', 'longest-increasing-subsequence', 'subsets', 'permutations', 'generate-parentheses', 'sliding-window-maximum', 'n-queens'],
+  },
+];
+
+const ROADMAP_DEFINITIONS = [
+  {
+    id: 'roadmap-service',
+    name: 'Service Based Company Placement Roadmap',
+    statusTag: 'PLACEMENT TRACK',
+    coinsReward: 100,
+    description: 'A step-by-step journey built for campus placements at TCS, Infosys, Wipro, Accenture, Cognizant, Capgemini, and Zoho rounds.',
+    levels: [
+      {
+        id: 'lvl-svc-1',
+        title: 'Level 1 · Coding Basics & Number Logic',
+        description: 'Warm up with loops, palindromes, duplicates, and fundamental array indexing expected in NQT/ASE screening tests.',
+        coins: 10,
+        slugs: ['two-sum', 'palindrome-number', 'missing-number', 'single-number', 'plus-one'],
+      },
+      {
+        id: 'lvl-svc-2',
+        title: 'Level 2 · Arrays & Matrix Foundations',
+        description: 'Solve rotation, sliding Kadane sums, stocks, and matrix traversal asked in Zoho and Accenture rounds.',
+        coins: 15,
+        slugs: ['best-time-to-buy-and-sell-stock', 'maximum-subarray', 'rotate-array', 'spiral-matrix', 'set-matrix-zeroes'],
+      },
+      {
+        id: 'lvl-svc-3',
+        title: 'Level 3 · Strings & Hashing Mastery',
+        description: 'Handle anagrams, prefix matching, palindrome checks, and character frequency maps cleanly.',
+        coins: 15,
+        slugs: ['valid-palindrome', 'valid-anagram', 'longest-common-prefix', 'first-unique-character-in-a-string', 'group-anagrams'],
+      },
+      {
+        id: 'lvl-svc-4',
+        title: 'Level 4 · Linked Lists, Stacks & Searching',
+        description: 'Clear GenC Elevate and Capgemini technical rounds with linked list pointers, stacks, and binary search.',
+        coins: 20,
+        slugs: ['reverse-linked-list', 'merge-two-sorted-lists', 'linked-list-cycle', 'valid-parentheses', 'binary-search'],
+      },
+      {
+        id: 'lvl-svc-5',
+        title: 'Level 5 · Dynamic Programming & Final Prep',
+        description: 'Master TCS Digital / Prime and Infosys SP DP optimization problems.',
+        coins: 40,
+        slugs: ['climbing-stairs', 'house-robber', 'coin-change', 'longest-increasing-subsequence', 'word-break'],
+      },
+    ],
+  },
+  {
+    id: 'roadmap-product',
+    name: 'Product & FAANG SDE Interview Roadmap',
+    statusTag: 'HIGH PACKAGE',
+    coinsReward: 120,
+    description: 'Master the exact DSA ladder expected in Amazon, Microsoft, Google, Flipkart, and PayPal technical interviews.',
+    levels: [
+      {
+        id: 'lvl-prd-1',
+        title: 'Explore Array Master',
+        description: 'Master the array problems product interviews start with: stocks, product except self, intervals, and next permutation.',
+        coins: 15,
+        slugs: ['best-time-to-buy-and-sell-stock', 'product-of-array-except-self', 'merge-intervals', 'next-permutation', 'trapping-rain-water'],
+      },
+      {
+        id: 'lvl-prd-2',
+        title: 'Explore String Master',
+        description: 'Solve classic string & window questions: longest unique substring, palindromic substrings, and minimum window substring.',
+        coins: 15,
+        slugs: ['longest-substring-without-repeating-characters', 'longest-palindromic-substring', 'group-anagrams', 'minimum-window-substring'],
+      },
+      {
+        id: 'lvl-prd-3',
+        title: 'Explore Linked List Master',
+        description: 'Handle linked lists the way SDE interviewers expect: cycle detection, adding two numbers, random pointers, and reversing k-groups.',
+        coins: 20,
+        slugs: ['middle-of-the-linked-list', 'add-two-numbers', 'copy-list-with-random-pointer', 'reorder-list', 'reverse-nodes-in-k-group'],
+      },
+      {
+        id: 'lvl-prd-4',
+        title: 'Explore Stack, Queue & Design Master',
+        description: 'Build LRU/LFU Caches and use monotonic stacks for temperatures, RPN, and sliding window maximum.',
+        coins: 20,
+        slugs: ['min-stack', 'daily-temperatures', 'lru-cache', 'largest-rectangle-in-histogram', 'sliding-window-maximum'],
+      },
+      {
+        id: 'lvl-prd-5',
+        title: 'Explore Tree Master',
+        description: 'Solve binary tree interview problems: level order, validating BST, lowest common ancestor, serialize/deserialize, and max path sum.',
+        coins: 25,
+        slugs: ['maximum-depth-of-binary-tree', 'binary-tree-level-order-traversal', 'validate-binary-search-tree', 'lowest-common-ancestor-of-a-binary-tree', 'binary-tree-maximum-path-sum'],
+      },
+      {
+        id: 'lvl-prd-6',
+        title: 'Explore Online Test Ready',
+        description: 'The final online coding test level: islands, rotting oranges, topological course schedules, word ladder, and DP.',
+        coins: 25,
+        slugs: ['number-of-islands', 'rotting-oranges', 'course-schedule', 'word-ladder', 'coin-change'],
+      },
+    ],
+  },
+  {
+    id: 'roadmap-core',
+    name: 'Full-Stack Problem Solver & Graph/DP Mastery',
+    statusTag: 'ADVANCED DSA',
+    coinsReward: 80,
+    description: 'Deep dive into backtracking, heaps, binary search on answer, and multi-dimensional dynamic programming.',
+    levels: [
+      {
+        id: 'lvl-core-1',
+        title: 'Level 1 · Binary Search on Answer & Rotated Arrays',
+        description: 'Sharpen logarithmic search skills beyond basic sorted arrays.',
+        coins: 15,
+        slugs: ['binary-search', 'find-first-and-last-position-of-element-in-sorted-array', 'search-in-rotated-sorted-array', 'koko-eating-bananas', 'median-of-two-sorted-arrays'],
+      },
+      {
+        id: 'lvl-core-2',
+        title: 'Level 2 · Recursion & Backtracking',
+        description: 'Master subsets, permutations, combination sums, and N-Queens pruning.',
+        coins: 20,
+        slugs: ['generate-parentheses', 'subsets', 'permutations', 'combination-sum', 'n-queens'],
+      },
+      {
+        id: 'lvl-core-3',
+        title: 'Level 3 · Heaps & Stream Processing',
+        description: 'Conquer top-K elements, k-sorted list merges, and running median streams.',
+        coins: 20,
+        slugs: ['kth-largest-element-in-an-array', 'top-k-frequent-elements', 'merge-k-sorted-lists', 'find-median-from-data-stream'],
+      },
+      {
+        id: 'lvl-core-4',
+        title: 'Level 4 · Hard Graph & DP Challenges',
+        description: 'High-signal competitive problems for Google, Atlassian, and Hackathons.',
+        coins: 25,
+        slugs: ['pacific-atlantic-water-flow', 'network-delay-time', 'partition-equal-subset-sum', 'edit-distance', 'burst-balloons'],
+      },
+    ],
+  },
+];
 
 module.exports = {
   PLACEMENT_COMPANIES,
   PROBLEM_BY_ID,
+  UNIQUE_BY_SLUG,
   XP_BY_DIFFICULTY,
+  DSA_SECTION_DEFINITIONS,
+  LANGUAGE_TRACK_DEFINITIONS,
+  ROADMAP_DEFINITIONS,
+  pickBySlugs,
 };
