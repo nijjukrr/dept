@@ -3,43 +3,63 @@ import client from '../api/client';
 
 const AuthContext = createContext(null);
 
-const DEFAULT_PORTAL_USER = {
-  id: 'local-portal',
-  name: 'CSE Portal',
-  role: 'admin',
-  is_admin: true,
-  is_hod: true,
-  designation: 'HOD',
-  department: 'CSE',
-  must_change_password: false,
-};
-
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(DEFAULT_PORTAL_USER);
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('SIET_user');
+      const token = localStorage.getItem('SIET_token');
+      if (!saved || !token) return null;
+      return JSON.parse(saved);
+    } catch {
+      return null;
+    }
+  });
 
-  const login = useCallback(async () => DEFAULT_PORTAL_USER, []);
-  const register = useCallback(async () => DEFAULT_PORTAL_USER, []);
-  const logout = useCallback(() => {}, []);
+  const login = useCallback(async (identifier, password) => {
+    const { data } = await client.post('/auth/login', { email: identifier, password });
+    localStorage.setItem('SIET_token', data.token);
+    localStorage.setItem('SIET_user', JSON.stringify(data.user));
+    setUser(data.user);
+    return data.user;
+  }, []);
+
+  const logout = useCallback(() => {
+    localStorage.removeItem('SIET_token');
+    localStorage.removeItem('SIET_user');
+    setUser(null);
+  }, []);
 
   const refreshUser = useCallback(async () => {
+    if (!user?.id) return;
     try {
       const { data } = await client.get(`/users/${user.id}`);
-      if (data?.id) setUser(data);
+      if (data?.id) {
+        const merged = { ...user, ...data };
+        localStorage.setItem('SIET_user', JSON.stringify(merged));
+        setUser(merged);
+      }
     } catch {
-      // Keep default local portal user when offline/unseeded
+      // Keep current session state on transient fetch error
     }
-  }, [user.id]);
+  }, [user]);
 
   const updateUserStats = useCallback(({ score, achievement_count }) => {
-    setUser(prev => ({
-      ...prev,
-      ...(score !== undefined ? { score } : {}),
-      ...(achievement_count !== undefined ? { achievement_count } : {})
-    }));
+    setUser(prev => {
+      if (!prev) return prev;
+      const updated = {
+        ...prev,
+        ...(score !== undefined ? { score } : {}),
+        ...(achievement_count !== undefined ? { achievement_count } : {})
+      };
+      try {
+        localStorage.setItem('SIET_user', JSON.stringify(updated));
+      } catch {}
+      return updated;
+    });
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, refreshUser, updateUserStats }}>
+    <AuthContext.Provider value={{ user, login, logout, refreshUser, updateUserStats }}>
       {children}
     </AuthContext.Provider>
   );

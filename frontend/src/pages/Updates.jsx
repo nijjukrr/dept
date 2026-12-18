@@ -14,6 +14,8 @@ export default function Updates() {
   const [activeTab, setActiveTab] = useState('hackathons');
   const [data, setData] = useState({ hackathons: [], internships: [], jobs: [] });
   const [loading, setLoading] = useState(true);
+  const [appliedIds, setAppliedIds] = useState(new Set());
+  const [applyToast, setApplyToast] = useState('');
   
   // Filters
   const [search, setSearch] = useState('');
@@ -21,13 +23,36 @@ export default function Updates() {
   const [filterDate, setFilterDate] = useState('');
 
   useEffect(() => {
-    client.get('/updates')
-      .then(r => setData(r.data))
-      .catch(err => {
-        console.error('Failed to fetch updates:', err);
-      })
-      .finally(() => setLoading(false));
+    Promise.allSettled([
+      client.get('/updates'),
+      client.get('/updates/applications'),
+    ]).then(([uRes, appRes]) => {
+      if (uRes.status === 'fulfilled') setData(uRes.value.data || { hackathons: [], internships: [], jobs: [] });
+      if (appRes.status === 'fulfilled' && Array.isArray(appRes.value.data?.applications)) {
+        setAppliedIds(new Set(appRes.value.data.applications.map(a => String(a.opportunity_id))));
+      }
+    }).catch(err => {
+      console.error('Failed to fetch updates:', err);
+    }).finally(() => setLoading(false));
   }, []);
+
+  const handleApply = async (item, itemType) => {
+    const oppId = String(item.id || `${itemType}-${item.title}`);
+    try {
+      await client.post('/updates/apply', {
+        opportunity_id: oppId,
+        title: item.title,
+        company: item.organizer || item.company || '',
+        type: itemType,
+        link: item.link || '',
+      });
+      setAppliedIds(prev => new Set([...prev, oppId]));
+      setApplyToast(`Recorded application for "${item.title}"`);
+      setTimeout(() => setApplyToast(''), 3000);
+    } catch {
+      // keep silent if tracking fails; link still opens
+    }
+  };
 
   const handleTabChange = (tabId) => {
     setActiveTab(tabId);
@@ -185,13 +210,28 @@ export default function Updates() {
           </div>
         </div>
 
+        {applyToast && (
+          <div className="card animate-fadeInUp" style={{ padding: '10px 16px', marginBottom: 16, borderLeft: '4px solid var(--color-green)', background: 'var(--bg-card)', color: 'var(--color-text)', fontSize: 13, fontWeight: 600 }}>
+            {applyToast}
+          </div>
+        )}
+
         {loading ? (
           <div className="loading-screen"><div className="spinner" /></div>
         ) : (
           <div className="grid-auto animate-fadeIn">
-            {items.map(item => (
-              <LiveFeedCard key={item.id} item={item} type={type} />
-            ))}
+            {items.map(item => {
+              const oppId = String(item.id || `${type}-${item.title}`);
+              return (
+                <LiveFeedCard
+                  key={oppId}
+                  item={item}
+                  type={type}
+                  applied={appliedIds.has(oppId)}
+                  onApply={handleApply}
+                />
+              );
+            })}
             {items.length === 0 && (
               <div className="empty-state" style={{ gridColumn: '1 / -1' }}>
                 <div className="empty-icon" style={{ marginBottom: '16px' }}>

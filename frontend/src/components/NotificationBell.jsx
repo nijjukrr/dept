@@ -1,0 +1,169 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Bell, CheckCheck } from 'lucide-react';
+import client from '../api/client';
+import { useAuth } from '../contexts/AuthContext';
+
+export default function NotificationBell() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const containerRef = useRef(null);
+
+  const fetchNotifications = useCallback(async () => {
+    if (!user) return;
+    try {
+      const res = await client.get('/notifications');
+      if (res.data?.success) {
+        setNotifications(res.data.data || []);
+        setUnreadCount(res.data.unread_count || 0);
+      }
+    } catch {
+      // ignore transient errors
+    }
+  }, [user]);
+
+  useEffect(() => {
+    fetchNotifications();
+    const timer = setInterval(fetchNotifications, 12000);
+    return () => clearInterval(timer);
+  }, [fetchNotifications]);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (containerRef.current && !containerRef.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  const markRead = async (n) => {
+    if (!n.is_read) {
+      try {
+        await client.patch(`/notifications/${n.id}/read`);
+        setNotifications(prev => prev.map(item => item.id === n.id ? { ...item, is_read: true } : item));
+        setUnreadCount(prev => Math.max(0, prev - 1));
+      } catch {}
+    }
+    setOpen(false);
+    navigate('/od');
+  };
+
+  const markAllRead = async () => {
+    try {
+      await client.patch('/notifications/read-all');
+      setNotifications(prev => prev.map(item => ({ ...item, is_read: true })));
+      setUnreadCount(0);
+    } catch {}
+  };
+
+  if (!user) return null;
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative' }}>
+      <button
+        type="button"
+        onClick={() => { setOpen(v => !v); fetchNotifications(); }}
+        className="btn btn-ghost btn-sm"
+        aria-label="Notifications"
+        title="Notifications"
+        style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '6px 10px' }}
+      >
+        <Bell size={18} />
+        {unreadCount > 0 && (
+          <span style={{
+            position: 'absolute',
+            top: -4,
+            right: -4,
+            minWidth: 18,
+            height: 18,
+            borderRadius: 999,
+            background: '#ef4444',
+            color: '#ffffff',
+            fontSize: 10.5,
+            fontWeight: 800,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '0 5px',
+          }}>
+            {unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div
+          className="card animate-fadeIn"
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 10px)',
+            right: 0,
+            width: 340,
+            maxWidth: '90vw',
+            maxHeight: 420,
+            overflowY: 'auto',
+            padding: 14,
+            zIndex: 2000,
+            boxShadow: 'var(--shadow-lg)',
+            border: '1.5px solid var(--border-strong)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, paddingBottom: 8, borderBottom: '1px solid var(--border)' }}>
+            <span style={{ fontWeight: 800, fontSize: 13.5, color: 'var(--color-text)' }}>
+              Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
+            </span>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={markAllRead}
+                style={{ background: 'none', border: 'none', color: 'var(--accent-text)', fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+              >
+                <CheckCheck size={14} /> Mark all read
+              </button>
+            )}
+          </div>
+
+          {notifications.length === 0 ? (
+            <div style={{ padding: '24px 12px', textAlign: 'center', fontSize: 13, color: 'var(--color-text-muted)' }}>
+              No notifications yet.
+            </div>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {notifications.slice(0, 12).map(n => (
+                <button
+                  key={n.id}
+                  type="button"
+                  onClick={() => markRead(n)}
+                  style={{
+                    textAlign: 'left',
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    cursor: 'pointer',
+                    background: n.is_read ? 'var(--bg-secondary)' : 'var(--accent-soft)',
+                    border: `1px solid ${n.is_read ? 'var(--border)' : 'var(--accent-border)'}`,
+                    color: 'var(--color-text)',
+                  }}
+                >
+                  <div style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--color-text)', marginBottom: 3 }}>
+                    {n.title}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-muted)', lineHeight: 1.4 }}>
+                    {n.message}
+                  </div>
+                  <div style={{ fontSize: 10.5, color: 'var(--color-text-faint)', marginTop: 4 }}>
+                    {new Date(n.created_at).toLocaleString()}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

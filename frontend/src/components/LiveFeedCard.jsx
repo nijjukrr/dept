@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import TruncatedText from './TruncatedText';
-import { Flame, Banknote, MapPin, Calendar, Clock } from 'lucide-react';
+import { Flame, Banknote, MapPin, Calendar, Clock, CheckCircle } from 'lucide-react';
 import CompanyLogo from './CompanyLogo';
 
-export default function LiveFeedCard({ item, type }) {
+export default function LiveFeedCard({ item, type, applied = false, onApply }) {
+  const [submitting, setSubmitting] = useState(false);
   const config = {
     hackathon: { accent: 'var(--color-violet)', badgeCls: 'badge-violet', prizeLabel: 'Prize', dateLabel: 'Deadline', modeLabel: 'mode' },
     internship: { accent: 'var(--color-blue)', badgeCls: 'badge-blue', prizeLabel: 'Stipend', dateLabel: 'Deadline', modeLabel: 'location' },
@@ -15,6 +17,19 @@ export default function LiveFeedCard({ item, type }) {
   const deadline = item.deadline;
 
   const isExpiring = deadline && (new Date(deadline) - new Date()) < 7 * 24 * 60 * 60 * 1000;
+
+  const handleApplyClick = async (e) => {
+    if (!onApply) return;
+    setSubmitting(true);
+    try {
+      await onApply(item, type);
+    } finally {
+      setSubmitting(false);
+    }
+    if (!item.link || item.link === '#') {
+      e.preventDefault();
+    }
+  };
 
   return (
     <div className="live-card card card-hover" style={{ borderLeft: `3px solid ${config.accent}` }}>
@@ -43,9 +58,24 @@ export default function LiveFeedCard({ item, type }) {
         </div>
       )}
 
-      <a href={item.link || '#'} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-sm" style={{ width: '100%', justifyContent: 'center' }}>
-        Apply Now →
-      </a>
+      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <a
+          href={item.link || '#'}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={handleApplyClick}
+          className={`btn ${applied ? 'btn-secondary' : 'btn-primary'} btn-sm`}
+          style={{ width: '100%', justifyContent: 'center', gap: 6 }}
+        >
+          {applied ? (
+            <><CheckCircle size={14} /> Applied ✓</>
+          ) : submitting ? (
+            'Applying…'
+          ) : (
+            'Apply Now →'
+          )}
+        </a>
+      </div>
 
       <style>{`
         .live-card { padding: 20px; transition: all var(--transition); }

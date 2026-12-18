@@ -3,6 +3,17 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { supabase } = require('../db/supabase');
+const JWT_SECRET = process.env.JWT_SECRET || 'cse_portal_inmemory_jwt_secret_2026';
+
+const LOGIN_ALIASES = {
+  admin: 'admin@cse.portal',
+  'advisor-a': 'advisor-a@cse.portal',
+  'advisor-b': 'advisor-b@cse.portal',
+  'advisor-c': 'advisor-c@cse.portal',
+  'advisor-d': 'advisor-d@cse.portal',
+  'advisor-e': 'advisor-e@cse.portal',
+  student: '714025104001',
+};
 
 // Precomputed dummy hash for timing-attack mitigation on non-existent accounts
 // Cost factor 10 matching standard user password hash, does not correspond to any valid account
@@ -58,7 +69,7 @@ router.post('/register', async (req, res) => {
     return res.status(500).json({ error: 'Failed to create profile.' });
   }
 
-  const token = jwt.sign({ id: newUser.id, email: newUser.email, role: 'student' }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  const token = jwt.sign({ id: newUser.id, email: newUser.email, role: 'student' }, JWT_SECRET, { expiresIn: '7d' });
 
   res.status(201).json({
     token,
@@ -83,7 +94,8 @@ router.post('/login', loginIpLimiter, loginIdentifierLimiter, async (req, res) =
   const rawIdentifier = email || reqId || roll_no || reg_no || username;
   if (!rawIdentifier || !password) return res.status(400).json({ error: 'Identifier and password required.' });
 
-  const identifier = String(rawIdentifier).trim();
+  const rawTrimmed = String(rawIdentifier).trim();
+  const identifier = LOGIN_ALIASES[rawTrimmed.toLowerCase()] || rawTrimmed;
   if (identifier.length > 256) {
     return res.status(400).json({ error: 'Identifier exceeds maximum allowed length of 256 characters.' });
   }
@@ -153,13 +165,13 @@ router.post('/login', loginIpLimiter, loginIdentifierLimiter, async (req, res) =
   } else {
     const { data } = await supabase
       .from('faculty')
-      .select('name, designation, department, avatar_url')
+      .select('name, designation, department, avatar_url, advising_class, advising_batch, is_hod')
       .eq('user_id', authUser.id)
       .maybeSingle();
     profile = data || {};
   }
 
-  const token = jwt.sign({ id: authUser.id, email: authUser.email, role: authUser.role }, process.env.JWT_SECRET, { expiresIn: '7d' });
+  const token = jwt.sign({ id: authUser.id, email: authUser.email, role: authUser.role }, JWT_SECRET, { expiresIn: '7d' });
 
   res.json({
     token,
@@ -168,6 +180,7 @@ router.post('/login', loginIpLimiter, loginIdentifierLimiter, async (req, res) =
       email: authUser.email,
       role: authUser.role,
       is_admin: authUser.role !== 'student',
+      is_hod: Boolean(profile.is_hod || authUser.role === 'admin' || profile.designation?.toUpperCase() === 'HOD'),
       must_change_password: Boolean(authUser.must_change_password),
       ...profile,
     },

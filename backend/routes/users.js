@@ -1,16 +1,28 @@
 const express = require('express');
 const router = express.Router();
-const { supabase, getUserWithScore } = require('../db/supabase');
+const { supabase, getUserWithScore, getAdminScope } = require('../db/supabase');
 const { authMiddleware, optionalAuthMiddleware } = require('../middleware/auth');
 const cache = require('../services/cache');
 const { withHttpCache } = require('../services/httpCache');
 
-// ─── GET /api/users — All students with score ─────────────────────────────────
-router.get('/', withHttpCache('users:list', 300), async (req, res) => {
+// ─── GET /api/users — Students list (scoped to allotted class for non-HOD advisors unless scope=all) ──
+router.get('/', optionalAuthMiddleware, async (req, res) => {
   const page = parseInt(req.query.page || '1', 10);
-  const limit = Math.min(parseInt(req.query.limit || '50', 10), 200);
+  const limit = Math.min(parseInt(req.query.limit || '50', 10), 400);
   const offset = (page - 1) * limit;
-  const { batch, class: classFilter, search } = req.query;
+  let { batch, class: classFilter, search, scope: scopeMode } = req.query;
+
+  // Enforce allotted class/batch scoping for class advisors unless explicitly requesting all for OD team building
+  if (req.user && req.user.role === 'faculty' && !req.user.is_hod && scopeMode !== 'all') {
+    const scope = await getAdminScope(req.user.id, req.user.role);
+    if (!scope.hasFullAccess) {
+      if (!scope.advisingClass || !scope.advisingBatch) {
+        return res.json({ students: [], total: 0, page, limit, totalPages: 0 });
+      }
+      classFilter = scope.advisingClass;
+      batch = scope.advisingBatch;
+    }
+  }
 
   // Check if requesting all (no pagination)
   const requestingAll = req.query.all === 'true' || (!req.query.page && !req.query.limit && !batch && !classFilter && !search);

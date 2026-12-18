@@ -1,4 +1,5 @@
 const { createClient } = require('@supabase/supabase-js');
+const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
@@ -45,7 +46,62 @@ function createInMemorySupabase() {
     student_platform_connections: [],
     leaderboard_snapshots: [],
     audit_logs: [],
+    od_requests: [],
+    notifications: [],
+    internship_applications: [],
   };
+
+  // Seed default 3 login user roles (1 Master Admin, 5 Class Advisors, and MARKS Students)
+  const adminHash = bcrypt.hashSync('admin123', 8);
+  const advisorHash = bcrypt.hashSync('advisor123', 8);
+  const studentHash = bcrypt.hashSync('student123', 8);
+
+  tables.users.push({
+    id: 'admin-hod',
+    email: 'admin@cse.portal',
+    password_hash: adminHash,
+    role: 'admin',
+    is_hod: true,
+    must_change_password: false,
+    created_at: new Date().toISOString(),
+  });
+  tables.faculty.push({
+    user_id: 'admin-hod',
+    name: 'HOD / MASTER ADMIN',
+    designation: 'HOD',
+    department: 'CSE',
+    advising_class: null,
+    advising_batch: null,
+    is_hod: true,
+  });
+
+  const advisorClasses = [
+    { id: 'advisor-a', email: 'advisor-a@cse.portal', name: 'ADVISOR CSE-A', cls: 'CSE-A' },
+    { id: 'advisor-b', email: 'advisor-b@cse.portal', name: 'ADVISOR CSE-B', cls: 'CSE-B' },
+    { id: 'advisor-c', email: 'advisor-c@cse.portal', name: 'ADVISOR CSE-C', cls: 'CSE-C' },
+    { id: 'advisor-d', email: 'advisor-d@cse.portal', name: 'ADVISOR CSE-D', cls: 'CSE-D' },
+    { id: 'advisor-e', email: 'advisor-e@cse.portal', name: 'ADVISOR CSE-E', cls: 'CSE-E' },
+  ];
+  for (const adv of advisorClasses) {
+    tables.users.push({
+      id: adv.id,
+      email: adv.email,
+      password_hash: advisorHash,
+      role: 'faculty',
+      is_hod: false,
+      must_change_password: false,
+      created_at: new Date().toISOString(),
+    });
+    tables.faculty.push({
+      user_id: adv.id,
+      name: adv.name,
+      designation: 'Class Advisor',
+      department: 'CSE',
+      advising_class: adv.cls,
+      advising_batch: '2025-2029',
+      is_hod: false,
+    });
+  }
 
   function recomputeCgpaLeaderboard() {
     const academicByRoll = new Map(tables.academic_students.map(s => [s.roll_no, s]));
@@ -146,8 +202,10 @@ function createInMemorySupabase() {
       for (const stu of seenStudents.values()) {
         tables.users.push({
           id: stu.roll_no,
-          email: '',
+          email: `${stu.roll_no.toLowerCase()}@cse.portal`,
+          password_hash: studentHash,
           role: 'student',
+          must_change_password: false,
           created_at: new Date().toISOString(),
         });
         tables.students.push({
@@ -388,8 +446,20 @@ function createInMemorySupabase() {
         const deleted = [];
         for (let i = rows.length - 1; i >= 0; i--) {
           if (matches(rows[i])) {
-            deleted.push(projectRow(rows[i], this.selectCols));
+            const removed = rows[i];
+            deleted.push(projectRow(removed, this.selectCols));
             rows.splice(i, 1);
+
+            if (this.tableName === 'users' && removed.id) {
+              const uid = removed.id;
+              tables.students = tables.students.filter(s => s.user_id !== uid);
+              tables.faculty = tables.faculty.filter(f => f.user_id !== uid);
+              tables.academic_students = tables.academic_students.filter(a => a.user_id !== uid && a.roll_no !== uid);
+              tables.student_semester_results = tables.student_semester_results.filter(r => r.roll_no !== uid);
+              tables.student_course_results = tables.student_course_results.filter(c => c.roll_no !== uid);
+              tables.student_platform_connections = tables.student_platform_connections.filter(p => p.user_id !== uid);
+              recomputeCgpaLeaderboard();
+            }
           }
         }
         if (this.tableName === 'student_semester_results' || this.tableName === 'academic_students') {
@@ -447,7 +517,29 @@ function createInMemorySupabase() {
 
   return {
     from: (table) => new QueryBuilder(table),
-    rpc: async () => ({ data: { success: true }, error: null }),
+    rpc: async (fnName, args = {}) => {
+      if (fnName === 'delete_faculty_member') {
+        const rawTargetId = args.p_target_user_id;
+        const facMatch = tables.faculty.find(f => f.id === rawTargetId);
+        const targetId = tables.users.some(u => u.id === rawTargetId)
+          ? rawTargetId
+          : (facMatch?.user_id || rawTargetId);
+        const targetUser = tables.users.find(u => u.id === targetId);
+        if (!targetUser) {
+          return { data: { success: false, code: 'NOT_FOUND', message: 'Target user not found.' }, error: null };
+        }
+        if (targetUser.role === 'admin') {
+          return { data: { success: false, code: 'FORBIDDEN_ADMIN', message: 'Cannot delete an administrator account.' }, error: null };
+        }
+        if (targetUser.role !== 'faculty') {
+          return { data: { success: false, code: 'FORBIDDEN_NON_FACULTY', message: 'Only faculty accounts can be deleted via this endpoint.' }, error: null };
+        }
+        tables.faculty = tables.faculty.filter(f => f.user_id !== targetId);
+        tables.users = tables.users.filter(u => u.id !== targetId);
+        return { data: { success: true, message: 'Faculty deleted successfully.' }, error: null };
+      }
+      return { data: { success: true }, error: null };
+    },
     storage: {
       from: () => ({
         upload: async (p) => ({ data: { path: p }, error: null }),
@@ -565,8 +657,8 @@ async function getUserWithScore(id) {
 async function getAdminScope(userId, role) {
   if (role === 'admin') return { hasFullAccess: true };
   if (role === 'faculty') {
-    const { data } = await supabase.from('faculty').select('designation, advising_class, advising_batch').eq('user_id', userId).single();
-    if (data?.designation?.toUpperCase() === 'HOD') return { hasFullAccess: true };
+    const { data } = await supabase.from('faculty').select('designation, advising_class, advising_batch, is_hod').eq('user_id', userId).maybeSingle();
+    if (data?.is_hod || data?.designation?.toUpperCase() === 'HOD') return { hasFullAccess: true };
     return {
       hasFullAccess: false,
       advisingClass: data?.advising_class || null,

@@ -74,16 +74,16 @@ export default function Admin() {
 
   const isAdmin = Boolean(user && (user.is_admin || user.role === 'admin' || user.role === 'faculty'));
   const isFullAdmin = Boolean(user && (user.role === 'admin' || user.is_admin || user.is_hod || user.designation?.toUpperCase() === 'HOD'));
-  const isFacultyRole = Boolean(user && user.role === 'faculty');
-  const panelTitle = isFacultyRole ? 'Faculty Panel' : 'Admin Panel';
+  const isFacultyRole = Boolean(user && user.role === 'faculty' && !isFullAdmin);
+  const panelTitle = isFacultyRole ? `Class Advisor Panel (${user.advising_class || 'CSE'})` : 'Master Admin Panel';
 
   const tabs = [
     { id: 'overview', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><BarChart2 size={16} /> Overview</span> },
     { id: 'students', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Users size={16} /> Students</span> },
     { id: 'manage', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Settings size={16} /> Manage</span> },
     { id: 'marksheets', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><FileSpreadsheet size={16} /> Marksheets</span> },
-    ...(isFullAdmin ? [{ id: 'faculty', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><GraduationCap size={16} /> Faculty</span> }] : []),
-    { id: 'platforms', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Code size={16} /> Platform Verification</span> },
+    ...(isFullAdmin ? [{ id: 'faculty', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><GraduationCap size={16} /> Teachers</span> }] : []),
+    ...(isFullAdmin ? [{ id: 'platforms', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Code size={16} /> Platform Verification</span> }] : []),
     ...(isFacultyRole ? [{ id: 'approvals', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><CheckCircle size={16} /> Approvals</span> }] : []),
   ];
 
@@ -344,7 +344,12 @@ export default function Admin() {
             <h1 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Shield size={28} className="text-gradient" /> <span className="text-gradient">{panelTitle}</span></h1>
             <p className="section-subtitle">Sri Shakthi Institute of Engineering and Technology — CSE Department</p>
           </div>
-          <div className="badge badge-gold" style={{ padding: '8px 16px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}><Shield size={14} /> {user.name}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Link to="/od" className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              {isFullAdmin ? 'OD & Notifications' : 'Class OD Section'}
+            </Link>
+            <div className="badge badge-gold" style={{ padding: '8px 16px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}><Shield size={14} /> {user.name}</div>
+          </div>
         </div>
 
         <div className="tab-bar animate-fadeInUp delay-1" style={{ marginBottom: 28, flexWrap: 'wrap' }}>
@@ -473,8 +478,8 @@ export default function Admin() {
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                       <Shield size={24} />
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Advisor Mode</div>
-                        <div style={{ fontSize: 12, opacity: 0.8 }}>Managing students for <b>{user.advising_class}</b> ({user.advising_batch})</div>
+                        <div style={{ fontWeight: 700, fontSize: 13, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Allotted Class Advisor</div>
+                        <div style={{ fontSize: 12, opacity: 0.85 }}>Allotted Class: <b>{user.advising_class || 'Not Assigned'}</b> ({user.advising_batch || '2025-2029'}) — You can add, edit, and remove students in this batch only.</div>
                       </div>
                     </div>
                   </div>
@@ -747,10 +752,10 @@ export default function Admin() {
               <div className="animate-fadeIn">
                 <div className="section-header" style={{ marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
-                    <h3 style={{ fontSize: 18, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, color: 'var(--color-text)' }}><GraduationCap size={20} /> CSE Faculty & Advisors</h3>
-                    <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Assigned class advisors have admin privileges for their specific class.</p>
+                    <h3 style={{ fontSize: 18, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, color: 'var(--color-text)' }}><GraduationCap size={20} /> Class Teachers & Advisors (CSE-A to CSE-E)</h3>
+                    <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Add or remove teachers. Each advisor is responsible only for their allotted class and batch.</p>
                   </div>
-                  <button className="btn btn-primary" onClick={() => setShowAddFacModal(true)} style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Plus size={16} /> Add Faculty</button>
+                  <button className="btn btn-primary" onClick={() => setShowAddFacModal(true)} style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Plus size={16} /> Add Teacher</button>
                 </div>
 
                 {facLoading ? (
@@ -791,8 +796,8 @@ export default function Admin() {
                             primaryIcon={Edit3}
                             onPrimaryClick={() => setEditFaculty(f)}
                             dropdownActions={[
-                              {
-                                label: 'Delete Faculty',
+                                {
+                                label: 'Delete Teacher',
                                 icon: Trash2,
                                 onClick: () => setDeleteFacultyTarget(f),
                                 destructive: true,

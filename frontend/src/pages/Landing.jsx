@@ -92,8 +92,19 @@ export default function Landing() {
                 Form your team. Build your career at <strong>SIET</strong>.
               </p>
               <div className="lp-ctas">
-                <Link to="/students" className="btn btn-primary btn-lg"><Rocket size={18} /> Explore Students</Link>
-                <Link to="/leaderboard" className="btn btn-secondary btn-lg"><Trophy size={18} /> Leaderboard</Link>
+                {user?.role === 'student' ? (
+                  <>
+                    <Link to="/updates" className="btn btn-primary btn-lg"><Rocket size={18} /> Apply Internships</Link>
+                    <Link to="/od" className="btn btn-secondary btn-lg"><Award size={18} /> OD Section</Link>
+                    <Link to="/leaderboard" className="btn btn-secondary btn-lg"><Trophy size={18} /> Leaderboard</Link>
+                  </>
+                ) : (
+                  <>
+                    <Link to="/admin" className="btn btn-primary btn-lg"><Rocket size={18} /> {user?.role === 'faculty' ? `Manage ${user.advising_class || 'Class'}` : 'Admin Panel'}</Link>
+                    <Link to="/od" className="btn btn-secondary btn-lg"><Award size={18} /> OD & Reporting</Link>
+                    <Link to="/leaderboard" className="btn btn-secondary btn-lg"><Trophy size={18} /> Leaderboard</Link>
+                  </>
+                )}
               </div>
             </div>
           </div>

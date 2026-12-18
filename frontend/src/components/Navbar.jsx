@@ -1,17 +1,19 @@
 import { useState, useEffect } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import SwitchMode from './ui/switch-mode';
+import NotificationBell from './NotificationBell';
 import client from '../api/client';
-import { Home, Zap, Trophy, GraduationCap, Code, Shield, Palette } from 'lucide-react';
+import { Home, Zap, Trophy, GraduationCap, Code, Shield, Palette, CalendarCheck, LogOut } from 'lucide-react';
 import { subscribeAchievementEvents } from '../utils/achievementEvents';
 import './Navbar.css';
 
 export default function Navbar() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { theme } = useTheme();
   const location = useLocation();
+  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [pendingCount, setPendingCount] = useState(0);
@@ -53,13 +55,23 @@ export default function Navbar() {
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
 
+  const isStudent = user?.role === 'student';
+  const isStaff = Boolean(user && (user.is_admin || user.role === 'admin' || user.role === 'faculty'));
+
   const navLinks = [
     { to: '/', label: 'Home', shortLabel: 'Home', icon: <Home size={16} /> },
-    { to: '/updates', label: 'Updates', shortLabel: 'Updates', icon: <Zap size={16} />, studentOnly: true },
+    ...(isStudent ? [{ to: '/updates', label: 'Updates', shortLabel: 'Updates', icon: <Zap size={16} /> }] : []),
+    { to: '/od', label: user?.role === 'admin' ? 'OD & Reporting' : 'OD Section', shortLabel: 'OD', icon: <CalendarCheck size={16} /> },
     { to: '/leaderboard', label: 'Leaderboard', shortLabel: 'Leaderboard', icon: <Trophy size={16} /> },
-    { to: '/platforms', label: 'Platforms', shortLabel: 'Platforms', icon: <Code size={16} /> },
-    { to: '/students', label: 'Students', shortLabel: 'Students', icon: <GraduationCap size={16} />, staffOnly: true },
+    ...(isStudent ? [{ to: '/platforms', label: 'Platforms', shortLabel: 'Platforms', icon: <Code size={16} /> }] : []),
+    ...(isStaff ? [{ to: '/students', label: 'Students', shortLabel: 'Students', icon: <GraduationCap size={16} /> }] : []),
   ];
+
+  const handleLogout = () => {
+    logout();
+    setMenuOpen(false);
+    navigate('/login');
+  };
 
   return (
     <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
@@ -75,26 +87,24 @@ export default function Navbar() {
         </Link>
 
         <div className={`navbar-links ${menuOpen ? 'open' : ''}`}>
-          {navLinks.map(link => {
-            return (
-              <Link
-                key={link.to}
-                to={link.to}
-                className={`nav-link ${isActive(link.to) && link.to !== '/' ? 'active' : link.to === '/' && location.pathname === '/' ? 'active' : ''}`}
-                onClick={() => setMenuOpen(false)}
-              >
-                <span className="nav-icon">{link.icon}</span>
-                <span className="nav-label-full">{link.label}</span>
-                <span className="nav-label-short">{link.shortLabel || link.label}</span>
-              </Link>
-            );
-          })}
+          {navLinks.map(link => (
+            <Link
+              key={link.to}
+              to={link.to}
+              className={`nav-link ${isActive(link.to) && link.to !== '/' ? 'active' : link.to === '/' && location.pathname === '/' ? 'active' : ''}`}
+              onClick={() => setMenuOpen(false)}
+            >
+              <span className="nav-icon">{link.icon}</span>
+              <span className="nav-label-full">{link.label}</span>
+              <span className="nav-label-short">{link.shortLabel || link.label}</span>
+            </Link>
+          ))}
 
-          {user && (user.is_admin || user.role === 'admin' || user.role === 'faculty') && (
-            <Link to="/admin" className={`nav-link ${isActive('/admin') ? 'active' : ''}`} onClick={() => setMenuOpen(false)}>
+          {isStaff && (
+            <Link to={user.role === 'faculty' ? '/admin?tab=manage' : '/admin'} className={`nav-link ${isActive('/admin') ? 'active' : ''}`} onClick={() => setMenuOpen(false)}>
               <span className="nav-icon"><Shield size={16} /></span>
-              <span className="nav-label-full">{user.role === 'faculty' ? 'Management' : 'Admin'}</span>
-              <span className="nav-label-short">{user.role === 'faculty' ? 'Manage' : 'Admin'}</span>
+              <span className="nav-label-full">{user.role === 'faculty' ? 'Manage Class' : 'Admin'}</span>
+              <span className="nav-label-short">{user.role === 'faculty' ? 'Class' : 'Admin'}</span>
               {user.role === 'faculty' && pendingCount > 0 && <span className="nav-pending-badge">{pendingCount}</span>}
             </Link>
           )}
@@ -105,12 +115,23 @@ export default function Navbar() {
           <Link to="/theme" className="btn btn-ghost btn-sm nav-theme-btn" title="Theme & Color Settings" aria-label="Theme Settings" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '6px 10px' }}>
             <Palette size={18} />
           </Link>
+          {user && <NotificationBell />}
           {user && (
-            <div className="user-menu">
-              <Link to={`/profile/${user.id}`} className="user-chip">
+            <div className="user-menu" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Link to={`/profile/${user.id}`} className="user-chip" title={user.advising_class ? `${user.name} (${user.advising_class})` : user.name}>
                 <div className="user-avatar-sm">{user.name?.[0] || '?'}</div>
                 <span className="user-name">{user.name?.split(' ')[0] || 'User'}</span>
               </Link>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={handleLogout}
+                title="Sign out"
+                aria-label="Logout"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 10px' }}
+              >
+                <LogOut size={15} />
+              </button>
             </div>
           )}
         </div>

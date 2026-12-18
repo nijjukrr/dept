@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import client from '../api/client';
+import { useAuth } from '../contexts/AuthContext';
 import CustomSelect from '../components/CustomSelect';
 import FilterModal from '../components/FilterModal';
 import { Search, Star, Link as LinkIcon, GraduationCap, ChevronLeft, ChevronRight } from 'lucide-react';
@@ -10,13 +11,15 @@ const ALL_BATCHES = ['2024-2028', '2025-2029'];
 const PAGE_SIZE = 50;
 
 export default function Students() {
+  const { user } = useAuth();
+  const isAdvisorScoped = Boolean(user?.role === 'faculty' && !user?.is_hod && user?.advising_class);
   const [students, setStudents] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
-  const [classFilter, setClassFilter] = useState('');
-  const [batchFilter, setBatchFilter] = useState('');
+  const [classFilter, setClassFilter] = useState(isAdvisorScoped ? user.advising_class : '');
+  const [batchFilter, setBatchFilter] = useState(isAdvisorScoped && user.advising_batch ? user.advising_batch : '');
   const [showFilters, setShowFilters] = useState(false);
 
   const fetchStudents = async () => {
@@ -60,8 +63,8 @@ export default function Students() {
   };
 
   const handleClear = () => {
-    setBatchFilter('');
-    setClassFilter('');
+    setBatchFilter(isAdvisorScoped && user.advising_batch ? user.advising_batch : '');
+    setClassFilter(isAdvisorScoped ? user.advising_class : '');
     setPage(1);
   };
 
@@ -75,6 +78,7 @@ export default function Students() {
           <div>
             <h1 className="section-title" style={{ fontSize: '32px', display: 'flex', alignItems: 'center', gap: '8px' }}><GraduationCap size={32} className="text-gradient" /> Students</h1>
               <p style={{ color: 'var(--color-text-muted)', marginTop: 6 }}>
+                {isAdvisorScoped && <span className="badge badge-green" style={{ marginRight: 8 }}>Allotted Class: {user.advising_class} ({user.advising_batch || '2025-2029'})</span>}
                 {students.length} of {total} students (page {page} of {totalPages}) {batchFilter ? `— ${batchFilter}` : ''} {classFilter ? `— ${classFilter}` : ''}
               </p>
           </div>
@@ -93,15 +97,17 @@ export default function Students() {
               onChange={e => setSearch(e.target.value)}
             />
           </div>
-          <div style={{ display: 'flex', gap: 12 }}>
-            <button 
-              className={`btn ${batchFilter || classFilter ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setShowFilters(true)}
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
-              Filters {(batchFilter || classFilter) && '(Active)'}
-            </button>
-          </div>
+          {!isAdvisorScoped && (
+            <div style={{ display: 'flex', gap: 12 }}>
+              <button 
+                className={`btn ${batchFilter || classFilter ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => setShowFilters(true)}
+              >
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                Filters {(batchFilter || classFilter) && '(Active)'}
+              </button>
+            </div>
+          )}
         </div>
 
         <FilterModal 

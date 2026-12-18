@@ -35,26 +35,10 @@ app.use(cors((req, callback) => {
 
 app.use(express.json());
 
-// Authless local portal mode: attach default portal user context for requests
-app.use((req, _res, next) => {
-  if (!req.user) {
-    req.user = {
-      id: 'local-portal',
-      role: 'admin',
-      is_admin: true,
-      is_hod: true,
-      department: 'CSE',
-      designation: 'HOD',
-      name: 'CSE Portal',
-      must_change_password: false,
-    };
-  }
-  next();
-});
-
 // Routes
 const asRouter = (loadedModule) => loadedModule.router || loadedModule.default || loadedModule;
 
+app.use('/api/auth', asRouter(require('./routes/auth')));
 app.use('/api/users', asRouter(require('./routes/users')));
 app.use('/api/achievements', asRouter(require('./routes/achievements')));
 app.use('/api/leaderboard', asRouter(require('./routes/leaderboard')));
@@ -64,6 +48,8 @@ app.use('/api/admin', asRouter(require('./routes/admin')));
 app.use('/api/uploads', asRouter(require('./routes/uploads')));
 app.use('/api/platforms', asRouter(require('./routes/platforms')));
 app.use('/api/academics', asRouter(require('./routes/academics')));
+app.use('/api/od', asRouter(require('./routes/od')));
+app.use('/api/notifications', asRouter(require('./routes/notifications')));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'SIET CSE Portal API is running 🚀', timestamp: new Date().toISOString() });

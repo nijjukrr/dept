@@ -124,13 +124,13 @@ router.post('/students', async (req, res) => {
     studentClass = getSectionFromRegisterNo(reg_no || roll_no, studentClass);
   }
 
-  const tempPassword = generateTemporaryPassword();
+  const tempPassword = (req.body.password && String(req.body.password).trim()) || generateTemporaryPassword();
   const password_hash = await bcrypt.hash(tempPassword, 10);
 
-  // Insert into users with must_change_password = true
+  // Insert into users
   const { data: newUser, error: uErr } = await supabase
     .from('users')
-    .insert({ email: email.trim().toLowerCase(), password_hash, role: 'student', must_change_password: true })
+    .insert({ email: email.trim().toLowerCase(), password_hash, role: 'student', must_change_password: false })
     .select('id')
     .single();
 
@@ -166,7 +166,7 @@ router.post('/students', async (req, res) => {
   await cache.delPrefix('users:');
 
   // Return temporary password ONCE to authorized admin at account creation
-  res.status(201).json({ id: newUser.id, email, temporary_password: tempPassword, ...profile });
+  res.status(201).json({ ...profile, id: newUser.id, user_id: newUser.id, email, temporary_password: tempPassword });
 });
 
 // ─── PATCH /api/admin/students/:id ───────────────────────────────────────────
@@ -216,7 +216,7 @@ router.patch('/students/:id', async (req, res) => {
   await cache.delPrefix('leaderboard:');
   await cache.delPrefix('users:');
 
-  res.json({ id, ...profile });
+  res.json({ ...profile, id, user_id: id });
 });
 
 // ─── DELETE /api/admin/students/:id ──────────────────────────────────────────
@@ -522,14 +522,14 @@ router.post('/faculty', hodMiddleware, async (req, res) => {
   const { name, email, designation, department, advising_class, advising_batch, is_hod } = req.body;
   if (!name || !email) return res.status(400).json({ error: 'Name and email are required' });
 
-  const tempPassword = generateTemporaryPassword();
+  const tempPassword = (req.body.password && String(req.body.password).trim()) || generateTemporaryPassword();
   const password_hash = await bcrypt.hash(tempPassword, 10);
 
   // 1. Create user
   let userPayload = { email: email.trim().toLowerCase(), password_hash, role: 'faculty' };
   let { data: newUser, error: uErr } = await supabase
     .from('users')
-    .insert({ ...userPayload, is_hod: !!is_hod, must_change_password: true })
+    .insert({ ...userPayload, is_hod: !!is_hod, must_change_password: false })
     .select('id')
     .single();
 
@@ -583,7 +583,7 @@ router.post('/faculty', hodMiddleware, async (req, res) => {
   await cache.del('admin:faculty');
 
   // Return temporary password ONCE to authorized admin/HOD at account creation
-  res.status(201).json({ id: newUser.id, email, temporary_password: tempPassword, ...profile });
+  res.status(201).json({ ...profile, id: newUser.id, user_id: newUser.id, email, temporary_password: tempPassword });
 });
 
 // PATCH /api/admin/faculty/:id - Update faculty (HOD / Admin only)

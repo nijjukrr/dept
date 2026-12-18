@@ -68,7 +68,11 @@ async function fetchUnstopInternships() {
       isPaid: item.isPaid,
       updatedAt: item.updated_at,
       description: stripHtml(item.details),
-      link: item.seo_url || item.short_url || item.public_url,
+      link: (() => {
+        const raw = item.seo_url || item.short_url || item.public_url || '';
+        if (!raw) return 'https://unstop.com/internships';
+        return raw.startsWith('http') ? raw : `https://unstop.com/${raw.replace(/^\/+/, '')}`;
+      })(),
       logo: item.organisation?.logoUrl2 || '',
       workFunctions: item.workfunction?.map((wf) => wf.name) || [],
       eligibility: item.filters?.map((f) => f.name) || [],

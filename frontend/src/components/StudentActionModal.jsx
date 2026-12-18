@@ -1,16 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import client from '../api/client';
 
 const CLASSES = ['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E'];
 
-export default function StudentActionModal({ 
-  student, 
-  onClose, 
-  onSaved, 
-  showToast, 
-  isFullAdmin, 
-  advisorClass, 
-  advisorBatch 
+export default function StudentActionModal({
+  student,
+  onClose,
+  onSaved,
+  showToast,
+  isFullAdmin,
+  advisorClass,
+  advisorBatch
 }) {
   const isEdit = !!student;
   const [form, setForm] = useState({
@@ -18,9 +18,10 @@ export default function StudentActionModal({
     roll_no: student?.roll_no || '',
     reg_no: student?.reg_no || '',
     email: student?.email || '',
-    class: student?.class || (isFullAdmin ? '' : (advisorClass || '')),
-    batch: student?.batch || (isFullAdmin ? '' : (advisorBatch || '')),
+    class: student?.class || (isFullAdmin ? 'CSE-A' : (advisorClass || 'CSE-A')),
+    batch: student?.batch || (isFullAdmin ? '2025-2029' : (advisorBatch || '2025-2029')),
     date_of_birth: student?.date_of_birth || '',
+    password: 'student123',
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -40,7 +41,7 @@ export default function StudentActionModal({
       }
       onSaved(res.data, isEdit);
       onClose();
-      showToast(isEdit ? '✅ Student updated!' : '✅ Student added!');
+      showToast(isEdit ? 'Student updated!' : `Student added! Login: ${form.roll_no} / ${res.data?.temporary_password || form.password}`);
     } catch (err) {
       setError(err.response?.data?.error || 'Something went wrong.');
     } finally {
@@ -48,7 +49,6 @@ export default function StudentActionModal({
     }
   };
 
-  // Close on backdrop click
   const handleBackdrop = (e) => {
     if (e.target === e.currentTarget) onClose();
   };
@@ -58,7 +58,7 @@ export default function StudentActionModal({
       <div className="modal" style={{ maxWidth: 560 }}>
         <div className="modal-header">
           <h2 className="modal-title">
-            {isEdit ? '✏️ Edit Student' : '➕ Add New Student'}
+            {isEdit ? 'Edit Student' : 'Add New Student'}
           </h2>
           <button className="modal-close btn btn-ghost btn-sm" onClick={onClose}>✕</button>
         </div>
@@ -71,7 +71,7 @@ export default function StudentActionModal({
                 className="form-input"
                 value={form.name}
                 onChange={e => set('name', e.target.value)}
-                placeholder="MITHUNEESH K"
+                placeholder="STUDENT NAME"
                 required
               />
             </div>
@@ -95,7 +95,7 @@ export default function StudentActionModal({
                 className="form-input"
                 value={form.roll_no}
                 onChange={e => set('roll_no', e.target.value)}
-                placeholder="25CS144"
+                placeholder="714025104001"
                 required
               />
             </div>
@@ -105,7 +105,7 @@ export default function StudentActionModal({
                 className="form-input"
                 value={form.reg_no}
                 onChange={e => set('reg_no', e.target.value)}
-                placeholder="714025104144"
+                placeholder="714025104001"
               />
             </div>
           </div>
@@ -137,14 +137,27 @@ export default function StudentActionModal({
             </div>
           </div>
 
-          <div className="form-group">
-            <label className="form-label">Date of Birth</label>
-            <input
-              className="form-input"
-              type="date"
-              value={form.date_of_birth}
-              onChange={e => set('date_of_birth', e.target.value)}
-            />
+          <div className="grid-2">
+            <div className="form-group">
+              <label className="form-label">Date of Birth</label>
+              <input
+                className="form-input"
+                type="date"
+                value={form.date_of_birth}
+                onChange={e => set('date_of_birth', e.target.value)}
+              />
+            </div>
+            {!isEdit && (
+              <div className="form-group">
+                <label className="form-label">Login Password</label>
+                <input
+                  className="form-input"
+                  value={form.password}
+                  onChange={e => set('password', e.target.value)}
+                  placeholder="student123"
+                />
+              </div>
+            )}
           </div>
 
           {error && <div className="alert alert-error">{error}</div>}

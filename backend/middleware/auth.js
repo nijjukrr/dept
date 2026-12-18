@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { supabase } = require('../db/supabase');
+const JWT_SECRET = process.env.JWT_SECRET || 'cse_portal_inmemory_jwt_secret_2026';
 
 const authMiddleware = async (req, res, next) => {
   if (req.user) return next();
@@ -10,7 +11,7 @@ const authMiddleware = async (req, res, next) => {
   if (!token) return res.status(401).json({ error: 'Invalid token format' });
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET);
     if (!decoded || !decoded.id) return res.status(401).json({ error: 'Invalid token payload' });
 
     // Load current authorization state from database (prevents stale JWT scope vulnerabilities)
@@ -45,12 +46,13 @@ const authMiddleware = async (req, res, next) => {
     } else {
       const { data: fRow } = await supabase
         .from('faculty')
-        .select('designation, department, advising_class, advising_batch, is_hod')
+        .select('name, designation, department, advising_class, advising_batch, is_hod')
         .eq('user_id', userRow.id)
         .maybeSingle();
 
       const isHod = Boolean(fRow?.is_hod || fRow?.designation?.toUpperCase() === 'HOD' || userRow.role === 'admin');
       extraScope = {
+        name: fRow?.name || (userRow.role === 'admin' ? 'HOD / MASTER ADMIN' : 'Class Advisor'),
         designation: fRow?.designation || null,
         department: fRow?.department || 'CSE',
         advising_class: fRow?.advising_class || null,
@@ -82,7 +84,7 @@ const optionalAuthMiddleware = async (req, res, next) => {
   if (!token) return next();
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET);
     if (!decoded || !decoded.id) return next();
 
     let { data: userRow, error: uErr } = await supabase
@@ -113,12 +115,13 @@ const optionalAuthMiddleware = async (req, res, next) => {
     } else {
       const { data: fRow } = await supabase
         .from('faculty')
-        .select('designation, department, advising_class, advising_batch, is_hod')
+        .select('name, designation, department, advising_class, advising_batch, is_hod')
         .eq('user_id', userRow.id)
         .maybeSingle();
 
       const isHod = Boolean(fRow?.is_hod || fRow?.designation?.toUpperCase() === 'HOD' || userRow.role === 'admin');
       extraScope = {
+        name: fRow?.name || (userRow.role === 'admin' ? 'HOD / MASTER ADMIN' : 'Class Advisor'),
         designation: fRow?.designation || null,
         department: fRow?.department || 'CSE',
         advising_class: fRow?.advising_class || null,
