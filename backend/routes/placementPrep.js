@@ -4,6 +4,7 @@ const { supabase } = require('../db/supabase');
 const { authMiddleware } = require('../middleware/auth');
 const { calculateUserCompetitiveScore } = require('../services/competitiveScoreService');
 const { syncPlatform } = require('../services/platformSyncService');
+const cache = require('../services/cache');
 const {
   PLACEMENT_COMPANIES,
   PROBLEM_BY_ID,
@@ -661,6 +662,13 @@ router.get('/staff/overview', authMiddleware, async (req, res) => {
       return res.status(403).json({ error: 'Faculty Advisor or HOD/Admin access required.' });
     }
 
+    const scope = isAdmin ? 'DEPARTMENT' : (req.user.advising_class || 'CLASS');
+    const cacheKey = `prep_staff_ov_${scope}_${req.user.advising_batch || 'all'}`;
+    const cached = await cache.get(cacheKey);
+    if (cached) {
+      return res.json(cached);
+    }
+
     let stuQuery = supabase.from('students').select('user_id, name, roll_no, reg_no, class, batch').order('roll_no');
     if (isFaculty && !isAdmin && req.user.advising_class) {
       stuQuery = stuQuery.eq('class', req.user.advising_class);
@@ -692,8 +700,12 @@ router.get('/staff/overview', authMiddleware, async (req, res) => {
     }
 
     const todayStr = toDateStr(new Date());
+    const skillSums = new Map();
     const studentSummaries = (students || []).map((st) => {
       const core = buildCoreAnalytics(progressByUser.get(st.user_id) || [], connsByUser.get(st.user_id) || [], todayStr);
+      for (const sk of core.skillsBreakdown) {
+        skillSums.set(sk.name, (skillSums.get(sk.name) || 0) + sk.pct);
+      }
       const cp = core.connectedPlatforms;
       return {
         user_id: st.user_id,
@@ -715,7 +727,6 @@ router.get('/staff/overview', authMiddleware, async (req, res) => {
         currentStreak: core.currentStreak,
         consistencyScore: core.consistencyScore,
         codingDnaOverall: core.codingDna.overall,
-        performanceEfficiency: core.performanceEfficiency,
         connectedCount: core.connectedCount,
         platforms: {
           leetcode: cp.leetcode?.connected ? (cp.leetcode.solvedProblems ?? cp.leetcode.easySolved ?? 0) : null,
@@ -733,21 +744,13 @@ router.get('/staff/overview', authMiddleware, async (req, res) => {
     const readyCount = studentSummaries.filter((r) => r.ready).length;
     const activeCoders = studentSummaries.filter((r) => r.combinedTotalSolved > 0 || r.connectedCount > 0).length;
 
-    // Aggregate average topic mastery across the cohort so Advisors & HOD see top weak DSA areas
-    const skillSums = new Map();
-    for (const st of (students || [])) {
-      const core = buildCoreAnalytics(progressByUser.get(st.user_id) || [], connsByUser.get(st.user_id) || [], todayStr);
-      for (const sk of core.skillsBreakdown) {
-        skillSums.set(sk.name, (skillSums.get(sk.name) || 0) + sk.pct);
-      }
-    }
     const cohortSkillsSummary = [...skillSums.entries()]
       .map(([name, sum]) => ({ name, avgPct: total > 0 ? Math.round(sum / total) : 0 }))
       .sort((a, b) => a.avgPct - b.avgPct);
 
-    res.json({
+    const staffPayload = {
       success: true,
-      scope: isAdmin ? 'DEPARTMENT' : (req.user.advising_class || 'CLASS'),
+      scope,
       advisingClass: isAdmin ? null : (req.user.advising_class || null),
       summary: {
         totalStudents: total,
@@ -757,7 +760,9 @@ router.get('/staff/overview', authMiddleware, async (req, res) => {
       },
       cohortSkillsSummary,
       students: studentSummaries,
-    });
+    };
+    await cache.set(cacheKey, staffPayload, 45);
+    res.json(staffPayload);
   } catch (err) {
     console.error('Staff placement overview error:', err);
     res.status(500).json({ error: 'Failed to load staff placement analytics.' });
@@ -843,6 +848,7 @@ router.post('/toggle', authMiddleware, async (req, res) => {
       if (error) return res.status(500).json({ error: 'Failed to update progress.' });
     }
 
+    await cache.delPrefix('prep_staff_ov_');
     const payload = await buildTrackerPayload(req.user.id);
     res.json({ ...payload, toggledProblemId: problemId, solved: shouldMarkSolved });
   } catch (err) {
@@ -928,6 +934,7 @@ router.post('/sync-leetcode', authMiddleware, async (req, res) => {
     }
 
     const syncedCount = await syncLeetCodeAcSubmissions(req.user.id, lcConn.handle);
+    await cache.delPrefix('prep_staff_ov_');
     const payload = await buildTrackerPayload(req.user.id);
     res.json({
       ...payload,
@@ -971,6 +978,7 @@ router.post('/sync-all', authMiddleware, async (req, res) => {
       }
     }));
 
+    await cache.delPrefix('prep_staff_ov_');
     const payload = await buildTrackerPayload(req.user.id);
     res.json({
       ...payload,

@@ -9,6 +9,15 @@
   padding: calc(var(--navbar-height, 60px) + 26px) 20px 64px;
 }
 
+@keyframes prepSpinKey {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.prep-page .spin {
+  animation: prepSpinKey 0.9s linear infinite;
+}
+
 .prep-topbar {
   display: flex;
   align-items: center;

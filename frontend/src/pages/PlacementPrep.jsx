@@ -61,6 +61,8 @@ export default function PlacementPrep() {
   const [staffSearch, setStaffSearch] = useState('');
   const [staffClassFilter, setStaffClassFilter] = useState('all');
   const [staffReadiness, setStaffReadiness] = useState('all');
+  const [staffVisibleCount, setStaffVisibleCount] = useState(50);
+  const [loadError, setLoadError] = useState(null);
   const [selectedStudentDetail, setSelectedStudentDetail] = useState(null);
   const [loadingStudentDetail, setLoadingStudentDetail] = useState(false);
 
@@ -71,6 +73,7 @@ export default function PlacementPrep() {
 
   const loadData = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       if (isStaff) {
         const res = await client.get('/placement-prep/staff/overview');
@@ -80,7 +83,9 @@ export default function PlacementPrep() {
         setData(res.data);
       }
     } catch (err) {
-      showToast(err.response?.data?.error || 'Failed to load placement analytics.', 'error');
+      const errMsg = err.response?.data?.error || 'Failed to load placement analytics.';
+      setLoadError(errMsg);
+      showToast(errMsg, 'error');
     } finally {
       setLoading(false);
     }
@@ -414,8 +419,47 @@ export default function PlacementPrep() {
 
   if (loading) {
     return (
-      <div className="prep-page" style={{ display: 'flex', justifyContent: 'center', paddingTop: 140 }}>
-        <RefreshCw size={32} style={{ color: '#16a34a' }} className="spin" />
+      <div className="prep-page" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <div className="prep-card" style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+          <div>
+            <div className="prep-potd-pill">
+              <RefreshCw size={13} className="spin" />
+              <span>{isStaff ? 'Loading Department Placement Analytics...' : 'Loading Placement Prep Tracker...'}</span>
+            </div>
+            <h1 className="prep-title-lg">
+              {isStaff ? 'Student Placement Readiness & Coding Analysis' : 'Placement Preparation Hub'}
+            </h1>
+            <p className="prep-subtitle">
+              {isStaff ? 'Preparing student readiness, HireScores, and platform standings...' : 'Syncing coding sheets, roadmaps, and analytics...'}
+            </p>
+          </div>
+        </div>
+
+        <div className="prep-grid-4">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="prep-stat-tile" style={{ height: 82, opacity: 0.55 }}>
+              <div style={{ width: '100%' }}>
+                <div style={{ height: 12, width: '55%', borderRadius: 6, background: 'var(--bg-hover)', marginBottom: 8 }} />
+                <div style={{ height: 22, width: '40%', borderRadius: 6, background: 'var(--bg-hover)' }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (loadError && ((isStaff && !staffOverview) || (!isStaff && !data))) {
+    return (
+      <div className="prep-page">
+        <div className="prep-card" style={{ alignItems: 'center', textAlign: 'center', padding: 40, gap: 14 }}>
+          <Info size={32} style={{ color: '#ef4444' }} />
+          <h2 className="prep-title-md">Unable to Load Placement Tracker</h2>
+          <p className="prep-subtitle">{loadError}</p>
+          <button type="button" onClick={loadData} className="prep-btn-primary">
+            <RefreshCw size={15} /> <span>Retry</span>
+          </button>
+        </div>
       </div>
     );
   }
@@ -603,7 +647,7 @@ export default function PlacementPrep() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredStaffStudents.map((st) => (
+                  {filteredStaffStudents.slice(0, staffVisibleCount).map((st) => (
                     <tr key={st.user_id}>
                       <td>
                         <div style={{ fontWeight: 700 }}>{st.name}</div>
@@ -673,6 +717,29 @@ export default function PlacementPrep() {
                 </tbody>
               </table>
             </div>
+
+            {filteredStaffStudents.length > staffVisibleCount && (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 12, paddingTop: 6 }}>
+                <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
+                  Showing {Math.min(staffVisibleCount, filteredStaffStudents.length)} of {filteredStaffStudents.length} students
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStaffVisibleCount((c) => c + 50)}
+                  className="prep-btn-secondary"
+                >
+                  Load 50 More
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStaffVisibleCount(filteredStaffStudents.length)}
+                  className="prep-btn-primary"
+                  style={{ padding: '7px 14px', fontSize: 12 }}
+                >
+                  Show All ({filteredStaffStudents.length})
+                </button>
+              </div>
+            )}
           </div>
         )}
       </div>
