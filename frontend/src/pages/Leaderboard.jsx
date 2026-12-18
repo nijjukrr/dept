@@ -311,7 +311,7 @@ export default function Leaderboard() {
         .podium-col { display: flex; flex-direction: column; align-items: center; }
         .podium-student { padding: 16px 14px; border: 2px solid var(--border); border-radius: var(--radius-lg); text-align: center; text-decoration: none; color: inherit; transition: border-color var(--transition); min-width: 130px; background: var(--bg-card); }
         .podium-student:hover { border-color: var(--color-green); }
-        .podium-ava { width: 60px; height: 60px; background: var(--color-green); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: #fff; margin: 0 auto 8px; }
+        .podium-ava { width: 60px; height: 60px; background: var(--btn-primary-bg); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: var(--btn-primary-color); margin: 0 auto 8px; }
         .podium-sname { font-size: 14px; font-weight: 700; margin-bottom: 2px; color: var(--color-text); }
         .podium-sclass { font-size: 12px; color: var(--color-text-muted); margin-bottom: 10px; }
         .podium-block { width: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
@@ -345,7 +345,7 @@ export default function Leaderboard() {
         .lb-rank-container { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
         .lb-rank { font-size: 14px; font-weight: 700; font-family: 'Space Grotesk', sans-serif; color: var(--color-text-muted); line-height: 1; }
         .lb-student { display: flex; align-items: center; gap: 10px; }
-        .lb-ava { width: 34px; height: 34px; background: var(--color-green); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: #fff; flex-shrink: 0; }
+        .lb-ava { width: 34px; height: 34px; background: var(--btn-primary-bg); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: var(--btn-primary-color); flex-shrink: 0; }
         .lb-name { font-size: 14px; font-weight: 600; color: var(--color-text); }
         .lb-year { font-size: 12px; color: var(--color-text-muted); }
         .lb-cell { font-size: 14px; color: var(--color-text-muted); }

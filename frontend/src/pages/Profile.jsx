@@ -498,7 +498,7 @@ export default function Profile() {
                   Roll No: {academics.student.roll_no}
                 </span>
                 {academics.student.register_no && (
-                  <span className="badge" style={{ background: 'rgba(255,255,255,0.05)', color: 'var(--color-text-muted)', fontSize: '13px', padding: '4px 12px' }}>
+                  <span className="badge" style={{ background: 'var(--bg-hover)', border: '1px solid var(--border)', color: 'var(--color-text-muted)', fontSize: '13px', padding: '4px 12px' }}>
                     Reg: {academics.student.register_no}
                   </span>
                 )}
@@ -751,14 +751,14 @@ export default function Profile() {
         .profile-header { overflow: hidden; position: relative; margin-bottom: 16px; border-radius: var(--radius-lg); }
         .profile-main { position: relative; display: flex; align-items: flex-start; gap: 24px; padding: 28px 28px 20px; flex-wrap: wrap; }
         .profile-avatar-wrap { flex-shrink: 0; }
-        .profile-avatar { width: 90px; height: 90px; border-radius: 50%; background: var(--color-green); display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 700; color: #fff; border: 3px solid rgba(255,255,255,0.8); box-shadow: 0 8px 25px rgba(34,197,94,0.25); }
+        .profile-avatar { width: 90px; height: 90px; border-radius: 50%; background: var(--btn-primary-bg); display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 700; color: var(--btn-primary-color); border: 3px solid rgba(255,255,255,0.8); box-shadow: 0 8px 25px rgba(34,197,94,0.25); }
         .profile-info { flex: 1; min-width: 0; padding-top: 8px; }
         .profile-name { font-size: 26px; font-weight: 800; font-family: 'Space Grotesk', sans-serif; }
         .profile-meta { display: flex; gap: 8px; font-size: 13px; color: var(--color-text-muted); margin-top: 6px; align-items: center; flex-wrap: wrap; }
         .profile-bio { font-size: 14px; color: var(--color-text-muted); margin-top: 10px; line-height: 1.6; }
         .profile-links { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
         .profile-link { font-size: 13px; font-weight: 600; color: var(--color-green); padding: 5px 12px; background: var(--green-50); border: 1px solid rgba(34,197,94,0.2); border-radius: var(--radius-full); text-decoration: none; display: flex; align-items: center; gap: 4px; }
-        .profile-link-add { background: var(--color-bg); border-style: dashed; color: var(--color-text-muted); }
+        .profile-link-add { background: var(--bg-input); border-style: dashed; color: var(--color-text-muted); }
         .profile-link-add:hover { border-color: var(--color-green); color: var(--color-green); background: var(--green-50); }
         .profile-actions { margin-left: auto; display: flex; flex-direction: column; align-items: center; padding-top: 8px; }
         .profile-stats { display: flex; gap: 0; border-top: 1px solid var(--border); padding: 16px 28px; align-items: center; }

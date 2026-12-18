@@ -195,11 +195,11 @@ export default function Students() {
         .student-card:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(239,68,68,0.2); border-color: #EF4444; background: rgba(239,68,68,0.03); }
         .student-card:hover .student-card-name { color: #EF4444; }
         .student-card:hover .student-card-arrow { color: #EF4444; }
-        .student-card-avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--gradient-primary); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: #fff; flex-shrink: 0; }
+        .student-card-avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--gradient-primary); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: var(--btn-primary-color); flex-shrink: 0; }
         .student-card-info { flex: 1; min-width: 0; }
         .student-card-name { font-weight: 700; font-size: 14px; color: var(--color-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color 0.2s ease; }
         .student-card-meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; }
-        .student-card-score { font-size: 12px; color: var(--color-violet-light); margin-top: 4px; font-weight: 500; }
+        .student-card-score { font-size: 12px; color: var(--accent-text); margin-top: 4px; font-weight: 600; }
         .student-card-arrow { font-size: 22px; color: var(--color-text-muted); flex-shrink: 0; transition: color 0.2s ease; }
         .pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 32px; padding: 16px 0; }
         .pagination-info { font-size: 14px; color: var(--color-text-muted); font-weight: 500; }

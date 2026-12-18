@@ -390,8 +390,8 @@ export default function Teams() {
         .section-label { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: var(--color-green); margin-bottom: 16px; display: block; }
         
         .member-list-vertical { display: flex; flex-direction: column; gap: 12px; }
-        .member-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: rgba(255,255,255,0.03); border-radius: 14px; border: 1px solid rgba(255,255,255,0.05); }
-        .member-avatar-box { width: 40px; height: 40px; background: var(--color-green); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }
+        .member-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: var(--bg-hover); border-radius: 14px; border: 1px solid var(--border); }
+        .member-avatar-box { width: 40px; height: 40px; background: var(--btn-primary-bg); color: var(--btn-primary-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; }
         .member-info { flex: 1; }
         .m-name { font-size: 14px; font-weight: 700; color: var(--color-text); }
         .m-sub { font-size: 12px; color: var(--color-text-muted); }
@@ -406,7 +406,7 @@ export default function Teams() {
         .btn-icon.decline { background: #EF4444; color: white; }
         
         .invite-form { display: flex; gap: 8px; margin-top: 10px; }
-        .invite-form input { flex: 1; background: rgba(0,0,0,0.2); height: 40px; }
+        .invite-form input { flex: 1; background: var(--bg-input); color: var(--color-text); height: 40px; }
         
         .status-box { padding: 16px; background: rgba(34, 197, 94, 0.1); border-radius: 12px; color: var(--color-green); text-align: center; font-weight: 700; font-size: 14px; }
         .status-box.pending { background: rgba(245, 158, 11, 0.1); color: #F59E0B; }

@@ -61,6 +61,14 @@
   --color-text:       #ffffff;
   --color-text-muted: #94a3b8;
   --color-text-faint: #64748b;
+  --text:             var(--color-text);
+  --text-muted:       var(--color-text-muted);
+  --accent:           var(--accent-text);
+
+  --gold-50:          rgba(251, 191, 36, 0.14);
+  --gold-200:         rgba(251, 191, 36, 0.35);
+  --gold-600:         #fbbf24;
+  --gold-700:         #fde047;
 
   /* Borders & Shadows */
   --border:        rgba(255, 255, 255, 0.08);
@@ -123,6 +131,14 @@
   --color-text:       #111827;
   --color-text-muted: #4b5563;
   --color-text-faint: #6b7280;
+  --text:             var(--color-text);
+  --text-muted:       var(--color-text-muted);
+  --accent:           var(--accent-text);
+
+  --gold-50:          #fffbeb;
+  --gold-200:         #fde68a;
+  --gold-600:         #d97706;
+  --gold-700:         #b45309;
 
   --color-green:       var(--accent-text);
   --color-green-dark:  var(--accent-dark);
@@ -171,7 +187,7 @@
   --accent-nav: rgba(9, 13, 20, 0.94); --accent-nav-hover: rgba(132, 204, 22, 0.15);
 }
 [data-theme="light"][data-accent="green"] {
-  --accent-text: #166534; --accent-text-strong: #14532d; --accent-nav: #075714; --accent-contrast: #ffffff;
+  --accent-text: #166534; --accent-text-strong: #14532d; --accent-nav: #075714; --accent-contrast: #070a0f;
 }
 
 /* 2. Vibrant Orange */
@@ -183,7 +199,7 @@
   --accent-nav: rgba(26, 12, 6, 0.94); --accent-nav-hover: rgba(249, 115, 22, 0.15);
 }
 [data-theme="light"][data-accent="orange"] {
-  --accent-text: #c2410c; --accent-text-strong: #9a3412; --accent-nav: #ea580c; --accent-contrast: #ffffff;
+  --accent-text: #c2410c; --accent-text-strong: #9a3412; --accent-nav: #c2410c; --accent-contrast: #ffffff;
 }
 
 /* 3. Crimson Red */
@@ -255,7 +271,7 @@
   --accent-nav: rgba(26, 16, 6, 0.94); --accent-nav-hover: rgba(245, 158, 11, 0.15);
 }
 [data-theme="light"][data-accent="gold"] {
-  --accent-text: #b45309; --accent-text-strong: #92400e; --accent-nav: #d97706; --accent-contrast: #ffffff;
+  --accent-text: #b45309; --accent-text-strong: #92400e; --accent-nav: #b45309; --accent-contrast: #070a0f;
 }
 
 /* 9. Aqua Cyan */
@@ -267,7 +283,7 @@
   --accent-nav: rgba(5, 20, 26, 0.94); --accent-nav-hover: rgba(6, 182, 212, 0.15);
 }
 [data-theme="light"][data-accent="cyan"] {
-  --accent-text: #0e7490; --accent-text-strong: #155e75; --accent-nav: #0891b2; --accent-contrast: #ffffff;
+  --accent-text: #0e7490; --accent-text-strong: #155e75; --accent-nav: #0e7490; --accent-contrast: #070a0f;
 }
 
 /* 10. Indigo */
@@ -698,7 +714,7 @@ select:disabled,
   cursor: pointer; transition: all var(--transition);
   display: flex; justify-content: space-between; align-items: center;
 }
-.custom-select-option:hover { background: var(--green-50); color: var(--color-green-dark); }
+.custom-select-option:hover { background: var(--green-50); color: var(--accent-text); }
 .custom-select-option.selected { 
   background: var(--green-50); color: var(--color-green); font-weight: 700; 
 }
@@ -986,13 +1002,13 @@ select:disabled,
   max-width: 340px;
   border: 1.5px solid transparent;
 }
-.toast-success { background: var(--green-50); border-color: var(--green-200); color: var(--color-green-dark); }
-.toast-error   { background: #FEF2F2; border-color: #FECACA; color: #DC2626; }
+.toast-success { background: var(--bg-card); border-color: var(--accent-border-strong); color: var(--accent-text); box-shadow: var(--shadow-md); }
+.toast-error   { background: var(--bg-card); border-color: rgba(239, 68, 68, 0.5); color: #ef4444; box-shadow: var(--shadow-md); }
 
 /* ─── Alerts ─────────────────────────────────── */
 .alert { padding: 12px 16px; border-radius: var(--radius-sm); font-size: 14px; border: 1.5px solid transparent; }
-.alert-error   { background: #FEF2F2; border-color: #FECACA; color: #DC2626; }
-.alert-success { background: var(--green-50); border-color: var(--green-200); color: var(--color-green-dark); }
+.alert-error   { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.4); color: #ef4444; }
+.alert-success { background: var(--green-50); border-color: var(--accent-border-strong); color: var(--accent-text); }
 .alert-info    { background: var(--gold-50); border-color: var(--gold-200); color: var(--gold-700); }
 
 /* ─── Tab Bar ───────────────────────────────── */
@@ -1021,8 +1037,8 @@ select:disabled,
 }
 .tab-item:hover { color: var(--color-text); background: var(--bg-secondary); }
 .tab-item.active {
-  background: var(--color-green);
-  color: #FFFFFF;
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-color);
   font-weight: 700;
 }
 

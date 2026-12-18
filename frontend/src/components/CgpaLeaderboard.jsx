@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import client from '../api/client';
+import { useTheme } from '../contexts/ThemeContext';
 import CustomSelect from './CustomSelect';
 import {
   Trophy, Medal, Award, Search, GraduationCap,
@@ -11,6 +12,8 @@ const CLASS_OPTIONS = ['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E'];
 const SEMESTER_OPTIONS = ['Semester 2', 'Semester 1'];
 
 export default function CgpaLeaderboard() {
+  const { theme } = useTheme();
+  const isLight = theme === 'light';
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -85,10 +88,10 @@ export default function CgpaLeaderboard() {
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
           <div style={{ minWidth: '150px' }}>
             <CustomSelect
-              options={['All Batches', ...BATCH_OPTIONS]}
-              value={batchFilter === 'all' ? 'All Batches' : batchFilter}
+              options={[{ value: 'all', label: 'All Batches' }, ...BATCH_OPTIONS.map(b => ({ value: b, label: b }))]}
+              value={batchFilter}
               onChange={(val) => {
-                setBatchFilter(val === 'All Batches' ? 'all' : val);
+                setBatchFilter(val);
                 setPage(1);
               }}
               placeholder="Batch"
@@ -97,10 +100,10 @@ export default function CgpaLeaderboard() {
 
           <div style={{ minWidth: '150px' }}>
             <CustomSelect
-              options={['All Sections', ...CLASS_OPTIONS]}
-              value={classFilter === 'all' ? 'All Sections' : classFilter}
+              options={[{ value: 'all', label: 'All Sections' }, ...CLASS_OPTIONS.map(c => ({ value: c, label: c }))]}
+              value={classFilter}
               onChange={(val) => {
-                setClassFilter(val === 'All Sections' ? 'all' : val);
+                setClassFilter(val);
                 setPage(1);
               }}
               placeholder="Section"
@@ -109,10 +112,10 @@ export default function CgpaLeaderboard() {
 
           <div style={{ minWidth: '150px' }}>
             <CustomSelect
-              options={['All Semesters', ...SEMESTER_OPTIONS]}
-              value={semesterFilter === 'all' ? 'All Semesters' : semesterFilter}
+              options={[{ value: 'all', label: 'All Semesters' }, ...SEMESTER_OPTIONS.map(s => ({ value: s, label: s }))]}
+              value={semesterFilter}
               onChange={(val) => {
-                setSemesterFilter(val === 'All Semesters' ? 'all' : val);
+                setSemesterFilter(val);
                 setPage(1);
               }}
               placeholder="Semester"
@@ -129,13 +132,13 @@ export default function CgpaLeaderboard() {
               left: '12px',
               top: '50%',
               transform: 'translateY(-50%)',
-              color: 'var(--text-muted, #94a3b8)',
+              color: 'var(--color-text-muted)',
               pointerEvents: 'none'
             }}
           />
           <input
             type="text"
-            className="input"
+            className="form-input"
             placeholder="Search student or roll no..."
             value={searchQuery}
             onChange={(e) => {
@@ -146,9 +149,11 @@ export default function CgpaLeaderboard() {
               paddingLeft: '36px',
               width: '100%',
               boxSizing: 'border-box',
-              background: 'var(--bg-hover, rgba(255, 255, 255, 0.04))',
-              border: '1px solid var(--border, rgba(255, 255, 255, 0.1))',
-              borderRadius: 'var(--radius-md, 10px)'
+              background: 'var(--bg-input)',
+              color: 'var(--color-text)',
+              border: '1px solid var(--border-strong)',
+              borderRadius: 'var(--radius-md, 10px)',
+              fontSize: '14px'
             }}
           />
         </div>
@@ -156,9 +161,9 @@ export default function CgpaLeaderboard() {
 
       {/* METRIC BADGE */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 4px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-muted, #94a3b8)', fontSize: '0.875rem' }}>
-          <GraduationCap size={18} style={{ color: 'var(--accent, #10b981)' }} />
-          <span>Showing <strong>{students.length}</strong> of <strong>{totalRecords}</strong> academic records</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
+          <GraduationCap size={18} style={{ color: 'var(--accent-text)' }} />
+          <span>Showing <strong style={{ color: 'var(--color-text)' }}>{students.length}</strong> of <strong style={{ color: 'var(--color-text)' }}>{totalRecords}</strong> academic records</span>
         </div>
         <button
           onClick={fetchCgpaLeaderboard}
@@ -191,8 +196,8 @@ export default function CgpaLeaderboard() {
 
       {/* LOADING STATE */}
       {loading && !students.length && (
-        <div className="card" style={{ padding: '60px', textAlign: 'center', color: 'var(--text-muted, #94a3b8)' }}>
-          <RefreshCw size={32} className="animate-spin" style={{ margin: '0 auto 12px', color: 'var(--accent, #10b981)' }} />
+        <div className="card" style={{ padding: '60px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+          <RefreshCw size={32} className="animate-spin" style={{ margin: '0 auto 12px', color: 'var(--accent-text)' }} />
           <p>Calculating department CGPA leaderboard & ranking...</p>
         </div>
       )}
@@ -209,8 +214,10 @@ export default function CgpaLeaderboard() {
         >
           {top3.map((s, idx) => {
             const rank = idx + 1;
-            const rankColor = rank === 1 ? '#fbbf24' : rank === 2 ? '#94a3b8' : '#d97706';
-            const rankTitle = rank === 1 ? '1st Rank' : rank === 2 ? '2nd Rank' : '3rd Rank';
+            const rankColor = isLight
+              ? (rank === 1 ? '#b45309' : rank === 2 ? '#475569' : '#9a3412')
+              : (rank === 1 ? '#fbbf24' : rank === 2 ? '#cbd5e1' : '#f59e0b');
+            const rankBorder = rank === 1 ? '#f59e0b' : rank === 2 ? '#94a3b8' : '#d97706';
             return (
               <div
                 key={`${s.roll_no}-${s.semester}`}
@@ -219,9 +226,9 @@ export default function CgpaLeaderboard() {
                   position: 'relative',
                   padding: '24px',
                   borderRadius: 'var(--radius-lg, 16px)',
-                  background: 'var(--bg-card, #121c16)',
-                  border: `2px solid ${rankColor}`,
-                  boxShadow: rank === 1 ? '0 10px 30px rgba(251, 191, 36, 0.15)' : 'none',
+                  background: 'var(--bg-card)',
+                  border: `2px solid ${rankBorder}`,
+                  boxShadow: rank === 1 ? '0 10px 30px rgba(245, 158, 11, 0.14)' : 'none',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -241,7 +248,7 @@ export default function CgpaLeaderboard() {
                     gap: '4px',
                     padding: '4px 10px',
                     borderRadius: '20px',
-                    background: `${rankColor}22`,
+                    background: isLight ? `${rankBorder}1f` : `${rankBorder}26`,
                     color: rankColor,
                     fontSize: '0.75rem',
                     fontWeight: 700
@@ -259,8 +266,8 @@ export default function CgpaLeaderboard() {
                     margin: '8px auto 14px',
                     borderRadius: '50%',
                     padding: '3px',
-                    background: `linear-gradient(135deg, ${rankColor}, transparent)`,
-                    boxShadow: `0 8px 20px ${rankColor}33`
+                    background: `linear-gradient(135deg, ${rankBorder}, transparent)`,
+                    boxShadow: `0 8px 20px ${rankBorder}33`
                   }}
                 >
                   {s.photo_url ? (
@@ -272,7 +279,7 @@ export default function CgpaLeaderboard() {
                         height: '100%',
                         borderRadius: '50%',
                         objectFit: 'cover',
-                        background: '#1a2720'
+                        background: 'var(--bg-secondary)'
                       }}
                       onError={(e) => {
                         e.target.style.display = 'none';
@@ -286,7 +293,7 @@ export default function CgpaLeaderboard() {
                       width: '100%',
                       height: '100%',
                       borderRadius: '50%',
-                      background: 'rgba(16, 185, 129, 0.2)',
+                      background: 'var(--accent-soft-2)',
                       alignItems: 'center',
                       justifyContent: 'center',
                       color: rankColor,
@@ -299,11 +306,11 @@ export default function CgpaLeaderboard() {
                 </div>
 
                 {/* Student Info */}
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: '0 0 4px', color: 'var(--text, #fff)' }}>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: '0 0 4px', color: 'var(--color-text)' }}>
                   {s.name}
                 </h3>
-                <div style={{ fontSize: '0.8rem', color: 'var(--text-muted, #94a3b8)', marginBottom: '12px' }}>
-                  <span>{s.roll_no}</span> • <span style={{ color: 'var(--accent, #10b981)', fontWeight: 600 }}>{s.class || 'CSE'}</span>
+                <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: '12px' }}>
+                  <span>{s.roll_no}</span> • <span style={{ color: 'var(--accent-text)', fontWeight: 600 }}>{s.class || 'CSE'}</span>
                 </div>
 
                 {/* Scores Grid */}
@@ -315,25 +322,25 @@ export default function CgpaLeaderboard() {
                     gap: '8px',
                     padding: '12px 8px',
                     borderRadius: '12px',
-                    background: 'var(--bg-hover, rgba(255, 255, 255, 0.03))',
-                    border: '1px solid var(--border, rgba(255, 255, 255, 0.06))'
+                    background: 'var(--bg-hover)',
+                    border: '1px solid var(--border)'
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted, #94a3b8)' }}>CGPA</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>CGPA</div>
                     <div style={{ fontSize: '1.25rem', fontWeight: 800, color: rankColor }}>
                       {parseFloat(s.cgpa).toFixed(2)}
                     </div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted, #94a3b8)' }}>SGPA</div>
-                    <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text, #e2e8f0)' }}>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>SGPA</div>
+                    <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--color-text)' }}>
                       {s.sgpa ? parseFloat(s.sgpa).toFixed(2) : '-'}
                     </div>
                   </div>
                   <div>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted, #94a3b8)' }}>Credits</div>
-                    <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text, #e2e8f0)' }}>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>Credits</div>
+                    <div style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--color-text)' }}>
                       {s.cumulative_credits || s.earned_credits || '-'}
                     </div>
                   </div>
@@ -350,9 +357,9 @@ export default function CgpaLeaderboard() {
           className="card"
           style={{
             overflowX: 'auto',
-            background: 'var(--bg-card, #121c16)',
+            background: 'var(--bg-card)',
             borderRadius: 'var(--radius-lg, 16px)',
-            border: '1px solid var(--border, rgba(16, 185, 129, 0.2))',
+            border: '1px solid var(--border-strong)',
             padding: 0
           }}
         >
@@ -360,9 +367,9 @@ export default function CgpaLeaderboard() {
             <thead>
               <tr
                 style={{
-                  borderBottom: '1px solid var(--border, rgba(255, 255, 255, 0.1))',
-                  background: 'var(--bg-hover, rgba(255, 255, 255, 0.02))',
-                  color: 'var(--text-muted, #94a3b8)'
+                  borderBottom: '1px solid var(--border)',
+                  background: 'var(--bg-hover)',
+                  color: 'var(--color-text-muted)'
                 }}
               >
                 <th style={{ padding: '14px 16px', width: '60px', textAlign: 'center' }}>Rank</th>
@@ -382,10 +389,10 @@ export default function CgpaLeaderboard() {
                   <tr
                     key={`${s.roll_no}-${s.semester}`}
                     style={{
-                      borderBottom: '1px solid var(--border, rgba(255, 255, 255, 0.05))',
+                      borderBottom: '1px solid var(--border)',
                       transition: 'background 0.15s ease'
                     }}
-                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-hover, rgba(255, 255, 255, 0.04))'}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-hover)'}
                     onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                   >
                     <td style={{ padding: '14px 16px', textAlign: 'center', fontWeight: 700 }}>
@@ -397,8 +404,8 @@ export default function CgpaLeaderboard() {
                           width: '28px',
                           height: '28px',
                           borderRadius: '50%',
-                          background: isTop10 ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-                          color: isTop10 ? 'var(--accent, #10b981)' : 'var(--text-muted, #94a3b8)'
+                          background: isTop10 ? 'var(--accent-soft-2)' : 'transparent',
+                          color: isTop10 ? 'var(--accent-text)' : 'var(--color-text-muted)'
                         }}
                       >
                         {overallRank}
@@ -414,7 +421,7 @@ export default function CgpaLeaderboard() {
                             height: '38px',
                             borderRadius: '50%',
                             overflow: 'hidden',
-                            background: '#1a2720',
+                            background: 'var(--bg-secondary)',
                             flexShrink: 0
                           }}
                         >
@@ -436,8 +443,8 @@ export default function CgpaLeaderboard() {
                               height: '100%',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              background: 'rgba(16, 185, 129, 0.15)',
-                              color: 'var(--accent, #10b981)',
+                              background: 'var(--accent-soft-2)',
+                              color: 'var(--accent-text)',
                               fontSize: '0.85rem',
                               fontWeight: 700
                             }}
@@ -447,8 +454,8 @@ export default function CgpaLeaderboard() {
                         </div>
 
                         <div>
-                          <div style={{ fontWeight: 600, color: 'var(--text, #fff)' }}>{s.name}</div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #94a3b8)' }}>{s.roll_no}</div>
+                          <div style={{ fontWeight: 600, color: 'var(--color-text)' }}>{s.name}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{s.roll_no}</div>
                         </div>
                       </div>
                     </td>
@@ -458,17 +465,18 @@ export default function CgpaLeaderboard() {
                         style={{
                           padding: '3px 8px',
                           borderRadius: '6px',
-                          background: 'rgba(255, 255, 255, 0.05)',
+                          background: 'var(--bg-hover)',
+                          border: '1px solid var(--border)',
                           fontSize: '0.75rem',
                           fontWeight: 600,
-                          color: 'var(--text, #e2e8f0)'
+                          color: 'var(--color-text)'
                         }}
                       >
                         {s.class || 'CSE'}
                       </span>
                     </td>
 
-                    <td style={{ padding: '14px 16px', textAlign: 'center', color: 'var(--text-muted, #94a3b8)' }}>
+                    <td style={{ padding: '14px 16px', textAlign: 'center', color: 'var(--color-text-muted)', fontWeight: 500 }}>
                       {s.sgpa ? parseFloat(s.sgpa).toFixed(2) : '-'}
                     </td>
 
@@ -478,8 +486,9 @@ export default function CgpaLeaderboard() {
                           display: 'inline-block',
                           padding: '4px 10px',
                           borderRadius: '8px',
-                          background: 'rgba(16, 185, 129, 0.15)',
-                          color: '#34d399',
+                          background: 'var(--accent-soft-2)',
+                          border: '1px solid var(--accent-border)',
+                          color: 'var(--accent-text)',
                           fontWeight: 800,
                           fontSize: '0.9rem'
                         }}
@@ -488,15 +497,15 @@ export default function CgpaLeaderboard() {
                       </span>
                     </td>
 
-                    <td style={{ padding: '14px 16px', textAlign: 'center', color: 'var(--text-muted, #94a3b8)' }}>
+                    <td style={{ padding: '14px 16px', textAlign: 'center', color: 'var(--color-text-muted)', fontWeight: 500 }}>
                       {s.cumulative_credits || s.earned_credits || '-'}
                     </td>
 
                     <td style={{ padding: '14px 16px', textAlign: 'center' }}>
                       {s.class_rank ? (
-                        <span style={{ fontWeight: 600, color: 'var(--accent, #10b981)' }}>#{s.class_rank}</span>
+                        <span style={{ fontWeight: 700, color: 'var(--accent-text)' }}>#{s.class_rank}</span>
                       ) : (
-                        <span style={{ color: 'var(--text-muted, #94a3b8)' }}>-</span>
+                        <span style={{ color: 'var(--color-text-muted)' }}>-</span>
                       )}
                     </td>
                   </tr>
@@ -509,9 +518,9 @@ export default function CgpaLeaderboard() {
 
       {/* EMPTY RESULTS */}
       {!loading && students.length === 0 && (
-        <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted, #94a3b8)' }}>
-          <Sparkles size={36} style={{ margin: '0 auto 12px', color: 'var(--accent, #10b981)' }} />
-          <h3 style={{ margin: '0 0 6px', color: 'var(--text, #fff)' }}>No Academic Records Found</h3>
+        <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+          <Sparkles size={36} style={{ margin: '0 auto 12px', color: 'var(--accent-text)' }} />
+          <h3 style={{ margin: '0 0 6px', color: 'var(--color-text)' }}>No Academic Records Found</h3>
           <p style={{ margin: 0, fontSize: '0.875rem' }}>
             No students matched your selected batch ({batchFilter}) and section ({classFilter}) filters.
           </p>

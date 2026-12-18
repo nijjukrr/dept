@@ -339,9 +339,9 @@ export default function Landing() {
         .lp-rank-row:hover { background: var(--bg-secondary); }
         .lp-rank-num { font-size: 16px; min-width: 26px; text-align: center; }
         .lp-rank-ava {
-          width: 34px; height: 34px; background: var(--color-green);
+          width: 34px; height: 34px; background: var(--btn-primary-bg);
           border-radius: 50%; display: flex; align-items: center; justify-content: center;
-          font-weight: 700; color: #fff; font-size: 14px; flex-shrink: 0;
+          font-weight: 700; color: var(--btn-primary-color); font-size: 14px; flex-shrink: 0;
         }
         .lp-rank-info { flex: 1; min-width: 0; }
         .lp-rank-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -374,9 +374,9 @@ export default function Landing() {
         }
         .lp-carousel-rank { font-size: 42px; font-weight: 900; font-family: 'Space Grotesk', sans-serif; color: var(--color-green); line-height: 1; margin-bottom: 14px; }
         .lp-carousel-avatar {
-          width: 72px; height: 72px; background: var(--color-green);
+          width: 72px; height: 72px; background: var(--btn-primary-bg);
           border-radius: 50%; display: flex; align-items: center; justify-content: center;
-          font-size: 30px; font-weight: 800; color: #fff; margin: 0 auto 12px;
+          font-size: 30px; font-weight: 800; color: var(--btn-primary-color); margin: 0 auto 12px;
         }
         .lp-carousel-name { font-size: 17px; font-weight: 700; margin-bottom: 3px; }
         .lp-carousel-meta { font-size: 13px; color: var(--color-text-muted); margin-bottom: 10px; }
@@ -393,7 +393,7 @@ export default function Landing() {
         .lp-podium-list { display: flex; flex-direction: column; gap: 8px; }
         .lp-podium-row { padding: 14px 18px; display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit; }
         .lp-pm-rank { font-size: 20px; flex-shrink: 0; width: 30px; text-align: center; }
-        .lp-pm-ava { width: 40px; height: 40px; background: var(--color-green); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #fff; font-size: 16px; flex-shrink: 0; }
+        .lp-pm-ava { width: 40px; height: 40px; background: var(--btn-primary-bg); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--btn-primary-color); font-size: 16px; flex-shrink: 0; }
         .lp-pm-info { flex: 1; min-width: 0; }
         .lp-pm-name { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .lp-pm-meta { font-size: 12px; color: var(--color-text-muted); margin-top: 1px; }
