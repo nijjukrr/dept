@@ -64,9 +64,15 @@ export default function OdSection() {
   const [submitting, setSubmitting] = useState(false);
 
   // Admin / Advisor filters and remark state
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState(isFullAdmin ? 'hod_pending' : 'all');
   const [actionRemarks, setActionRemarks] = useState({});
+  const [decisionLoadingId, setDecisionLoadingId] = useState(null);
   const [toast, setToast] = useState(null);
+
+  useEffect(() => {
+    if (isFullAdmin) setStatusFilter('hod_pending');
+    else setStatusFilter('all');
+  }, [isFullAdmin]);
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
@@ -201,36 +207,50 @@ export default function OdSection() {
   };
 
   const handleAdvisorDecision = async (reqItem, decision) => {
+    if (decisionLoadingId === reqItem.id) return;
+    setDecisionLoadingId(reqItem.id);
     try {
-      await client.patch(`/od/${reqItem.id}/advisor-decision`, {
+      const res = await client.patch(`/od/${reqItem.id}/advisor-decision`, {
         decision,
         start_date: reqItem.start_date,
         end_date: reqItem.end_date,
         remarks: actionRemarks[reqItem.id] || '',
       });
+      if (res.data?.data) {
+        setRequests(prev => prev.map(r => r.id === reqItem.id ? res.data.data : r));
+      }
       showToast(decision === 'approve'
-        ? 'OD approved and forwarded to Admin/HOD with notification.'
+        ? 'OD approved and moved to Admin/HOD with notification.'
         : 'OD request rejected and student notified.'
       );
       await loadOdData();
     } catch (err) {
       showToast(err.response?.data?.error || 'Failed to process OD decision.', 'error');
+    } finally {
+      setDecisionLoadingId(null);
     }
   };
 
   const handleHodDecision = async (reqItem, decision) => {
+    if (decisionLoadingId === reqItem.id) return;
+    setDecisionLoadingId(reqItem.id);
     try {
-      await client.patch(`/od/${reqItem.id}/hod-decision`, {
+      const res = await client.patch(`/od/${reqItem.id}/hod-decision`, {
         decision,
         remarks: actionRemarks[reqItem.id] || '',
       });
+      if (res.data?.data) {
+        setRequests(prev => prev.map(r => r.id === reqItem.id ? res.data.data : r));
+      }
       showToast(decision === 'no'
-        ? 'Marked as No (Cleared). Class Advisor notified.'
-        : 'Marked as Meet HOD. Notification sent to Class Advisor.'
+        ? 'Marked as No — moved to "No (Cleared)" & notified Class Advisor.'
+        : 'Marked as Meet — moved to "Meet HOD" & notified Class Advisor.'
       );
       await loadOdData();
     } catch (err) {
       showToast(err.response?.data?.error || 'Failed to update HOD decision.', 'error');
+    } finally {
+      setDecisionLoadingId(null);
     }
   };
 
@@ -544,13 +564,21 @@ export default function OdSection() {
           <div>
             {(isFullAdmin || isAdvisor) && (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-                {[
-                  { id: 'all', label: 'All' },
-                  ...(isAdvisor ? [{ id: 'pending_advisor', label: 'Pending My Approval' }] : []),
-                  { id: 'hod_pending', label: 'Pending HOD Review' },
-                  { id: 'meet', label: 'Meet HOD' },
-                  { id: 'no', label: 'No (Cleared)' },
-                ].map(f => (
+                {(isFullAdmin
+                  ? [
+                      { id: 'hod_pending', label: `Pending HOD Review (${stats.hod_pending || 0})` },
+                      { id: 'meet', label: `Meet HOD (${stats.hod_meet || 0})` },
+                      { id: 'no', label: `No (Cleared) (${stats.hod_no || 0})` },
+                      { id: 'all', label: `All (${requests.length})` },
+                    ]
+                  : [
+                      { id: 'all', label: `All (${requests.length})` },
+                      { id: 'pending_advisor', label: `Pending My Approval (${stats.pending_advisor || 0})` },
+                      { id: 'hod_pending', label: `With HOD (${stats.hod_pending || 0})` },
+                      { id: 'meet', label: `Meet HOD (${stats.hod_meet || 0})` },
+                      { id: 'no', label: `No (Cleared) (${stats.hod_no || 0})` },
+                    ]
+                ).map(f => (
                   <button
                     key={f.id}
                     type="button"
@@ -649,14 +677,16 @@ export default function OdSection() {
                           <button
                             type="button"
                             className="btn btn-primary btn-sm"
+                            disabled={decisionLoadingId === reqItem.id}
                             onClick={() => handleAdvisorDecision(reqItem, 'approve')}
                             style={{ gap: 6 }}
                           >
-                            <CheckCircle size={14} /> Approve & Send to Admin
+                            <CheckCircle size={14} /> {decisionLoadingId === reqItem.id ? 'Saving…' : 'Approve & Send to Admin'}
                           </button>
                           <button
                             type="button"
                             className="btn btn-danger btn-sm"
+                            disabled={decisionLoadingId === reqItem.id}
                             onClick={() => handleAdvisorDecision(reqItem, 'reject')}
                             style={{ gap: 6 }}
                           >
@@ -675,24 +705,35 @@ export default function OdSection() {
                             value={actionRemarks[reqItem.id] || ''}
                             onChange={e => setActionRemarks(prev => ({ ...prev, [reqItem.id]: e.target.value }))}
                           />
-                          <button
-                            type="button"
-                            className={`btn btn-sm ${reqItem.hod_status === 'no' ? 'btn-primary' : 'btn-secondary'}`}
-                            onClick={() => handleHodDecision(reqItem, 'no')}
-                            title="Already met HOD after event — mark as No"
-                            style={{ gap: 6 }}
-                          >
-                            <UserCheck size={14} /> No
-                          </button>
-                          <button
-                            type="button"
-                            className={`btn btn-sm ${reqItem.hod_status === 'meet' ? 'btn-danger' : 'btn-secondary'}`}
-                            onClick={() => handleHodDecision(reqItem, 'meet')}
-                            title="Did not meet HOD — mark as Meet to notify teacher"
-                            style={{ gap: 6 }}
-                          >
-                            <AlertCircle size={14} /> Meet
-                          </button>
+                          {reqItem.hod_status !== 'no' && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-primary"
+                              disabled={decisionLoadingId === reqItem.id}
+                              onClick={() => handleHodDecision(reqItem, 'no')}
+                              title="Already met HOD after event — mark as No & notify teacher"
+                              style={{ gap: 6 }}
+                            >
+                              <UserCheck size={14} /> {decisionLoadingId === reqItem.id ? 'Updating…' : 'No'}
+                            </button>
+                          )}
+                          {reqItem.hod_status !== 'meet' && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-danger"
+                              disabled={decisionLoadingId === reqItem.id}
+                              onClick={() => handleHodDecision(reqItem, 'meet')}
+                              title="Did not meet HOD — mark as Meet & notify teacher"
+                              style={{ gap: 6 }}
+                            >
+                              <AlertCircle size={14} /> {decisionLoadingId === reqItem.id ? 'Updating…' : 'Meet'}
+                            </button>
+                          )}
+                          {(reqItem.hod_status === 'meet' || reqItem.hod_status === 'no') && (
+                            <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-muted)' }}>
+                              Teacher Notified ✓
+                            </span>
+                          )}
                         </div>
                       )}
                     </div>
