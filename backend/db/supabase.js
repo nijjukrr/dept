@@ -63,6 +63,7 @@ function createInMemorySupabase() {
     od_requests: [],
     notifications: [],
     internship_applications: [],
+    placement_prep_progress: [],
   };
 
   // Seed default 3 login user roles (1 Master Admin, 5 Class Advisors, and MARKS Students)

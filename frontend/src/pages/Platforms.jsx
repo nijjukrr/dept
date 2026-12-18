@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import client from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import { useUndoableDelete } from '../contexts/UndoDeleteContext';
@@ -7,7 +8,7 @@ import CustomSelect from '../components/CustomSelect';
 import RunActionButton from '../components/ui/run-action-button';
 import {
   Code, RefreshCw, Unlink, CheckCircle2, AlertTriangle,
-  ExternalLink, Eye, BarChart2, Shield
+  ExternalLink, Eye, BarChart2, Shield, Target
 } from 'lucide-react';
 
 // ─── 1. SCORE CONTRIBUTION HORIZONTAL VISUALIZATION COMPONENT ──────────────────
@@ -1287,6 +1288,58 @@ export default function Platforms() {
                 </div>
               )}
             </div>
+
+            {/* 5. PLACEMENT PREPARATION TRACKER CARD */}
+            {!isNonStudent && (
+              <Link
+                to="/placement-prep"
+                className="card card-hover"
+                style={{
+                  gridColumn: '1 / -1',
+                  padding: '22px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 16,
+                  textDecoration: 'none',
+                  borderTop: '4px solid #16a34a',
+                  borderRadius: 'var(--radius-lg)',
+                  background: 'var(--color-card)',
+                  borderLeft: '1px solid var(--color-border)',
+                  borderRight: '1px solid var(--color-border)',
+                  borderBottom: '1px solid var(--color-border)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <div style={{
+                    width: 46, height: 46, borderRadius: 'var(--radius-md)',
+                    background: 'rgba(22, 163, 74, 0.14)', color: '#16a34a',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    border: '1px solid rgba(22, 163, 74, 0.28)'
+                  }}>
+                    <Target size={22} />
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <h3 style={{ fontSize: 17, fontWeight: 800, margin: 0, color: 'var(--color-text)' }}>
+                        Placement Preparation Tracker
+                      </h3>
+                      <span className="badge badge-green" style={{ fontSize: 10.5, fontWeight: 700 }}>
+                        12 RECRUITER SHEETS
+                      </span>
+                    </div>
+                    <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '4px 0 0' }}>
+                      Practice curated Accenture, Amazon, Capgemini, TCS, Zoho, and product-company LeetCode problems with XP, streaks, and daily goals.
+                    </p>
+                  </div>
+                </div>
+
+                <span className="btn btn-primary btn-sm" style={{ background: '#16a34a', borderColor: '#16a34a', color: '#ffffff' }}>
+                  Open Tracker →
+                </span>
+              </Link>
+            )}
 
           </div>
 

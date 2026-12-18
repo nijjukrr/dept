@@ -50,6 +50,7 @@ app.use('/api/platforms', asRouter(require('./routes/platforms')));
 app.use('/api/academics', asRouter(require('./routes/academics')));
 app.use('/api/od', asRouter(require('./routes/od')));
 app.use('/api/notifications', asRouter(require('./routes/notifications')));
+app.use('/api/placement-prep', asRouter(require('./routes/placementPrep')));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'SIET CSE Portal API is running 🚀', timestamp: new Date().toISOString() });

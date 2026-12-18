@@ -5,7 +5,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import SwitchMode from './ui/switch-mode';
 import NotificationBell from './NotificationBell';
 import client from '../api/client';
-import { Home, Zap, Trophy, GraduationCap, Code, Shield, Palette, CalendarCheck, LogOut } from 'lucide-react';
+import { Home, Zap, Trophy, GraduationCap, Code, Shield, Palette, CalendarCheck, LogOut, Target } from 'lucide-react';
 import { subscribeAchievementEvents } from '../utils/achievementEvents';
 import './Navbar.css';
 
@@ -64,6 +64,7 @@ export default function Navbar() {
     { to: '/od', label: user?.role === 'admin' ? 'OD & Reporting' : 'OD Section', shortLabel: 'OD', icon: <CalendarCheck size={16} /> },
     { to: '/leaderboard', label: 'Leaderboard', shortLabel: 'Leaderboard', icon: <Trophy size={16} /> },
     ...(isStudent ? [{ to: '/platforms', label: 'Platforms', shortLabel: 'Platforms', icon: <Code size={16} /> }] : []),
+    ...(isStudent ? [{ to: '/placement-prep', label: 'Placement Prep', shortLabel: 'Prep', icon: <Target size={16} /> }] : []),
     ...(isStaff ? [{ to: '/students', label: 'Students', shortLabel: 'Students', icon: <GraduationCap size={16} /> }] : []),
   ];
 
