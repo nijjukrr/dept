@@ -66,4 +66,45 @@ router.patch('/:id/read', authMiddleware, async (req, res) => {
   }
 });
 
+// ─── DELETE /api/notifications/clear-seen — Delete all seen notifications ──────
+router.delete('/clear-seen', authMiddleware, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('notifications')
+      .delete()
+      .eq('recipient_id', req.user.id)
+      .eq('is_read', true)
+      .select('id');
+
+    if (error) {
+      return res.status(500).json({ error: 'Failed to clear seen notifications' });
+    }
+
+    res.json({ success: true, cleared: (data || []).length });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to clear seen notifications' });
+  }
+});
+
+// ─── DELETE /api/notifications/:id — Delete a single notification ────────────
+router.delete('/:id', authMiddleware, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('notifications')
+      .delete()
+      .eq('id', req.params.id)
+      .eq('recipient_id', req.user.id)
+      .select('id')
+      .maybeSingle();
+
+    if (error || !data) {
+      return res.status(404).json({ error: 'Notification not found' });
+    }
+
+    res.json({ success: true, id: data.id });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to remove notification' });
+  }
+});
+
 module.exports = router;

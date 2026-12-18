@@ -6,8 +6,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import AchieversCarousel from '../components/ui/achievers-carousel';
 import MarqueeSection from '../components/ui/marquee-section';
+import LearnersPhotoMarquee from '../components/ui/LearnersPhotoMarquee';
 import Hero360 from '../components/Hero360';
-import { Users, Award, Trophy, Briefcase, Star, Zap, BookOpen, Rocket, Medal, Target } from 'lucide-react';
+import { Users, Award, Trophy, Briefcase, Star, Zap, BookOpen, Rocket, Medal, Target, CalendarCheck } from 'lucide-react';
 
 const RANK_ICONS = [
   <Medal size={18} color="#B45309" strokeWidth={2.5} style={{ display: 'inline' }} />,
@@ -94,13 +95,15 @@ export default function Landing() {
               <div className="lp-ctas">
                 {user?.role === 'student' ? (
                   <>
-                    <Link to="/updates" className="btn btn-primary btn-lg"><Rocket size={18} /> Apply Internships</Link>
-                    <Link to="/leaderboard" className="btn btn-secondary btn-lg"><Trophy size={18} /> Leaderboard</Link>
+                    <Link to="/placement-prep" className="btn btn-primary btn-lg"><Target size={18} /> Placement Prep</Link>
+                    <Link to="/od" className="btn btn-secondary btn-lg"><CalendarCheck size={18} /> OD Section</Link>
+                    <Link to="/updates" className="btn btn-ghost btn-lg"><Rocket size={18} /> Internships</Link>
                   </>
                 ) : (
                   <>
                     <Link to="/admin" className="btn btn-primary btn-lg"><Rocket size={18} /> {user?.role === 'faculty' ? `Manage ${user.advising_class || 'Class'}` : 'Admin Panel'}</Link>
-                    <Link to="/leaderboard" className="btn btn-secondary btn-lg"><Trophy size={18} /> Leaderboard</Link>
+                    <Link to="/od" className="btn btn-secondary btn-lg"><CalendarCheck size={18} /> OD Approvals</Link>
+                    <Link to="/placement-prep" className="btn btn-ghost btn-lg"><Target size={18} /> Prep Tracker</Link>
                   </>
                 )}
               </div>
@@ -186,6 +189,9 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      {/* ── 300+ CSE Learners Running Photo Strip & OD Quick Links ── */}
+      <LearnersPhotoMarquee totalStudents={stats.totalStudents} />
 
       {/* ── Live From Inceptron Marquee Highlights ── */}
       <MarqueeSection />

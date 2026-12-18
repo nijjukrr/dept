@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, CheckCheck } from 'lucide-react';
+import { Bell, CheckCheck, Trash2, X } from 'lucide-react';
 import client from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -61,6 +61,26 @@ export default function NotificationBell() {
     } catch {}
   };
 
+  const clearSeen = async () => {
+    try {
+      await client.delete('/notifications/clear-seen');
+      setNotifications(prev => prev.filter(item => !item.is_read));
+    } catch {}
+  };
+
+  const removeOne = async (e, n) => {
+    e.stopPropagation();
+    try {
+      await client.delete(`/notifications/${n.id}`);
+      setNotifications(prev => prev.filter(item => item.id !== n.id));
+      if (!n.is_read) {
+        setUnreadCount(prev => Math.max(0, prev - 1));
+      }
+    } catch {}
+  };
+
+  const seenCount = notifications.filter(item => item.is_read).length;
+
   if (!user) return null;
 
   return (
@@ -113,19 +133,31 @@ export default function NotificationBell() {
             border: '1.5px solid var(--border-strong)',
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, paddingBottom: 8, borderBottom: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, paddingBottom: 8, borderBottom: '1px solid var(--border)', gap: 6, flexWrap: 'wrap' }}>
             <span style={{ fontWeight: 800, fontSize: 13.5, color: 'var(--color-text)' }}>
               Notifications {unreadCount > 0 ? `(${unreadCount})` : ''}
             </span>
-            {unreadCount > 0 && (
-              <button
-                type="button"
-                onClick={markAllRead}
-                style={{ background: 'none', border: 'none', color: 'var(--accent-text)', fontSize: 12, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
-              >
-                <CheckCheck size={14} /> Mark all read
-              </button>
-            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={markAllRead}
+                  style={{ background: 'none', border: 'none', color: 'var(--accent-text)', fontSize: 11.5, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, padding: 0 }}
+                >
+                  <CheckCheck size={13} /> Mark read
+                </button>
+              )}
+              {seenCount > 0 && (
+                <button
+                  type="button"
+                  onClick={clearSeen}
+                  title="Remove all seen notifications"
+                  style={{ background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.25)', color: '#ef4444', borderRadius: 6, padding: '3px 8px', fontSize: 11, fontWeight: 700, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                >
+                  <Trash2 size={12} /> Clear Seen ({seenCount})
+                </button>
+              )}
+            </div>
           </div>
 
           {notifications.length === 0 ? (
@@ -134,14 +166,17 @@ export default function NotificationBell() {
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {notifications.slice(0, 12).map(n => (
-                <button
+              {notifications.slice(0, 15).map(n => (
+                <div
                   key={n.id}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
                   onClick={() => markRead(n)}
+                  onKeyDown={(e) => e.key === 'Enter' && markRead(n)}
                   style={{
+                    position: 'relative',
                     textAlign: 'left',
-                    padding: '10px 12px',
+                    padding: '10px 30px 10px 12px',
                     borderRadius: 10,
                     cursor: 'pointer',
                     background: n.is_read ? 'var(--bg-secondary)' : 'var(--accent-soft)',
@@ -149,6 +184,28 @@ export default function NotificationBell() {
                     color: 'var(--color-text)',
                   }}
                 >
+                  <button
+                    type="button"
+                    onClick={(e) => removeOne(e, n)}
+                    aria-label="Clear notification"
+                    title="Clear notification"
+                    style={{
+                      position: 'absolute',
+                      top: 8,
+                      right: 8,
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--color-text-muted)',
+                      cursor: 'pointer',
+                      padding: 2,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      borderRadius: 4,
+                    }}
+                  >
+                    <X size={13} />
+                  </button>
                   <div style={{ fontSize: 12.5, fontWeight: 800, color: 'var(--color-text)', marginBottom: 3 }}>
                     {n.title}
                   </div>
@@ -156,9 +213,9 @@ export default function NotificationBell() {
                     {n.message}
                   </div>
                   <div style={{ fontSize: 10.5, color: 'var(--color-text-faint)', marginTop: 4 }}>
-                    {new Date(n.created_at).toLocaleString()}
+                    {new Date(n.created_at).toLocaleString()} {n.is_read ? '· Seen' : '· Unread'}
                   </div>
-                </button>
+                </div>
               ))}
             </div>
           )}
