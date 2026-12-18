@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import client from '../api/client';
 import ScoreBadge from '../components/ScoreBadge';
 import { useAuth } from '../contexts/AuthContext';
@@ -60,19 +60,14 @@ export default function Landing() {
   const [topStudents, setTopStudents] = useState([]);
 
   useEffect(() => {
-    if (!user) return;
     Promise.all([
       client.get('/leaderboard/stats'),
       client.get('/leaderboard/top'),
     ]).then(([s, t]) => {
-      setStats(s.data);
-      setTopStudents(t.data);
-    });
-  }, [user]);
-
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
+      setStats(s.data || { totalStudents: 0, totalAchievements: 0, totalHackathonWins: 0, totalInternships: 0 });
+      setTopStudents(Array.isArray(t.data) ? t.data : []);
+    }).catch(() => {});
+  }, []);
 
   return (
     <div className="lp">
@@ -98,7 +93,7 @@ export default function Landing() {
                 Form your team. Build your career at <strong>SIET</strong>.
               </p>
               <div className="lp-ctas">
-                <a href="http://110.172.151.102/" className="btn btn-primary btn-lg"><Rocket size={18} /> Sign In to Portal</a>
+                <Link to="/students" className="btn btn-primary btn-lg"><Rocket size={18} /> Explore Students</Link>
                 <Link to="/leaderboard" className="btn btn-secondary btn-lg"><Trophy size={18} /> Leaderboard</Link>
               </div>
             </div>

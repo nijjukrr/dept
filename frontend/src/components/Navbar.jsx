@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import SwitchMode from './ui/switch-mode';
@@ -10,9 +10,8 @@ import { AnnouncementImage } from '../utils/announcementHelpers';
 import './Navbar.css';
 
 export default function Navbar() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -71,12 +70,6 @@ export default function Navbar() {
 
   const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
 
-  const handleLogout = () => {
-    logout();
-    navigate('/');
-    setMenuOpen(false);
-  };
-
   const handleNewsMouseEnter = () => {
     if (newsHoverTimerRef.current) clearTimeout(newsHoverTimerRef.current);
     setNewsHoverOpen(true);
@@ -112,10 +105,6 @@ export default function Navbar() {
 
         <div className={`navbar-links ${menuOpen ? 'open' : ''}`}>
           {navLinks.map(link => {
-            // Hide student-only links from non-student accounts (Faculty / Admin)
-            if (link.studentOnly && (user?.is_admin || (user?.role && user?.role !== 'student'))) return null;
-            // Hide staff-only links (Students directory) from student accounts
-            if (link.staffOnly && (!user?.is_admin && (!user?.role || user?.role === 'student'))) return null;
 
             if (link.isNews) {
               return (
@@ -236,7 +225,6 @@ export default function Navbar() {
                 <div className="user-avatar-sm">{user.name?.[0] || '?'}</div>
                 <span className="user-name">{user.name?.split(' ')[0] || 'User'}</span>
               </Link>
-              <button className="btn btn-ghost btn-sm" onClick={handleLogout}>Logout</button>
             </div>
           )}
         </div>

@@ -1,57 +1,41 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { createContext, useContext, useState, useCallback } from 'react';
 import client from '../api/client';
 
 const AuthContext = createContext(null);
 
+const DEFAULT_PORTAL_USER = {
+  id: 'local-portal',
+  name: 'CSE Portal',
+  role: 'admin',
+  is_admin: true,
+  is_hod: true,
+  designation: 'HOD',
+  department: 'CSE',
+  must_change_password: false,
+};
+
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('SIET_user')); } catch { return null; }
-  });
+  const [user, setUser] = useState(DEFAULT_PORTAL_USER);
 
-  const login = useCallback(async (email, password) => {
-    const { data } = await client.post('/auth/login', { email, password });
-    localStorage.setItem('SIET_token', data.token);
-    localStorage.setItem('SIET_user', JSON.stringify(data.user));
-    setUser(data.user);
-    return data.user;
-  }, []);
-
-  const register = useCallback(async (formData) => {
-    const { data } = await client.post('/auth/register', formData);
-    localStorage.setItem('SIET_token', data.token);
-    localStorage.setItem('SIET_user', JSON.stringify(data.user));
-    setUser(data.user);
-    return data.user;
-  }, []);
-
-  const logout = useCallback(() => {
-    localStorage.removeItem('SIET_token');
-    localStorage.removeItem('SIET_user');
-    setUser(null);
-  }, []);
+  const login = useCallback(async () => DEFAULT_PORTAL_USER, []);
+  const register = useCallback(async () => DEFAULT_PORTAL_USER, []);
+  const logout = useCallback(() => {}, []);
 
   const refreshUser = useCallback(async () => {
-    if (!user) return;
     try {
       const { data } = await client.get(`/users/${user.id}`);
-      localStorage.setItem('SIET_user', JSON.stringify(data));
-      setUser(data);
-    } catch {}
-  }, [user]);
+      if (data?.id) setUser(data);
+    } catch {
+      // Keep default local portal user when offline/unseeded
+    }
+  }, [user.id]);
 
   const updateUserStats = useCallback(({ score, achievement_count }) => {
-    setUser(prev => {
-      if (!prev) return prev;
-      const updated = {
-        ...prev,
-        ...(score !== undefined ? { score } : {}),
-        ...(achievement_count !== undefined ? { achievement_count } : {})
-      };
-      try {
-        localStorage.setItem('SIET_user', JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+    setUser(prev => ({
+      ...prev,
+      ...(score !== undefined ? { score } : {}),
+      ...(achievement_count !== undefined ? { achievement_count } : {})
+    }));
   }, []);
 
   return (

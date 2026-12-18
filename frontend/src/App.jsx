@@ -1,11 +1,10 @@
-import { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { Suspense, lazy } from 'react';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { UndoDeleteProvider } from './contexts/UndoDeleteContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
-import MandatoryPasswordChangeModal from './components/MandatoryPasswordChangeModal';
 
 function lazyWithPreload(factory) {
   const Component = lazy(factory);
@@ -14,7 +13,6 @@ function lazyWithPreload(factory) {
 }
 
 const Landing = lazyWithPreload(() => import('./pages/Landing'));
-const Login = lazyWithPreload(() => import('./pages/Login'));
 const Profile = lazyWithPreload(() => import('./pages/Profile'));
 const Leaderboard = lazyWithPreload(() => import('./pages/Leaderboard'));
 const CompetitiveLeaderboard = lazyWithPreload(() => import('./pages/CompetitiveLeaderboard'));
@@ -29,7 +27,7 @@ const News = lazyWithPreload(() => import('./pages/News'));
 const ThemeSettings = lazyWithPreload(() => import('./pages/ThemeSettings'));
 
 const priorityPreloads = [Leaderboard, CompetitiveLeaderboard, Students, Updates, Platforms, News];
-const backgroundPreloads = [Landing, Login, Profile, Teams, Admin, Approvals, EditProfile, ThemeSettings];
+const backgroundPreloads = [Landing, Profile, Teams, Admin, Approvals, EditProfile, ThemeSettings];
 
 function preloadRoutes(routes) {
   routes.forEach((route) => {
@@ -44,59 +42,30 @@ if (typeof window !== 'undefined') {
   schedule(() => preloadRoutes(backgroundPreloads));
 }
 
-function ProtectedRoute({ children, adminOnly = false }) {
-  const { user } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
-  if (adminOnly && !user.is_admin) return <Navigate to="/" replace />;
-  return children;
-}
-
-function FacultyOnlyRoute({ children }) {
-  const { user } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
-  if (user.role !== 'faculty') return <Navigate to="/" replace />;
-  return children;
-}
-
-function StudentOnlyRoute({ children }) {
-  const { user } = useAuth();
-  if (!user) return <Navigate to="/login" replace />;
-  if (user.is_admin || (user.role && user.role !== 'student')) return <Navigate to="/" replace />;
-  return children;
-}
-
 function AppContent() {
-  const { user } = useAuth();
-  const location = useLocation();
-
-  const isStandalonePage = location.pathname === '/login';
-  const showHeaderFooter = Boolean(user) && !isStandalonePage;
-
   return (
     <>
-      <MandatoryPasswordChangeModal />
-      {showHeaderFooter && <Navbar />}
+      <Navbar />
       <Suspense fallback={<div className="p-4 text-center">Loading...</div>}>
         <Routes>
-          <Route path="/" element={user ? <Landing /> : <Navigate to="/login" replace />} />
-          <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
-          <Route path="/dashboard" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
-          <Route path="/updates" element={<StudentOnlyRoute><Updates /></StudentOnlyRoute>} />
-          <Route path="/news" element={<ProtectedRoute><News /></ProtectedRoute>} />
-          <Route path="/leaderboard" element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
+          <Route path="/" element={<Landing />} />
+          <Route path="/dashboard" element={<Landing />} />
+          <Route path="/updates" element={<Updates />} />
+          <Route path="/news" element={<News />} />
+          <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="/competitive-leaderboard" element={<Navigate to="/leaderboard?tab=competitive" replace />} />
-          <Route path="/platforms" element={<ProtectedRoute><Platforms /></ProtectedRoute>} />
-          <Route path="/teams" element={<ProtectedRoute><Teams /></ProtectedRoute>} />
-          <Route path="/students" element={<ProtectedRoute adminOnly><Students /></ProtectedRoute>} />
-          <Route path="/profile/:id" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-          <Route path="/edit-profile" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
-          <Route path="/theme" element={<ProtectedRoute><ThemeSettings /></ProtectedRoute>} />
-          <Route path="/admin" element={<ProtectedRoute adminOnly><Admin /></ProtectedRoute>} />
-          <Route path="/approvals" element={user?.role === 'faculty' ? <Navigate to="/admin?tab=approvals" replace /> : <Navigate to="/" replace />} />
-          <Route path="*" element={<Navigate to={user ? "/" : "/login"} replace />} />
+          <Route path="/platforms" element={<Platforms />} />
+          <Route path="/teams" element={<Teams />} />
+          <Route path="/students" element={<Students />} />
+          <Route path="/profile/:id" element={<Profile />} />
+          <Route path="/edit-profile" element={<EditProfile />} />
+          <Route path="/theme" element={<ThemeSettings />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/approvals" element={<Navigate to="/admin?tab=approvals" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-      {showHeaderFooter && <Footer />}
+      <Footer />
     </>
   );
 }

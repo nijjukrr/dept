@@ -82,7 +82,7 @@ export default function StudentActionModal({
                 type="email"
                 value={form.email}
                 onChange={e => set('email', e.target.value)}
-                placeholder="student@srishakthi.ac.in"
+                placeholder="student@example.com"
                 required
               />
             </div>

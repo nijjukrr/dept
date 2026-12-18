@@ -261,35 +261,5 @@ REVOKE ALL ON FUNCTION public.delete_faculty_member(uuid) FROM authenticated;
 GRANT EXECUTE ON FUNCTION public.delete_faculty_member(uuid) TO service_role;
 
 -- ═══════════════════════════════════════════════════════════════════════
--- 12. DEFAULT SEED ACCOUNTS (ADMIN & FACULTY)
--- ═══════════════════════════════════════════════════════════════════════
--- Passwords:
--- admin@siet.ac.in       -> password123
--- admin@srishakthi.ac.in -> admin123
--- hodcse@siet.ac.in      -> password123
-
-INSERT INTO public.users (email, password_hash, role)
-VALUES 
-  ('admin@siet.ac.in', '$2a$10$XQXxYahHVjcSNx4PRMgR7OtwSNIgfNxEMNU07lMxXjCLFbPF5EAN2', 'admin'),
-  ('admin@srishakthi.ac.in', '$2a$10$V/7BEyBLHIZXa5.AZcmRvOEI6hgCy.EWl6Dppy6uPDM47od1SRIee', 'admin'),
-  ('hodcse@siet.ac.in', '$2a$10$XQXxYahHVjcSNx4PRMgR7OtwSNIgfNxEMNU07lMxXjCLFbPF5EAN2', 'faculty')
-ON CONFLICT (email) DO NOTHING;
-
-INSERT INTO public.faculty (user_id, name, designation, department)
-SELECT id, 'Dr. HOD CSE', 'HOD & Professor', 'CSE'
-FROM public.users WHERE email = 'hodcse@siet.ac.in'
-ON CONFLICT (user_id) DO NOTHING;
-
-INSERT INTO public.faculty (user_id, name, designation, department)
-SELECT id, 'System Administrator', 'ADMIN', 'CSE'
-FROM public.users WHERE email = 'admin@siet.ac.in'
-ON CONFLICT (user_id) DO NOTHING;
-
-INSERT INTO public.faculty (user_id, name, designation, department)
-SELECT id, 'ADMIN', 'HOD', 'CSE'
-FROM public.users WHERE email = 'admin@srishakthi.ac.in'
-ON CONFLICT (user_id) DO NOTHING;
-
--- ═══════════════════════════════════════════════════════════════════════
--- COMPLETE! Your entire Inceptron database is ready in one clean file.
+-- COMPLETE! Schema setup ready (no default credentials seeded).
 -- ═══════════════════════════════════════════════════════════════════════

@@ -129,7 +129,7 @@ export default function ImportModal({ onClose, onImported, showToast }) {
 
               <h3 style={{ fontSize: 13, fontWeight: 700, marginBottom: 8, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Example Row</h3>
               <div style={{ background: 'var(--bg-primary)', border: '1.5px solid var(--border)', borderRadius: 'var(--radius-sm)', padding: '12px 18px', fontFamily: 'monospace', fontSize: 12, overflowX: 'auto', color: 'var(--color-text-muted)' }}>
-                MITHUNEESH K, 714025104144, mithuneesh@srishakthi.ac.in, CSE-C, 2025-2029, 2006-10-24
+                STUDENT NAME, 714025104001, student@example.com, CSE-A, 2025-2029, 2006-01-15
               </div>
             </div>
 

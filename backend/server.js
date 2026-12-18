@@ -15,7 +15,7 @@ app.set('trust proxy', trustProxyVal);
 const allowedOrigins = process.env.FRONTEND_URL
   ? process.env.FRONTEND_URL.split(',').map(s => s.trim()).filter(Boolean)
   : [];
-const isDev = (process.env.NODE_ENV === 'development' || process.env.APP_ENV === 'development') && !process.env.FRONTEND_URL;
+const isDev = !process.env.FRONTEND_URL || process.env.NODE_ENV === 'development' || process.env.APP_ENV === 'development';
 
 app.use(cors((req, callback) => {
   const origin = req.header('Origin');
@@ -35,10 +35,26 @@ app.use(cors((req, callback) => {
 
 app.use(express.json());
 
+// Authless local portal mode: attach default portal user context for requests
+app.use((req, _res, next) => {
+  if (!req.user) {
+    req.user = {
+      id: 'local-portal',
+      role: 'admin',
+      is_admin: true,
+      is_hod: true,
+      department: 'CSE',
+      designation: 'HOD',
+      name: 'CSE Portal',
+      must_change_password: false,
+    };
+  }
+  next();
+});
+
 // Routes
 const asRouter = (loadedModule) => loadedModule.router || loadedModule.default || loadedModule;
 
-app.use('/api/auth', asRouter(require('./routes/auth')));
 app.use('/api/users', asRouter(require('./routes/users')));
 app.use('/api/achievements', asRouter(require('./routes/achievements')));
 app.use('/api/leaderboard', asRouter(require('./routes/leaderboard')));
