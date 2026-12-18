@@ -1,6 +1,6 @@
 const jwt = require('jsonwebtoken');
 const { supabase } = require('../db/supabase');
-const JWT_SECRET = process.env.JWT_SECRET || 'cse_portal_inmemory_jwt_secret_2026';
+const { JWT_SECRET } = require('../config/jwt');
 
 const authMiddleware = async (req, res, next) => {
   if (req.user) return next();

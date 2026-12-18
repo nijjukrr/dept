@@ -149,21 +149,46 @@ async function fetchUnstopJobs() {
       mode: item.region || 'Full Time',
     }));
 
-    return liveJobs.length > 0 ? liveJobs : mockJobs;
+    if (liveJobs.length > 0) return liveJobs;
+
+    // Fallback to public Remotive software-dev API before curated campus drives
+    const remRes = await fetch('https://remotive.com/api/remote-jobs?category=software-dev&limit=8');
+    if (remRes.ok) {
+      const remData = await remRes.json();
+      const remJobs = (remData?.jobs || []).slice(0, 8).map((j) => ({
+        id: `remotive-${j.id}`,
+        title: j.title,
+        company: j.company_name || 'Tech Company',
+        type: j.job_type || 'Full Time',
+        location: j.candidate_required_location || 'Remote',
+        package: j.salary || 'Competitive CTC',
+        tags: (j.tags || ['Software', 'Engineering']).slice(0, 4),
+        link: j.url || 'https://remotive.com',
+        logo: j.company_logo || '💼',
+        deadline: 'Rolling Open',
+        description: stripHtml(j.description || '').slice(0, 260),
+        source: 'remotive',
+        difficulty: 'Entry Level',
+        mode: 'Remote / Full Time',
+      }));
+      if (remJobs.length > 0) return remJobs;
+    }
+
+    return curatedCampusJobs;
   } catch (e) {
-    console.error('Unstop jobs fetch failed:', e.message);
-    return mockJobs;
+    console.error('Live jobs fetch failed:', e.message);
+    return curatedCampusJobs;
   }
 }
 
-// ─── Mock fallbacks ────────────────────────────────────────────────────────
-const mockJobs = [
-  { id: 'j1', title: 'Associate Software Engineer', company: 'Zoho Corporation', location: 'Chennai, TN', type: 'Full Time', package: '₹6.5–10 LPA', tags: ['Java', 'JavaScript', 'Python'], link: 'https://careers.zoho.com', logo: '🟠', deadline: '2026-05-31', description: 'Off-campus drive for CSE batch. Build products used by millions. ZEAL test required.' },
-  { id: 'j2', title: 'System Engineer', company: 'TCS', location: 'Pan India', type: 'Full Time', package: '₹3.36 LPA', tags: ['Java', 'SQL', 'Problem Solving'], link: 'https://ibegin.tcs.com', logo: '🔵', deadline: '2026-05-15', description: 'CSE batch off-campus. TCS NQT exam. Multiple locations. Good learning environment.' },
-  { id: 'j3', title: 'Software Developer — CSE Freshers', company: 'Freshworks', location: 'Chennai, TN', type: 'Full Time', package: '₹12–15 LPA', tags: ['Ruby', 'React', 'PostgreSQL'], link: 'https://www.freshworks.com/careers/', logo: '🌿', deadline: '2026-04-30', description: 'FAANG-level product company. Competitive package, global exposure, and great work culture.' },
-  { id: 'j4', title: 'Graduate Engineer Trainee (CSE)', company: 'HCL Technologies', location: 'Coimbatore / Chennai', type: 'Full Time', package: '₹3.84–4.5 LPA', tags: ['C++', 'Java', 'Cloud'], link: 'https://careers.hcltech.com', logo: '🟢', deadline: '2026-06-15', description: 'Large MNC with strong Tamil Nadu presence. Excellent training program for freshers.' },
-  { id: 'j5', title: 'SDE-1 (Frontend)', company: 'Chargebee', location: 'Chennai (Hybrid)', type: 'Full Time', package: '₹10–14 LPA', tags: ['React', 'TypeScript', 'REST APIs'], link: 'https://chargebee.com/careers', logo: '⚡', deadline: '2026-05-20', description: 'Growing SaaS company. Work on billing and subscription management interfaces used globally.' },
-  { id: 'j6', title: 'Data Analyst — Fresher', company: 'Cognizant', location: 'Bangalore / Hybrid', type: 'Full Time', package: '₹4.5–6 LPA', tags: ['SQL', 'Power BI', 'Python'], link: 'https://careers.cognizant.com', logo: '💙', deadline: '2026-05-28', description: 'Work on business intelligence and reporting for Fortune 500 clients. GenC Analyst track.' },
+// ─── Curated campus fallback (only if all external feeds are unreachable) ─────
+const curatedCampusJobs = [
+  { id: 'j1', title: 'Associate Software Engineer', company: 'Zoho Corporation', location: 'Chennai, TN', type: 'Full Time', package: '₹6.5–10 LPA', tags: ['Java', 'JavaScript', 'Python'], link: 'https://careers.zoho.com', logo: '🟠', deadline: 'Rolling Open', source: 'curated_fallback', description: 'Off-campus drive for CSE batch. Build products used by millions. ZEAL test required.' },
+  { id: 'j2', title: 'System Engineer', company: 'TCS', location: 'Pan India', type: 'Full Time', package: '₹3.36–7 LPA', tags: ['Java', 'SQL', 'Problem Solving'], link: 'https://ibegin.tcs.com', logo: '🔵', deadline: 'Rolling Open', source: 'curated_fallback', description: 'CSE batch campus hiring via TCS NQT / Digital / Prime tracks.' },
+  { id: 'j3', title: 'Software Developer — CSE Freshers', company: 'Freshworks', location: 'Chennai, TN', type: 'Full Time', package: '₹12–15 LPA', tags: ['Ruby', 'React', 'PostgreSQL'], link: 'https://www.freshworks.com/careers/', logo: '🌿', deadline: 'Rolling Open', source: 'curated_fallback', description: 'SaaS product company hiring strong DSA and full-stack freshers.' },
+  { id: 'j4', title: 'Graduate Engineer Trainee (CSE)', company: 'HCL Technologies', location: 'Coimbatore / Chennai', type: 'Full Time', package: '₹3.84–4.5 LPA', tags: ['C++', 'Java', 'Cloud'], link: 'https://careers.hcltech.com', logo: '🟢', deadline: 'Rolling Open', source: 'curated_fallback', description: 'Engineering fresher intake across Tamil Nadu & pan-India centers.' },
+  { id: 'j5', title: 'SDE-1 (Frontend / Full Stack)', company: 'Chargebee', location: 'Chennai (Hybrid)', type: 'Full Time', package: '₹10–14 LPA', tags: ['React', 'TypeScript', 'REST APIs'], link: 'https://chargebee.com/careers', logo: '⚡', deadline: 'Rolling Open', source: 'curated_fallback', description: 'Global SaaS billing platform hiring CSE graduates.' },
+  { id: 'j6', title: 'Programmer Analyst Trainee', company: 'Cognizant', location: 'Coimbatore / Bangalore', type: 'Full Time', package: '₹4.5–6.75 LPA', tags: ['Java', 'SQL', 'Python'], link: 'https://careers.cognizant.com', logo: '💙', deadline: 'Rolling Open', source: 'curated_fallback', description: 'GenC / GenC Next developer & analyst hiring track.' },
 ];
 
 // ─── Public API ────────────────────────────────────────────────────────────

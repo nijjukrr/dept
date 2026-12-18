@@ -644,7 +644,8 @@ test('29. Achievement mutation does not global-flush unrelated cache', () => {
     assert.strictEqual(resBody.announcement.title, 'Hackathon Alert');
     assert.strictEqual(resBody.announcement.is_important, false);
 
-    // 53B. Admin creates important announcement
+    // 53B. Admin creates important announcement (ensure strictly newer timestamp than 53A)
+    await new Promise((r) => setTimeout(r, 15));
     await runCall({
       method: 'POST',
       url: '/',

@@ -5,6 +5,24 @@ const cors = require('cors');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=()');
+  next();
+});
+
+if (process.env.NODE_ENV === 'production') {
+  if (!process.env.FRONTEND_URL) {
+    console.warn('⚠️  [CORS] FRONTEND_URL is not set in production; permissive dev CORS fallback active.');
+  }
+  if (!process.env.REDIS_URL) {
+    console.warn('⚠️  [REDIS] REDIS_URL is not set; rate limiting & caches use local process memory.');
+  }
+}
+
 // Trust proxy topology configuration: defaults to false in unconfigured local/dev mode to prevent synthetic header spoofing.
 // In Staging/Production environments behind PaaS load balancers (e.g. Render / Cloudflare / Nginx), set TRUST_PROXY=1 in env.
 const trustProxyVal = process.env.TRUST_PROXY
@@ -33,7 +51,7 @@ app.use(cors((req, callback) => {
   });
 }));
 
-app.use(express.json());
+app.use(express.json({ limit: '2mb' }));
 
 // Routes
 const asRouter = (loadedModule) => loadedModule.router || loadedModule.default || loadedModule;

@@ -3,7 +3,8 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { supabase } = require('../db/supabase');
-const JWT_SECRET = process.env.JWT_SECRET || 'cse_portal_inmemory_jwt_secret_2026';
+const { JWT_SECRET } = require('../config/jwt');
+const ALLOWED_CLASSES = new Set(['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E']);
 
 const LOGIN_ALIASES = {
   admin: 'admin@cse.portal',
@@ -21,10 +22,20 @@ const DUMMY_HASH = bcrypt.hashSync('inceptron_dummy_password_protection_hash_202
 
 // ─── POST /api/auth/register ──────────────────────────────────────────────────
 router.post('/register', async (req, res) => {
-  const { name, roll_no, year, class: cls, email, password, github, linkedin, bio } = req.body;
+  if (process.env.NODE_ENV === 'production' && process.env.ALLOW_PUBLIC_REGISTRATION !== 'true') {
+    return res.status(403).json({ error: 'Public self-registration is disabled. Contact your Class Advisor or HOD.' });
+  }
+
+  const { name, roll_no, reg_no, year, class: cls, batch, email, password, github, linkedin, bio } = req.body;
 
   if (!name || !roll_no || !year || !cls || !email || !password) {
     return res.status(400).json({ error: 'All required fields must be filled.' });
+  }
+  if (!ALLOWED_CLASSES.has(cls)) {
+    return res.status(400).json({ error: 'Invalid class section. Choose CSE-A through CSE-E.' });
+  }
+  if (String(password).length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
   }
 
   // Check if email already in users or roll_no already in students
@@ -51,12 +62,15 @@ router.post('/register', async (req, res) => {
   }
 
   // 2. Insert student profile
+  const derivedBatch = batch || (parseInt(year) === 2 ? '2025-2029' : parseInt(year) === 1 ? '2026-2030' : '2025-2029');
   const { error: profileErr } = await supabase.from('students').insert({
     user_id: newUser.id,
     name: name.trim().toUpperCase(),
     roll_no: roll_no.trim().toUpperCase(),
+    reg_no: reg_no ? String(reg_no).trim() : null,
     year: parseInt(year),
     class: cls,
+    batch: derivedBatch,
     github: github || null,
     linkedin: linkedin || null,
     bio: bio || null,

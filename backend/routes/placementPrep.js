@@ -3,6 +3,7 @@ const router = express.Router();
 const { supabase } = require('../db/supabase');
 const { authMiddleware } = require('../middleware/auth');
 const { calculateUserCompetitiveScore } = require('../services/competitiveScoreService');
+const { syncPlatform } = require('../services/platformSyncService');
 const {
   PLACEMENT_COMPANIES,
   PROBLEM_BY_ID,
@@ -732,6 +733,18 @@ router.get('/staff/overview', authMiddleware, async (req, res) => {
     const readyCount = studentSummaries.filter((r) => r.ready).length;
     const activeCoders = studentSummaries.filter((r) => r.combinedTotalSolved > 0 || r.connectedCount > 0).length;
 
+    // Aggregate average topic mastery across the cohort so Advisors & HOD see top weak DSA areas
+    const skillSums = new Map();
+    for (const st of (students || [])) {
+      const core = buildCoreAnalytics(progressByUser.get(st.user_id) || [], connsByUser.get(st.user_id) || [], todayStr);
+      for (const sk of core.skillsBreakdown) {
+        skillSums.set(sk.name, (skillSums.get(sk.name) || 0) + sk.pct);
+      }
+    }
+    const cohortSkillsSummary = [...skillSums.entries()]
+      .map(([name, sum]) => ({ name, avgPct: total > 0 ? Math.round(sum / total) : 0 }))
+      .sort((a, b) => a.avgPct - b.avgPct);
+
     res.json({
       success: true,
       scope: isAdmin ? 'DEPARTMENT' : (req.user.advising_class || 'CLASS'),
@@ -742,6 +755,7 @@ router.get('/staff/overview', authMiddleware, async (req, res) => {
         readyCount,
         activeCoders,
       },
+      cohortSkillsSummary,
       students: studentSummaries,
     });
   } catch (err) {
@@ -837,6 +851,68 @@ router.post('/toggle', authMiddleware, async (req, res) => {
   }
 });
 
+async function syncLeetCodeAcSubmissions(userId, handle) {
+  const gqlRes = await fetch('https://leetcode.com/graphql', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Referer': 'https://leetcode.com',
+    },
+    body: JSON.stringify({
+      query: `query recentAcSubmissions($username: String!, $limit: Int!) {
+        recentAcSubmissionList(username: $username, limit: $limit) {
+          id
+          title
+          titleSlug
+          timestamp
+        }
+      }`,
+      variables: { username: handle, limit: 50 },
+    }),
+  });
+
+  if (!gqlRes.ok) {
+    throw new Error('Could not reach LeetCode to sync recent submissions.');
+  }
+
+  const gqlJson = await gqlRes.json();
+  const acList = gqlJson?.data?.recentAcSubmissionList || [];
+  const solvedSlugDates = new Map();
+  for (const sub of acList) {
+    if (!sub?.titleSlug) continue;
+    const d = sub.timestamp ? toDateStr(new Date(Number(sub.timestamp) * 1000)) : toDateStr(new Date());
+    if (!solvedSlugDates.has(sub.titleSlug)) {
+      solvedSlugDates.set(sub.titleSlug, d);
+    }
+  }
+
+  const rowsToUpsert = [];
+  for (const c of PLACEMENT_COMPANIES) {
+    for (const p of c.problems) {
+      if (solvedSlugDates.has(p.slug)) {
+        rowsToUpsert.push({
+          id: `prep_${userId}_${p.id}`,
+          user_id: userId,
+          company_id: c.id,
+          problem_id: p.id,
+          xp: p.xp,
+          solved_date: solvedSlugDates.get(p.slug),
+          solved_at: new Date().toISOString(),
+        });
+      }
+    }
+  }
+
+  if (rowsToUpsert.length > 0) {
+    const { error } = await supabase
+      .from('placement_prep_progress')
+      .upsert(rowsToUpsert, { onConflict: 'user_id,problem_id' });
+    if (error) throw new Error('Failed to save synced LeetCode solves.');
+  }
+
+  return rowsToUpsert.length;
+}
+
 // ─── POST /api/placement-prep/sync-leetcode ───────────────────────────────────
 router.post('/sync-leetcode', authMiddleware, async (req, res) => {
   try {
@@ -851,75 +927,62 @@ router.post('/sync-leetcode', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'Connect your LeetCode handle on the Platforms page first.' });
     }
 
-    const gqlRes = await fetch('https://leetcode.com/graphql', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Referer': 'https://leetcode.com',
-      },
-      body: JSON.stringify({
-        query: `query recentAcSubmissions($username: String!, $limit: Int!) {
-          recentAcSubmissionList(username: $username, limit: $limit) {
-            id
-            title
-            titleSlug
-            timestamp
-          }
-        }`,
-        variables: { username: lcConn.handle, limit: 50 },
-      }),
-    });
-
-    if (!gqlRes.ok) {
-      return res.status(502).json({ error: 'Could not reach LeetCode to sync recent submissions.' });
-    }
-
-    const gqlJson = await gqlRes.json();
-    const acList = gqlJson?.data?.recentAcSubmissionList || [];
-    const solvedSlugDates = new Map();
-    for (const sub of acList) {
-      if (!sub?.titleSlug) continue;
-      const d = sub.timestamp ? toDateStr(new Date(Number(sub.timestamp) * 1000)) : toDateStr(new Date());
-      if (!solvedSlugDates.has(sub.titleSlug)) {
-        solvedSlugDates.set(sub.titleSlug, d);
-      }
-    }
-
-    const rowsToUpsert = [];
-    for (const c of PLACEMENT_COMPANIES) {
-      for (const p of c.problems) {
-        if (solvedSlugDates.has(p.slug)) {
-          rowsToUpsert.push({
-            id: `prep_${req.user.id}_${p.id}`,
-            user_id: req.user.id,
-            company_id: c.id,
-            problem_id: p.id,
-            xp: p.xp,
-            solved_date: solvedSlugDates.get(p.slug),
-            solved_at: new Date().toISOString(),
-          });
-        }
-      }
-    }
-
-    if (rowsToUpsert.length > 0) {
-      const { error } = await supabase
-        .from('placement_prep_progress')
-        .upsert(rowsToUpsert, { onConflict: 'user_id,problem_id' });
-      if (error) return res.status(500).json({ error: 'Failed to save synced LeetCode solves.' });
-    }
-
+    const syncedCount = await syncLeetCodeAcSubmissions(req.user.id, lcConn.handle);
     const payload = await buildTrackerPayload(req.user.id);
     res.json({
       ...payload,
-      syncedCount: rowsToUpsert.length,
-      message: rowsToUpsert.length > 0
-        ? `Synced ${rowsToUpsert.length} solved company problems from LeetCode (@${lcConn.handle})!`
+      syncedCount,
+      message: syncedCount > 0
+        ? `Synced ${syncedCount} solved problems from LeetCode (@${lcConn.handle})!`
         : `No matching recent submissions found on @${lcConn.handle}. Solve any problem and sync or check it off manually.`,
     });
   } catch (err) {
     console.error('Placement prep LeetCode sync error:', err);
-    res.status(500).json({ error: 'Failed to sync recent submissions from LeetCode.' });
+    res.status(502).json({ error: err.message || 'Failed to sync recent submissions from LeetCode.' });
+  }
+});
+
+// ─── POST /api/placement-prep/sync-all ────────────────────────────────────────
+// Syncs all connected platforms (LeetCode, Codeforces, GeeksforGeeks, HackerRank) + matches LeetCode ACs
+router.post('/sync-all', authMiddleware, async (req, res) => {
+  try {
+    const { data: conns } = await supabase
+      .from('student_platform_connections')
+      .select('platform_code, handle')
+      .eq('user_id', req.user.id);
+
+    const activeConns = (conns || []).filter((c) => c.handle);
+    if (activeConns.length === 0) {
+      return res.status(400).json({ error: 'Connect at least one coding platform (LeetCode, Codeforces, GfG, or HackerRank) on the Platforms page first.' });
+    }
+
+    const syncedNames = [];
+    let lcAcMatches = 0;
+
+    await Promise.allSettled(activeConns.map(async (conn) => {
+      try {
+        await syncPlatform(req.user.id, conn.platform_code, { force: true });
+        syncedNames.push(conn.platform_code);
+      } catch { /* keep non-blocking per platform */ }
+      if (conn.platform_code === 'leetcode') {
+        try {
+          lcAcMatches = await syncLeetCodeAcSubmissions(req.user.id, conn.handle);
+        } catch { /* non-blocking if external GraphQL throttles */ }
+      }
+    }));
+
+    const payload = await buildTrackerPayload(req.user.id);
+    res.json({
+      ...payload,
+      syncedPlatforms: syncedNames,
+      syncedCount: lcAcMatches,
+      message: syncedNames.length > 0
+        ? `Synced ${syncedNames.join(', ')} profiles${lcAcMatches > 0 ? ` (+${lcAcMatches} LeetCode AC sheet matches)` : ''}!`
+        : 'Platform profiles refreshed cleanly.',
+    });
+  } catch (err) {
+    console.error('Multi-platform sync error:', err);
+    res.status(500).json({ error: 'Failed to sync connected coding platforms.' });
   }
 });
 
