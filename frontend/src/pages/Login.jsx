@@ -265,12 +265,12 @@ export default function Login() {
                     type="button"
                     className="auth-07-demo-btn"
                     disabled={loading}
-                    onClick={() => performLogin('714025104001', 'student123')}
+                    onClick={() => performLogin('25CSE173', 'student123')}
                   >
                     <span className="auth-07-demo-badge">
                       <Users size={14} /> Student
                     </span>
-                    <span className="auth-07-demo-val">714025104001</span>
+                    <span className="auth-07-demo-val">25CSE173 · 714025104173</span>
                   </button>
                 </div>
               </div>

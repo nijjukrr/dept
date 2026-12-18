@@ -123,6 +123,7 @@ export default function OdSection() {
         user_id: student.user_id,
         name: student.name,
         roll_no: student.roll_no,
+        reg_no: student.reg_no,
         class: student.class,
         batch: student.batch,
         role: prev.length === 0 ? 'Team Leader' : 'Member',
@@ -439,7 +440,7 @@ export default function OdSection() {
                       }}>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text)' }}>{m.name}</div>
-                          <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{m.roll_no} · {m.class}</div>
+                          <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{m.roll_no}{m.reg_no && m.reg_no !== m.roll_no ? ` (${m.reg_no})` : ''} · {m.class}</div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                           <input
@@ -502,7 +503,7 @@ export default function OdSection() {
                     }}>
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text)' }}>{s.name}</div>
-                        <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{s.roll_no} · {s.class} · {s.batch}</div>
+                        <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{s.roll_no}{s.reg_no && s.reg_no !== s.roll_no ? ` (${s.reg_no})` : ''} · {s.class} · {s.batch}</div>
                       </div>
                       <button
                         type="button"

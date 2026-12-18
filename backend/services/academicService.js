@@ -70,7 +70,7 @@ async function getCGPALeaderboard(filters = {}) {
 
   if (search && search.trim()) {
     const q = search.trim();
-    query = query.or(`name.ilike.%${q}%,roll_no.ilike.%${q}%`);
+    query = query.or(`name.ilike.%${q}%,roll_no.ilike.%${q}%,reg_no.ilike.%${q}%`);
   }
 
   // If filtered by class, order by class_rank primarily, else batch_rank
@@ -158,30 +158,40 @@ async function getStudentAcademicDetails(rollNo) {
   if (!rollNo) return null;
   const normalizedRoll = rollNo.trim().toUpperCase();
 
-  const [studentRes, semestersRes, coursesRes] = await Promise.all([
-    supabase
+  let studentRes = await supabase
+    .from('academic_students')
+    .select('*')
+    .ilike('roll_no', normalizedRoll)
+    .maybeSingle();
+
+  if (!studentRes.data) {
+    studentRes = await supabase
       .from('academic_students')
       .select('*')
-      .ilike('roll_no', normalizedRoll)
-      .maybeSingle(),
-    supabase
-      .from('student_semester_results')
-      .select('*')
-      .ilike('roll_no', normalizedRoll)
-      .order('semester', { ascending: true }),
-    supabase
-      .from('student_course_results')
-      .select('*')
-      .ilike('roll_no', normalizedRoll)
-      .order('course_semester', { ascending: true })
-      .order('course_code', { ascending: true })
-  ]);
+      .or(`reg_no.ilike.${normalizedRoll},institution_roll_no.ilike.${normalizedRoll}`)
+      .maybeSingle();
+  }
 
   if (studentRes.error || !studentRes.data) {
     return null;
   }
 
   const student = studentRes.data;
+  const canonicalRoll = student.roll_no || normalizedRoll;
+
+  const [semestersRes, coursesRes] = await Promise.all([
+    supabase
+      .from('student_semester_results')
+      .select('*')
+      .ilike('roll_no', canonicalRoll)
+      .order('semester', { ascending: true }),
+    supabase
+      .from('student_course_results')
+      .select('*')
+      .ilike('roll_no', canonicalRoll)
+      .order('course_semester', { ascending: true })
+      .order('course_code', { ascending: true })
+  ]);
   let signedPhotoUrl = null;
   if (student.photo_path) {
     signedPhotoUrl = await getSignedPhotoUrl(student.photo_path, 3600);

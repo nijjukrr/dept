@@ -357,11 +357,13 @@ export default function Profile() {
                 {user.role === 'student' && <span className={`badge tier-${(rank || 'bronze').toLowerCase()}`}>{rank} Tier</span>}
                 {user.is_admin && <span className="badge badge-gold" style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Shield size={14} /> {user.role === 'admin' ? 'Admin' : 'Faculty'}</span>}
               </div>
-              <div className="profile-meta">
+              <div className="profile-meta" style={{ flexWrap: 'wrap' }}>
                 {user.class && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><Book size={14} /> {user.class}</span>}
-                {user.class && <span style={{ opacity: 0.5 }}>•</span>}
-                {user.batch && <span>{user.batch}</span>}
-                {user.batch && <span style={{ opacity: 0.5 }}>•</span>}
+                {user.roll_no && <><span style={{ opacity: 0.5 }}>•</span><span style={{ fontFamily: 'monospace', fontWeight: 700 }}>Roll: {user.roll_no}</span></>}
+                {user.reg_no && user.reg_no !== user.roll_no && <><span style={{ opacity: 0.5 }}>•</span><span style={{ fontFamily: 'monospace' }}>Reg: {user.reg_no}</span></>}
+                {user.class_teacher && <><span style={{ opacity: 0.5 }}>•</span><span>Teacher: <strong>{user.class_teacher}</strong></span></>}
+                {user.batch && <><span style={{ opacity: 0.5 }}>•</span><span>{user.batch}</span></>}
+                <span style={{ opacity: 0.5 }}>•</span>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}><GraduationCap size={14} /> Sri Shakthi Institute, Coimbatore</span>
               </div>
 

@@ -17,15 +17,29 @@ const isConfigured = Boolean(
   !rawKey.includes('placeholder')
 );
 
-function getHyphenSection(rollNo) {
-  if (!rollNo || typeof rollNo !== 'string') return 'CSE-A';
-  const match = rollNo.trim().match(/(\d{3})$/);
-  if (!match) return 'CSE-A';
-  const num = parseInt(match[1], 10);
-  if (num >= 1 && num <= 64) return 'CSE-A';
-  if (num >= 65 && num <= 125) return 'CSE-B';
-  if (num >= 126 && num <= 188) return 'CSE-C';
-  if (num >= 189 && num <= 240) return 'CSE-D';
+function toClassRollNo(regNo) {
+  const str = String(regNo || '').trim().toUpperCase();
+  const fullMatch = str.match(/7140(\d{2})104(\d{3})$/);
+  if (fullMatch) return `${fullMatch[1]}CSE${fullMatch[2]}`;
+  const tailMatch = str.match(/(\d{3})$/);
+  if (tailMatch) return `25CSE${tailMatch[1]}`;
+  return str;
+}
+
+const SECTION_CLASSES = ['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E'];
+const CLASS_TEACHER_MAP = {
+  'CSE-A': 'ADVISOR CSE-A',
+  'CSE-B': 'ADVISOR CSE-B',
+  'CSE-C': 'ADVISOR CSE-C',
+  'CSE-D': 'ADVISOR CSE-D',
+  'CSE-E': 'ADVISOR CSE-E',
+};
+
+function getClassBySortedIndex(idx) {
+  if (idx < 60) return 'CSE-A';
+  if (idx < 120) return 'CSE-B';
+  if (idx < 180) return 'CSE-C';
+  if (idx < 240) return 'CSE-D';
   return 'CSE-E';
 }
 
@@ -112,9 +126,11 @@ function createInMemorySupabase() {
       if (!stu) continue;
       const row = {
         roll_no: stu.roll_no,
+        reg_no: stu.reg_no || stu.institution_roll_no || '',
         user_id: stu.user_id,
         name: stu.name,
         class: stu.class,
+        class_teacher: stu.class_teacher || CLASS_TEACHER_MAP[stu.class] || '',
         batch: stu.batch,
         photo_path: stu.photo_path || '',
         identity_status: stu.identity_status || 'exact_name_match',
@@ -172,21 +188,22 @@ function createInMemorySupabase() {
 
       for (const sem of (seed.semesters || [])) {
         if (!sem.roll_no) continue;
-        const roll = String(sem.roll_no).trim().toUpperCase();
-        const section = getHyphenSection(roll);
-        if (!seenStudents.has(roll)) {
-          const cleanName = String(sem.name || roll).trim();
-          seenStudents.set(roll, {
-            roll_no: roll,
+        const regNo = String(sem.roll_no).trim().toUpperCase();
+        const classRollNo = toClassRollNo(regNo);
+        if (!seenStudents.has(regNo)) {
+          const cleanName = String(sem.name || regNo).trim();
+          seenStudents.set(regNo, {
+            reg_no: regNo,
+            roll_no: classRollNo,
             name: cleanName,
-            class: section,
             batch: '2025-2029',
             pdf_page: sem.source_rank || 1,
           });
         }
 
         tables.student_semester_results.push({
-          roll_no: roll,
+          roll_no: classRollNo,
+          reg_no: regNo,
           semester: sem.semester,
           exam_session: sem.exam_session,
           sgpa: sem.sgpa,
@@ -199,9 +216,12 @@ function createInMemorySupabase() {
         });
       }
 
-      for (const stu of seenStudents.values()) {
+      const sortedStudents = [...seenStudents.values()].sort((a, b) => a.reg_no.localeCompare(b.reg_no));
+      sortedStudents.forEach((stu, idx) => {
+        const section = getClassBySortedIndex(idx);
+        const classTeacher = CLASS_TEACHER_MAP[section] || '';
         tables.users.push({
-          id: stu.roll_no,
+          id: stu.reg_no,
           email: `${stu.roll_no.toLowerCase()}@cse.portal`,
           password_hash: studentHash,
           role: 'student',
@@ -209,33 +229,38 @@ function createInMemorySupabase() {
           created_at: new Date().toISOString(),
         });
         tables.students.push({
-          user_id: stu.roll_no,
+          user_id: stu.reg_no,
           name: stu.name,
           roll_no: stu.roll_no,
-          reg_no: stu.roll_no,
+          reg_no: stu.reg_no,
           year: 1,
-          class: stu.class,
+          class: section,
+          class_teacher: classTeacher,
           batch: stu.batch,
         });
         tables.academic_students.push({
           roll_no: stu.roll_no,
-          user_id: stu.roll_no,
-          umis_no: stu.roll_no,
+          reg_no: stu.reg_no,
+          user_id: stu.reg_no,
+          umis_no: stu.reg_no,
           name: stu.name,
           email: '',
-          class: stu.class,
+          class: section,
+          class_teacher: classTeacher,
           batch: stu.batch,
-          institution_roll_no: stu.roll_no,
+          institution_roll_no: stu.reg_no,
           photo_path: '',
           pdf_page: stu.pdf_page,
           identity_status: 'exact_name_match',
         });
-      }
+      });
 
       for (const c of (seed.courses || [])) {
         if (!c.roll_no) continue;
+        const regNo = String(c.roll_no).trim().toUpperCase();
         tables.student_course_results.push({
-          roll_no: String(c.roll_no).trim().toUpperCase(),
+          roll_no: toClassRollNo(regNo),
+          reg_no: regNo,
           course_semester: c.course_semester,
           exam_session: c.exam_session,
           course_code: c.course_code,
@@ -602,7 +627,7 @@ async function getUserWithScore(id) {
   if (authUser.role === 'student') {
     const { data } = await supabase
       .from('students')
-      .select('name, roll_no, reg_no, year, class, batch, date_of_birth, bio, github, linkedin, avatar_url, phone, phone_public, dob_public, instagram, twitter, portfolio')
+      .select('name, roll_no, reg_no, year, class, class_teacher, batch, date_of_birth, bio, github, linkedin, avatar_url, phone, phone_public, dob_public, instagram, twitter, portfolio')
       .eq('user_id', id)
       .maybeSingle();
     profile = data || {};

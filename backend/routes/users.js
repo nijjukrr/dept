@@ -30,13 +30,13 @@ router.get('/', optionalAuthMiddleware, async (req, res) => {
   // Build profile query with filters and exact total count
   let profilesQuery = supabase
     .from('students')
-    .select('user_id, name, roll_no, class, batch, year, github, linkedin, avatar_url', { count: 'exact' });
+    .select('user_id, name, roll_no, reg_no, class, class_teacher, batch, year, github, linkedin, avatar_url', { count: 'exact' });
 
   if (classFilter) profilesQuery = profilesQuery.eq('class', classFilter);
   if (batch) profilesQuery = profilesQuery.eq('batch', batch);
   if (search && search.trim()) {
     const q = search.trim();
-    profilesQuery = profilesQuery.or(`name.ilike.%${q}%,roll_no.ilike.%${q}%`);
+    profilesQuery = profilesQuery.or(`name.ilike.%${q}%,roll_no.ilike.%${q}%,reg_no.ilike.%${q}%`);
   }
 
   profilesQuery = profilesQuery.order('name');
@@ -85,7 +85,9 @@ router.get('/', optionalAuthMiddleware, async (req, res) => {
     email: emailMap[s.user_id] || '',
     name: s.name,
     roll_no: s.roll_no,
+    reg_no: s.reg_no || s.roll_no,
     class: s.class,
+    class_teacher: s.class_teacher || '',
     batch: s.batch,
     year: s.year,
     github: s.github,

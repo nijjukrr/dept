@@ -118,11 +118,12 @@ router.post('/login', loginIpLimiter, loginIdentifierLimiter, async (req, res) =
   if (byEmail) {
     authUser = byEmail;
   } else {
+    const lookupKey = identifier.replace(/@cse\.portal$/i, '').trim();
     // 2. Try to find by roll_no in 'students' table
     const { data: byRollNo } = await supabase
       .from('students')
       .select('user_id')
-      .ilike('roll_no', identifier.toUpperCase())
+      .ilike('roll_no', lookupKey.toUpperCase())
       .maybeSingle();
 
     if (byRollNo) {
@@ -132,7 +133,7 @@ router.post('/login', loginIpLimiter, loginIdentifierLimiter, async (req, res) =
       const { data: byRegNo } = await supabase
         .from('students')
         .select('user_id')
-        .ilike('reg_no', identifier)
+        .ilike('reg_no', lookupKey)
         .maybeSingle();
 
       if (byRegNo) {
@@ -158,7 +159,7 @@ router.post('/login', loginIpLimiter, loginIdentifierLimiter, async (req, res) =
   if (authUser.role === 'student') {
     const { data } = await supabase
       .from('students')
-      .select('name, roll_no, reg_no, year, class, batch, date_of_birth, bio, github, linkedin, avatar_url, phone')
+      .select('name, roll_no, reg_no, year, class, class_teacher, batch, date_of_birth, bio, github, linkedin, avatar_url, phone')
       .eq('user_id', authUser.id)
       .maybeSingle();
     profile = data || {};

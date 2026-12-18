@@ -310,7 +310,9 @@ export default function CgpaLeaderboard() {
                   {s.name}
                 </h3>
                 <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: '12px' }}>
-                  <span>{s.roll_no}</span> • <span style={{ color: 'var(--accent-text)', fontWeight: 600 }}>{s.class || 'CSE'}</span>
+                  <span>{s.roll_no}</span>
+                  {s.reg_no && s.reg_no !== s.roll_no && <span> ({s.reg_no})</span>}
+                  {' '}• <span style={{ color: 'var(--accent-text)', fontWeight: 600 }}>{s.class || 'CSE'}</span>
                 </div>
 
                 {/* Scores Grid */}
@@ -455,7 +457,9 @@ export default function CgpaLeaderboard() {
 
                         <div>
                           <div style={{ fontWeight: 600, color: 'var(--color-text)' }}>{s.name}</div>
-                          <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{s.roll_no}</div>
+                          <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', fontFamily: 'monospace' }}>
+                            {s.roll_no}{s.reg_no && s.reg_no !== s.roll_no ? ` · Reg: ${s.reg_no}` : ''}
+                          </div>
                         </div>
                       </div>
                     </td>

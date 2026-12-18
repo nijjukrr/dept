@@ -40,7 +40,7 @@ router.get('/students', async (req, res) => {
 
   let query = supabase
     .from('students')
-    .select('user_id, name, roll_no, reg_no, class, batch, date_of_birth, year, github, linkedin, avatar_url')
+    .select('user_id, name, roll_no, reg_no, class, class_teacher, batch, date_of_birth, year, github, linkedin, avatar_url')
     .order('name');
 
   if (!scope.hasFullAccess) {
@@ -90,6 +90,7 @@ router.get('/students', async (req, res) => {
     id: s.user_id,
     email: emailMap[s.user_id] || '',
     ...s,
+    class_teacher: s.class_teacher || (s.class ? `ADVISOR ${s.class}` : ''),
     score: achMap[s.user_id]?.score || 0,
     achievement_count: achMap[s.user_id]?.count || 0,
   })).sort((a, b) => {

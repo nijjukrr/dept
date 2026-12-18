@@ -49,7 +49,7 @@ router.get('/students', authMiddleware, async (req, res) => {
     const search = String(req.query.search || '').trim().toLowerCase();
     let query = supabase
       .from('students')
-      .select('user_id, name, roll_no, class, batch')
+      .select('user_id, name, roll_no, reg_no, class, class_teacher, batch')
       .order('roll_no');
 
     // If an advisor (non-HOD) opens the OD form, scope to their allotted class/batch
@@ -69,6 +69,7 @@ router.get('/students', authMiddleware, async (req, res) => {
       list = list.filter(s =>
         (s.name || '').toLowerCase().includes(search) ||
         (s.roll_no || '').toLowerCase().includes(search) ||
+        (s.reg_no || '').toLowerCase().includes(search) ||
         (s.class || '').toLowerCase().includes(search)
       );
     }

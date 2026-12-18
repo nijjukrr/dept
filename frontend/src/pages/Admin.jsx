@@ -448,18 +448,40 @@ export default function Admin() {
 
             {/* ── STUDENTS (view-only) ── */}
             {tab === 'students' && (
-              <div className="card animate-fadeIn" style={{ overflow: 'hidden' }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 80px 80px 80px 100px', gap: 12, padding: '12px 20px', background: 'var(--bg-hover)', fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', borderBottom: '1px solid var(--border)' }}>
-                  <span>Student</span><span style={{ whiteSpace: 'nowrap' }}>Batch</span><span>Class</span><span>Achv.</span><span>Score</span>
+              <div>
+                {/* Class Teacher Separation Summary */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))', gap: 12, marginBottom: 18 }}>
+                  {['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E'].map(cls => {
+                    const clsStudents = students.filter(s => s.class === cls);
+                    const clsTeacher = faculties.find(f => f.advising_class === cls && !f.is_hod)?.name || `ADVISOR ${cls}`;
+                    return (
+                      <div key={cls} className="card" style={{ padding: '12px 14px', border: '1px solid var(--border)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                          <span className="badge badge-violet">{cls}</span>
+                          <span style={{ fontSize: 18, fontWeight: 800, color: 'var(--color-green)' }}>{clsStudents.length}</span>
+                        </div>
+                        <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text)' }}>{clsTeacher}</div>
+                        <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Students allotted</div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="card animate-fadeIn" style={{ overflow: 'hidden' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.1fr 80px 80px 80px 100px', gap: 12, padding: '12px 20px', background: 'var(--bg-hover)', fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', borderBottom: '1px solid var(--border)' }}>
+                  <span>Student</span><span>Roll / Reg No</span><span style={{ whiteSpace: 'nowrap' }}>Batch</span><span>Class</span><span>Achv.</span><span>Score</span>
                 </div>
                 {students.map((s, i) => (
-                  <div key={s.id} style={{ display: 'grid', gridTemplateColumns: '2fr 80px 80px 80px 100px', gap: 12, padding: '13px 20px', borderBottom: '1px solid var(--border)', alignItems: 'center', animation: `fadeInUp 0.3s ease ${i * 0.02}s both` }}>
+                  <div key={s.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1.1fr 80px 80px 80px 100px', gap: 12, padding: '13px 20px', borderBottom: '1px solid var(--border)', alignItems: 'center', animation: `fadeInUp 0.3s ease ${i * 0.02}s both` }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <div style={{ width: 34, height: 34, background: 'var(--gradient-primary)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 700, color: 'var(--btn-primary-color)', fontSize: 14 }}>{s.name[0]}</div>
                       <div>
                         <Link to={`/profile/${s.id}`} style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-text)' }}>{s.name}</Link>
-                        <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{s.email}</div>
+                        <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{s.class_teacher || s.email}</div>
                       </div>
+                    </div>
+                    <div style={{ fontFamily: 'monospace', fontSize: 12 }}>
+                      <div style={{ fontWeight: 700, color: 'var(--color-text)' }}>{s.roll_no}</div>
+                      {s.reg_no && s.reg_no !== s.roll_no && <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{s.reg_no}</div>}
                     </div>
                     <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{s.batch || '—'}</span>
                     <span><span className="badge badge-violet">{s.class}</span></span>
@@ -467,6 +489,7 @@ export default function Admin() {
                     <span style={{ fontWeight: 700, color: 'var(--color-gold)' }}>{s.score}</span>
                   </div>
                 ))}
+              </div>
               </div>
             )}
 
@@ -648,7 +671,12 @@ export default function Admin() {
                             <div style={{ fontSize: 11, color: 'var(--color-text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{s.email}</div>
                           </div>
                         </div>
-                        <span style={{ fontFamily: 'monospace', fontSize: 12.5, fontWeight: 700, color: 'var(--color-text)' }}>{s.roll_no}</span>
+                        <div>
+                          <span style={{ fontFamily: 'monospace', fontSize: 12.5, fontWeight: 700, color: 'var(--color-text)', display: 'block' }}>{s.roll_no}</span>
+                          {s.reg_no && s.reg_no !== s.roll_no && (
+                            <span style={{ fontFamily: 'monospace', fontSize: 11, color: 'var(--color-text-muted)' }}>{s.reg_no}</span>
+                          )}
+                        </div>
                         <span><span className="badge badge-violet">{s.class}</span></span>
                         <span><span className="badge badge-blue">{s.batch}</span></span>
                         <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{s.date_of_birth || '—'}</span>

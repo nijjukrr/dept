@@ -159,10 +159,18 @@ export default function Students() {
                 <div className="student-card-avatar">{s.name[0]}</div>
                 <div className="student-card-info">
                   <div className="student-card-name">{s.name}</div>
-                  <div className="student-card-meta">
+                  <div className="student-card-meta" style={{ flexWrap: 'wrap' }}>
                     <span className="badge badge-violet" style={{ fontSize: 10 }}>{s.class}</span>
-                    <span style={{ color: 'var(--color-text-muted)', fontSize: 12 }}>{s.roll_no}</span>
+                    <span style={{ color: 'var(--color-text)', fontSize: 12, fontWeight: 700, fontFamily: 'monospace' }}>{s.roll_no}</span>
+                    {s.reg_no && s.reg_no !== s.roll_no && (
+                      <span style={{ color: 'var(--color-text-muted)', fontSize: 11, fontFamily: 'monospace' }}>· Reg: {s.reg_no}</span>
+                    )}
                   </div>
+                  {s.class_teacher && (
+                    <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 3 }}>
+                      Class Teacher: <strong style={{ color: 'var(--color-text)' }}>{s.class_teacher}</strong>
+                    </div>
+                  )}
                   {s.score > 0 && (
                     <div className="student-card-score">
                       <span style={{display: 'inline-flex', alignItems: 'center', gap: '4px'}}><Star size={12} fill="currentColor" /> {s.score} pts</span>
