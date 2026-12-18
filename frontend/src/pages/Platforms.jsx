@@ -3,6 +3,7 @@ import client from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import { useUndoableDelete } from '../contexts/UndoDeleteContext';
 import ConfirmModal from '../components/ConfirmModal';
+import CustomSelect from '../components/CustomSelect';
 import RunActionButton from '../components/ui/run-action-button';
 import {
   Code, RefreshCw, Unlink, CheckCircle2, AlertTriangle,
@@ -218,7 +219,12 @@ function DifficultyBarChart({ platforms }) {
 export default function Platforms() {
   const { user } = useAuth();
   const { requestUndoableDelete } = useUndoableDelete();
-  const isNonStudent = Boolean(user && (user.is_admin || user.role === 'admin' || user.role === 'faculty'));
+  const isLocalPortal = user?.id === 'local-portal';
+  const isNonStudent = Boolean(user && !isLocalPortal && (user.is_admin || user.role === 'admin' || user.role === 'faculty'));
+
+  const [studentOptions, setStudentOptions] = useState([]);
+  const [selectedUserId, setSelectedUserId] = useState(() => user?.id || 'local-portal');
+  const activeUserId = isLocalPortal ? selectedUserId : (user?.id || 'local-portal');
 
   const [platforms, setPlatforms] = useState([]);
   const [configured, setConfigured] = useState(true);
@@ -275,10 +281,20 @@ export default function Platforms() {
     return () => clearInterval(interval);
   }, [platforms]);
 
+  useEffect(() => {
+    if (!isLocalPortal) return;
+    client.get('/users?limit=200')
+      .then(res => {
+        const list = res.data?.students || (Array.isArray(res.data) ? res.data : []);
+        setStudentOptions(list);
+      })
+      .catch(() => setStudentOptions([]));
+  }, [isLocalPortal]);
+
   const fetchPlatformsState = async () => {
     try {
       setErrorMsg(null);
-      const res = await client.get('/platforms');
+      const res = await client.get('/platforms', { params: isLocalPortal ? { userId: activeUserId } : undefined });
       const data = res.data || {};
       setConfigured(data.configured !== false);
       setConfigMessage(data.message || '');
@@ -286,7 +302,7 @@ export default function Platforms() {
       setPlatforms(fetchedPlatforms);
       setLoading(false);
 
-      // Auto-sync stale platforms for authenticated student only
+      // Auto-sync stale platforms
       if (!isNonStudent && !autoSyncRan.current) {
         autoSyncRan.current = true;
 
@@ -305,7 +321,7 @@ export default function Platforms() {
             }));
           });
 
-          client.post('/platforms/sync-stale').then(syncRes => {
+          client.post('/platforms/sync-stale', isLocalPortal ? { userId: activeUserId } : {}).then(syncRes => {
             const syncData = syncRes.data || {};
             if (syncData.state?.platforms) {
               setPlatforms(syncData.state.platforms);
@@ -353,8 +369,10 @@ export default function Platforms() {
   };
 
   useEffect(() => {
+    autoSyncRan.current = false;
+    setSyncFeedbackMap({});
     fetchPlatformsState();
-  }, [isNonStudent]);
+  }, [isNonStudent, activeUserId]);
 
   const openConnectModal = (pCode) => {
     setConnectPlatformCode(pCode);
@@ -373,16 +391,13 @@ export default function Platforms() {
     try {
       const res = await client.post('/platforms/connect', {
         platformCode: connectPlatformCode,
-        handle: connectHandle.trim()
+        handle: connectHandle.trim(),
+        ...(isLocalPortal ? { userId: activeUserId } : {})
       });
 
       const resData = res.data || {};
       if (resData.connection) {
-        setPlatforms(prev => prev.map(p => p.code === connectPlatformCode ? {
-          ...p,
-          connectionStatus: resData.connection.status || 'connected',
-          connection: resData.connection
-        } : p));
+        await fetchPlatformsState();
 
         setShowConnectModal(false);
         setConnectHandle('');
@@ -427,15 +442,14 @@ export default function Platforms() {
     setSyncFeedbackMap(prev => ({ ...prev, [pCode]: { type: 'loading', message: `Syncing ${pName} metrics...` } }));
 
     try {
-      const res = await client.post('/platforms/sync', { platformCode: pCode });
+      const res = await client.post('/platforms/sync', {
+        platformCode: pCode,
+        ...(isLocalPortal ? { userId: activeUserId } : {})
+      });
       const resData = res.data || {};
 
       if (resData.connection) {
-        setPlatforms(prev => prev.map(p => p.code === pCode ? {
-          ...p,
-          connectionStatus: resData.connection.status || 'connected',
-          connection: resData.connection
-        } : p));
+        await fetchPlatformsState();
       }
 
       if (resData.syncError) {
@@ -485,7 +499,10 @@ export default function Platforms() {
     if (verifyingMap.leetcode) return;
     setVerifyingMap(prev => ({ ...prev, leetcode: true }));
     try {
-      const res = await client.post('/platforms/verify', { platformCode: 'leetcode' });
+      const res = await client.post('/platforms/verify', {
+        platformCode: 'leetcode',
+        ...(isLocalPortal ? { userId: activeUserId } : {})
+      });
       const resData = res.data || {};
       if (resData.success && resData.connection) {
         setPlatforms(prev => prev.map(p => p.code === 'leetcode' ? {
@@ -537,7 +554,9 @@ export default function Platforms() {
         } : p));
       },
       onCommit: async () => {
-        await client.delete(`/platforms/${pCode}`);
+        await client.delete(`/platforms/${pCode}`, {
+          params: isLocalPortal ? { userId: activeUserId } : undefined
+        });
       },
       onFailure: (err) => {
         showToast(err?.response?.data?.error || 'Failed to disconnect platform.', 'error');
@@ -613,12 +632,33 @@ export default function Platforms() {
         )}
 
         {/* Header */}
-        <div className="animate-fadeInUp" style={{ marginBottom: 24 }}>
-          <h1 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Code size={28} className="text-gradient" />
-            <span className="text-gradient">Platform Connections</span>
-          </h1>
-          <p className="section-subtitle">Connect your external competitive programming profiles to track progress across platforms</p>
+        <div className="animate-fadeInUp" style={{ marginBottom: 24, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 16 }}>
+          <div>
+            <h1 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <Code size={28} className="text-gradient" />
+              <span className="text-gradient">Platform Connections</span>
+            </h1>
+            <p className="section-subtitle">Connect external competitive programming profiles to track live progress across platforms</p>
+          </div>
+          {isLocalPortal && (
+            <div style={{ minWidth: 260, maxWidth: 340 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 6 }}>
+                Active Profile
+              </div>
+              <CustomSelect
+                value={selectedUserId}
+                onChange={setSelectedUserId}
+                placeholder="Select Profile"
+                options={[
+                  { value: 'local-portal', label: 'CSE Portal (Default)' },
+                  ...studentOptions.map(s => ({
+                    value: s.id,
+                    label: `${s.name} (${s.roll_no})`
+                  }))
+                ]}
+              />
+            </div>
+          )}
         </div>
 
         {/* Non-Student Observer Notice Banner */}

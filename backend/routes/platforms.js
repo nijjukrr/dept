@@ -6,10 +6,21 @@ const platformStore = require('../services/platformStore');
 const platformSyncService = require('../services/platformSyncService');
 const { calculateUserCompetitiveScore } = require('../services/competitiveScoreService');
 
+function resolveTargetUserId(req) {
+  if (req.user?.id === 'local-portal') {
+    const requested = req.body?.userId || req.query?.userId;
+    if (requested && typeof requested === 'string' && requested.trim()) {
+      return requested.trim();
+    }
+  }
+  return req.user.id;
+}
+
 // ─── GET /api/platforms ───────────────────────────────────────────────────────
 router.get('/', authMiddleware, async (req, res, next) => {
   try {
-    const state = await platformSyncService.getPlatformsState(req.user.id);
+    const targetUserId = resolveTargetUserId(req);
+    const state = await platformSyncService.getPlatformsState(targetUserId);
     res.json(state);
   } catch (err) {
     next(err);
@@ -45,7 +56,17 @@ router.get('/leaderboard', authMiddleware, async (req, res, next) => {
       return res.status(500).json({ error: 'Failed to fetch student profile data.' });
     }
 
-    const studentList = students || [];
+    const studentList = [...(students || [])];
+    if (userConnsMap.has('local-portal') && !studentList.some(s => s.user_id === 'local-portal') && (!batch || batch === 'all') && (!cls || cls === 'all')) {
+      studentList.push({
+        user_id: 'local-portal',
+        name: 'CSE Portal',
+        roll_no: 'PORTAL',
+        class: 'CSE',
+        batch: '2025-2029',
+        avatar_url: null
+      });
+    }
 
     const leaderboard = studentList.map(s => {
       const userConns = userConnsMap.get(s.user_id) || [];
@@ -206,6 +227,7 @@ router.post('/admin/verify', authMiddleware, async (req, res, next) => {
 });
 
 function studentOnlyMiddleware(req, res, next) {
+  if (req.user?.id === 'local-portal') return next();
   const isNonStudent = req.user && (req.user.is_admin || req.user.role === 'admin' || req.user.role === 'faculty');
   if (isNonStudent) {
     return res.status(403).json({ error: 'Platform connections can only be managed by students.' });
@@ -221,7 +243,8 @@ router.post('/connect', authMiddleware, studentOnlyMiddleware, async (req, res, 
       return res.status(400).json({ error: 'Platform code and handle are required.' });
     }
 
-    const result = await platformSyncService.connectPlatform(req.user.id, platformCode, handle);
+    const targetUserId = resolveTargetUserId(req);
+    const result = await platformSyncService.connectPlatform(targetUserId, platformCode, handle);
     if (result.status && result.status !== 200) {
       return res.status(result.status).json({ error: result.error, cooldown: result.cooldown });
     }
@@ -244,7 +267,8 @@ router.post('/sync', authMiddleware, studentOnlyMiddleware, async (req, res, nex
       return res.status(400).json({ error: 'Platform code is required.' });
     }
 
-    const result = await platformSyncService.syncPlatform(req.user.id, platformCode);
+    const targetUserId = resolveTargetUserId(req);
+    const result = await platformSyncService.syncPlatform(targetUserId, platformCode);
     if (result.status && result.status !== 200) {
       return res.status(result.status).json({
         error: result.error,
@@ -267,7 +291,8 @@ router.post('/sync', authMiddleware, studentOnlyMiddleware, async (req, res, nex
 // ─── POST /api/platforms/sync-stale ───────────────────────────────────────────
 router.post('/sync-stale', authMiddleware, studentOnlyMiddleware, async (req, res, next) => {
   try {
-    const result = await platformSyncService.syncStalePlatforms(req.user.id);
+    const targetUserId = resolveTargetUserId(req);
+    const result = await platformSyncService.syncStalePlatforms(targetUserId);
     if (result.synced) {
       const cache = require('../services/cache');
       await cache.delPrefix('platforms:');
@@ -287,7 +312,8 @@ router.post('/verify', authMiddleware, studentOnlyMiddleware, async (req, res, n
       return res.status(400).json({ error: 'Platform code is required.' });
     }
 
-    const result = await platformSyncService.verifyPlatform(req.user.id, platformCode);
+    const targetUserId = resolveTargetUserId(req);
+    const result = await platformSyncService.verifyPlatform(targetUserId, platformCode);
     if (result.status && result.status !== 200) {
       return res.status(result.status).json({ error: result.error, success: false });
     }
@@ -306,7 +332,8 @@ router.post('/verify', authMiddleware, studentOnlyMiddleware, async (req, res, n
 router.delete('/:platformCode', authMiddleware, studentOnlyMiddleware, async (req, res, next) => {
   try {
     const { platformCode } = req.params;
-    const result = await platformSyncService.disconnectPlatform(req.user.id, platformCode);
+    const targetUserId = resolveTargetUserId(req);
+    const result = await platformSyncService.disconnectPlatform(targetUserId, platformCode);
     if (result.status && result.status !== 200) {
       return res.status(result.status).json({ error: result.error });
     }
