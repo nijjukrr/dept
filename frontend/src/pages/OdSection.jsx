@@ -23,12 +23,25 @@ const STATUS_BADGE = {
 export default function OdSection() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const isFullAdmin = Boolean(user && (user.role === 'admin' || user.is_admin || user.is_hod));
+  const isFullAdmin = Boolean(user && (user.role === 'admin' || user.is_hod || user.designation?.toUpperCase() === 'HOD'));
   const isAdvisor = Boolean(user && user.role === 'faculty' && !isFullAdmin);
   const isStudent = user?.role === 'student';
 
-  const defaultTab = searchParams.get('tab') || (isFullAdmin ? 'hod_review' : isAdvisor ? 'requests' : 'request');
+  const tabFromUrl = searchParams.get('tab');
+  const defaultTab = tabFromUrl || (isFullAdmin ? 'hod_review' : isAdvisor ? 'requests' : 'request');
   const [activeTab, setActiveTab] = useState(defaultTab);
+
+  useEffect(() => {
+    if (tabFromUrl) {
+      setActiveTab(tabFromUrl);
+    } else if (isFullAdmin) {
+      setActiveTab('hod_review');
+    } else if (isAdvisor) {
+      setActiveTab('requests');
+    } else if (isStudent) {
+      setActiveTab('request');
+    }
+  }, [tabFromUrl, isFullAdmin, isAdvisor, isStudent]);
 
   const [requests, setRequests] = useState([]);
   const [stats, setStats] = useState({});

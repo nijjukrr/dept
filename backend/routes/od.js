@@ -32,15 +32,20 @@ async function notifyAllAdmins({ title, message, type = 'od_approved', relatedId
   }
 }
 
-async function findClassAdvisorId(studentClass) {
-  if (!studentClass) return null;
+async function findClassAdvisors(studentClass) {
+  if (!studentClass) return [];
   const { data: facultyList } = await supabase
     .from('faculty')
-    .select('user_id, advising_class, is_hod')
+    .select('user_id, name, advising_class, is_hod')
     .eq('advising_class', studentClass);
 
-  const advisor = (facultyList || []).find(f => !f.is_hod) || (facultyList || [])[0];
-  return advisor?.user_id || null;
+  return (facultyList || []).filter(f => !f.is_hod);
+}
+
+async function findClassAdvisorId(studentClass) {
+  const advisors = await findClassAdvisors(studentClass);
+  const preferred = advisors.find(a => a.name && !a.name.startsWith('ADVISOR ')) || advisors[0];
+  return preferred?.user_id || null;
 }
 
 // ─── GET /api/od/students — Student list for forming OD teams ─────────────────
@@ -141,12 +146,16 @@ router.post('/requests', authMiddleware, async (req, res) => {
       return res.status(400).json({ error: 'End date cannot be earlier than start date.' });
     }
 
-    const studentClass = req.user.class || 'CSE-A';
-    const advisorId = await findClassAdvisorId(studentClass);
-
     const normalizedMembers = Array.isArray(members) && members.length > 0
       ? members
-      : [{ user_id: req.user.id, name: req.user.name || 'Student', roll_no: req.user.roll_no || req.user.id, class: studentClass, role: 'Team Lead' }];
+      : [{ user_id: req.user.id, name: req.user.name || 'Student', roll_no: req.user.roll_no || req.user.id, class: req.user.class || 'CSE-A', role: 'Team Lead' }];
+
+    const leaderMember = normalizedMembers.find(m => /leader|lead/i.test(m.role || '')) || normalizedMembers[0];
+    const studentClass = leaderMember?.class || req.user.class || 'CSE-A';
+    const studentBatch = leaderMember?.batch || req.user.batch || '2025-2029';
+    const advisors = await findClassAdvisors(studentClass);
+    const primaryAdvisor = advisors.find(a => a.name && !a.name.startsWith('ADVISOR ')) || advisors[0] || null;
+    const advisorId = primaryAdvisor?.user_id || null;
 
     const record = {
       id: `od_${crypto.randomUUID()}`,
@@ -159,12 +168,12 @@ router.post('/requests', authMiddleware, async (req, res) => {
       members: normalizedMembers,
       remarks: (remarks || '').trim(),
       student_class: studentClass,
-      student_batch: req.user.batch || '2025-2029',
+      student_batch: studentBatch,
       submitted_by: req.user.id,
       submitted_by_name: req.user.name || req.user.roll_no || 'Student',
       submitted_by_role: 'student',
       advisor_id: advisorId,
-      advisor_name: advisorId ? `ADVISOR ${studentClass}` : null,
+      advisor_name: primaryAdvisor?.name || (advisorId ? `ADVISOR ${studentClass}` : null),
       advisor_remarks: '',
       status: 'pending_advisor',
       hod_status: null,
@@ -176,9 +185,10 @@ router.post('/requests', authMiddleware, async (req, res) => {
     const { data, error } = await supabase.from('od_requests').insert(record).select().single();
     if (error) return res.status(500).json({ error: 'Failed to submit OD request' });
 
-    if (advisorId) {
+    const recipientAdvisorIds = new Set(advisors.map(a => a.user_id).filter(Boolean));
+    for (const recId of recipientAdvisorIds) {
       await createNotification({
-        recipientId: advisorId,
+        recipientId: recId,
         title: `New Student OD Request (${studentClass})`,
         message: `${record.submitted_by_name} submitted OD for team "${record.team_name}" — ${record.event_name} (${start_date} to ${end_date}).`,
         type: 'od_student_request',
@@ -370,13 +380,14 @@ router.patch('/:id/hod-decision', authMiddleware, hodMiddleware, async (req, res
 
     if (uErr) return res.status(500).json({ error: 'Failed to save HOD decision' });
 
-    const teacherId = existing.advisor_id || await findClassAdvisorId(existing.student_class);
+    const classAdvisors = await findClassAdvisors(existing.student_class);
+    const teacherIds = new Set([existing.advisor_id, ...classAdvisors.map(a => a.user_id)].filter(Boolean));
     const label = decision === 'meet' ? 'MEET' : 'NO';
     const detailText = decision === 'meet'
       ? `HOD marked "${existing.team_name}" (${existing.event_name}) as MEET — students have not met HOD yet and must meet HOD.`
       : `HOD marked "${existing.team_name}" (${existing.event_name}) as NO — team already met HOD / cleared.`;
 
-    if (teacherId) {
+    for (const teacherId of teacherIds) {
       await createNotification({
         recipientId: teacherId,
         title: `HOD Marked ${label}: ${existing.team_name}`,
@@ -386,7 +397,7 @@ router.patch('/:id/hod-decision', authMiddleware, hodMiddleware, async (req, res
       });
     }
 
-    if (existing.submitted_by && existing.submitted_by !== teacherId) {
+    if (existing.submitted_by && !teacherIds.has(existing.submitted_by)) {
       await createNotification({
         recipientId: existing.submitted_by,
         title: `HOD Marked ${label}: ${existing.team_name}`,
