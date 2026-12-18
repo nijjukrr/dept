@@ -1,4 +1,17 @@
 require('dotenv').config();
+// A pilot preview must use its own records and session signing key.
+if (process.env.VERCEL_GIT_COMMIT_REF === 'staging/department-pilot') {
+  const { PILOT_SUPABASE_URL, PILOT_SUPABASE_SECRET_KEY, PILOT_JWT_SECRET } = process.env;
+  if (!PILOT_SUPABASE_URL || !PILOT_SUPABASE_SECRET_KEY || !PILOT_JWT_SECRET ||
+      PILOT_SUPABASE_URL === process.env.SUPABASE_URL || PILOT_JWT_SECRET === process.env.JWT_SECRET) {
+    throw new Error('Configure an isolated pilot database and session secret before starting the preview.');
+  }
+  process.env.SUPABASE_URL = process.env.PLATFORM_SUPABASE_URL = PILOT_SUPABASE_URL;
+  process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SECRET_KEY = PILOT_SUPABASE_SECRET_KEY;
+  process.env.PLATFORM_SUPABASE_SERVICE_ROLE_KEY = PILOT_SUPABASE_SECRET_KEY;
+  process.env.JWT_SECRET = PILOT_JWT_SECRET;
+  delete process.env.REDIS_URL;
+}
 const express = require('express');
 const cors = require('cors');
 
