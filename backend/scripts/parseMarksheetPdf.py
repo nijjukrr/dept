@@ -16,7 +16,7 @@ def parse_pdf(file_path):
     unmatched_pages = []
 
     for idx, page in enumerate(reader.pages):
-        text = page.extract_text()
+        text = page.extract_text() or ''
         lines = [l.strip() for l in text.splitlines() if l.strip()]
 
         roll = None
@@ -38,9 +38,6 @@ def parse_pdf(file_path):
             if m:
                 session = m.group(1).upper()
                 break
-
-        if not session:
-            session = 'APR 2026'
 
         page_courses = []
         for l in lines:
@@ -66,26 +63,29 @@ def parse_pdf(file_path):
                 u_idx = i
                 break
 
-        sem_num = 2 if 'APR 2026' in session else 1
-        sem_credits = 22 if sem_num == 2 else 23
-        earned_credits = sem_credits
-        sgpa = 0.0
-        cgpa = 0.0
-        cumulative_credits = 45 if sem_num == 2 else 23
+        if not roll or not session or not page_courses or u_idx == -1 or u_idx + 5 >= len(lines):
+            unmatched_pages.append(idx + 1)
+            continue
 
-        if u_idx != -1 and u_idx + 4 < len(lines):
-            try:
-                sem_credits = int(lines[u_idx+1].split()[-1])
-                earned_credits = int(lines[u_idx+2].split()[-1])
-                sgpa = float(lines[u_idx+4].split()[-1])
-                cum_tokens = lines[u_idx+5].split()
-                if len(cum_tokens) >= 2:
-                    cumulative_credits = int(cum_tokens[0])
-                    cgpa = float(cum_tokens[1])
-                elif len(cum_tokens) == 1:
-                    cgpa = float(cum_tokens[0])
-            except Exception:
-                pass
+        sem_num = page_courses[0]['course_semester']
+        if sem_num < 1 or sem_num > 8 or any(course['course_semester'] != sem_num for course in page_courses):
+            unmatched_pages.append(idx + 1)
+            continue
+
+        try:
+            sem_credits = int(lines[u_idx+1].split()[-1])
+            earned_credits = int(lines[u_idx+2].split()[-1])
+            sgpa = float(lines[u_idx+4].split()[-1])
+            cum_tokens = lines[u_idx+5].split()
+            if len(cum_tokens) < 2:
+                raise ValueError('Missing cumulative credits or CGPA')
+            cumulative_credits = int(cum_tokens[0])
+            cgpa = float(cum_tokens[1])
+            if not (0 <= sgpa <= 10 and 0 <= cgpa <= 10 and 0 <= earned_credits <= sem_credits <= 50):
+                raise ValueError('Invalid grade or credit total')
+        except (ValueError, IndexError):
+            unmatched_pages.append(idx + 1)
+            continue
 
         if roll:
             sem_results.append({
@@ -102,11 +102,9 @@ def parse_pdf(file_path):
                 'source_rank': idx + 1
             })
             course_results.extend(page_courses)
-        else:
-            unmatched_pages.append(idx + 1)
-
     return {
-        "success": True,
+        "success": bool(sem_results),
+        "error": None if sem_results else "This PDF does not contain recognizable student marksheet pages.",
         "semesters": sem_results,
         "courses": course_results,
         "unmatched_pages": unmatched_pages

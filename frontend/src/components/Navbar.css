@@ -18,7 +18,7 @@
 }
 
 .navbar-inner {
-  max-width: 1440px;
+  max-width: 1920px;
   margin: 0 auto;
   padding: 0 clamp(16px, 3vw, 36px);
   height: 100%;
@@ -45,10 +45,14 @@
     margin-left: 0;
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: clamp(8px, 1.2vw, 16px);
     min-width: 0;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
+  .navbar-links::-webkit-scrollbar { display: none; }
   .navbar-actions {
     justify-self: end;
     margin-left: 0;
@@ -151,7 +155,7 @@
   display: inline;
 }
 
-@media (max-width: 1280px) {
+@media (max-width: 1600px) {
   .nav-label-full { display: none; }
   .nav-label-short { display: inline; }
   .brand-dept { display: none; }

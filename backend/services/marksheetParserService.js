@@ -5,25 +5,11 @@ const xlsx = require('xlsx');
 const { supabase } = require('../db/supabase');
 const cache = require('./cache');
 
-/**
- * Grade points lookup for autonomous engineering colleges
- */
-const GRADE_POINTS_MAP = {
-  'O': 10.0,
-  'S': 10.0,
-  'A+': 9.0,
-  'A': 8.0,
-  'B+': 7.0,
-  'B': 6.5,
-  'C+': 6.0,
-  'C': 5.5,
-  'P': 5.0,
-  'U': 0.0,
-  'RA': 0.0,
-  'RA*': 0.0,
-  'AB': 0.0,
-  'FAIL': 0.0
-};
+function invalidMarksheet(message) {
+  const error = new Error(message);
+  error.code = 'INVALID_MARKSHEET';
+  return error;
+}
 
 /**
  * Normalizes student name for fuzzy matching (removes dots, titles, extra spaces)
@@ -102,6 +88,17 @@ async function parsePdfMarksheet(filePath) {
   return new Promise((resolve, reject) => {
     const scriptPath = path.join(__dirname, '../scripts/parseMarksheetPdf.py');
     const py = spawn('python', [scriptPath, filePath]);
+    let settled = false;
+    const fail = (error) => {
+      if (!settled) {
+        settled = true;
+        reject(error);
+      }
+    };
+    const timer = setTimeout(() => {
+      py.kill();
+      fail(new Error('PDF processing exceeded the server time limit. Upload a smaller marksheet batch.'));
+    }, process.env.VERCEL ? 90_000 : 180_000);
 
     let stdout = '';
     let stderr = '';
@@ -109,15 +106,22 @@ async function parsePdfMarksheet(filePath) {
     py.stdout.on('data', (d) => { stdout += d.toString(); });
     py.stderr.on('data', (d) => { stderr += d.toString(); });
 
+    py.on('error', (error) => {
+      clearTimeout(timer);
+      fail(new Error(`PDF processing is unavailable on this server: ${error.message}`));
+    });
     py.on('close', (code) => {
+      clearTimeout(timer);
+      if (settled) return;
       if (code !== 0) {
-        return reject(new Error(`PDF parser exited with code ${code}: ${stderr}`));
+        return fail(new Error(`PDF parser exited with code ${code}: ${stderr}`));
       }
       try {
         const parsed = JSON.parse(stdout);
+        settled = true;
         resolve(parsed);
       } catch (err) {
-        reject(new Error(`Failed to parse PDF parser output: ${err.message}`));
+        fail(new Error(`Failed to parse PDF parser output: ${err.message}`));
       }
     });
   });
@@ -142,16 +146,10 @@ function parseSpreadsheet(buffer, filename = 'sheet.xlsx') {
 async function processSpreadsheetMarksheet(buffer, filename, defaultOptions = {}) {
   const rawRows = parseSpreadsheet(buffer, filename);
   if (!rawRows || rawRows.length === 0) {
-    throw new Error('Spreadsheet appears to be empty or has no readable rows.');
+    throw invalidMarksheet('The spreadsheet has no readable marksheet rows.');
   }
 
-  const lookup = await loadStudentLookupMap();
-
-  const semesterNumber = parseInt(defaultOptions.semester, 10) || 2;
-  const examSession = defaultOptions.exam_session || 'APR 2026';
-
   const matchedSemesters = [];
-  const matchedCourses = [];
   const unmatchedRows = [];
 
   // Identify column headers
@@ -160,94 +158,53 @@ async function processSpreadsheetMarksheet(buffer, filename, defaultOptions = {}
 
   const rollCol = headers.find(h => /reg(ister)?(_|\s)?(no|number)?|roll(_|\s)?(no|number)?/i.test(h));
   const nameCol = headers.find(h => /name|student(_|\s)?name|candidate(_|\s)?name/i.test(h));
-  const sgpaCol = headers.find(h => /sgpa|gpa|sem(ester)?(_|\s)?gpa/i.test(h));
+  const sgpaCol = headers.find(h => /sgpa|sem(ester)?(_|\s)?gpa/i.test(h) && !/cgpa|cumulative/i.test(h));
   const cgpaCol = headers.find(h => /cgpa|cumulative(_|\s)?gpa/i.test(h));
   const credCol = headers.find(h => /credits?(_|\s)?earned|earned(_|\s)?credits?|total(_|\s)?credits?/i.test(h));
-  const arrearsCol = headers.find(h => /standing(_|\s)?arrears?|arrears?|ra(_|\s)?count/i.test(h));
+  const semesterCol = headers.find(h => /^sem(ester)?(\s|_)*(no|number)?$/i.test(h.trim()));
+  const sessionCol = headers.find(h => /^exam(\s|_)*session$/i.test(h.trim()));
 
-  // Subject columns (columns that look like course codes, e.g. 25CSC201 or CS101)
-  const subjectCols = headers.filter(h => {
-    if ([rollCol, nameCol, sgpaCol, cgpaCol, credCol, arrearsCol].includes(h)) return false;
-    // Course code format e.g. 25CSC201, 25MAB101, etc. or headers with grade/marks
-    return /^[0-9]{2}[A-Z]{2,4}[0-9]{3}/i.test(h.trim()) || /subject|course/i.test(h);
-  });
+  if (!rollCol || !sgpaCol || !cgpaCol) {
+    throw invalidMarksheet('This spreadsheet does not contain student identity and grade columns. Upload a department marksheet.');
+  }
+  const lookup = await loadStudentLookupMap();
 
   for (let idx = 0; idx < rawRows.length; idx++) {
     const row = rawRows[idx];
+    const semesterNumber = Number(defaultOptions.semester || (semesterCol && row[semesterCol]));
+    const examSession = String(defaultOptions.exam_session || (sessionCol && row[sessionCol]) || '').trim().toUpperCase();
+    if (!Number.isInteger(semesterNumber) || semesterNumber < 1 || semesterNumber > 8 || !/^(NOV|APR|MAY|DEC)\s+20\d{2}$/.test(examSession)) {
+      unmatchedRows.push({ row: idx + 2, reason: 'Semester and exam session are required; select them or include them as columns.' });
+      continue;
+    }
     const rowRoll = rollCol ? String(row[rollCol]).trim() : '';
     const rowName = nameCol ? String(row[nameCol]).trim() : '';
 
     if (!rowRoll && !rowName) continue;
 
-    const matched = matchStudent(lookup, { rollNo: rowRoll, name: rowName });
-    if (!matched) {
+    const matched = rowRoll ? lookup.byRoll.get(rowRoll.toUpperCase()) : null;
+    if (!matched || (rowName && cleanName(matched.name) !== cleanName(rowName))) {
       unmatchedRows.push({
         row: idx + 2,
         rollNo: rowRoll || 'N/A',
         name: rowName || 'N/A',
-        reason: 'Student not found in department academic records'
+        reason: 'Roll/register number or student name does not match the department roster'
       });
       continue;
     }
 
     const studentRoll = matched.roll_no;
 
-    // Check if courses are specified in subject columns
-    let studentCourses = [];
-    if (subjectCols.length > 0) {
-      for (const subCol of subjectCols) {
-        const val = String(row[subCol]).trim().toUpperCase();
-        if (!val) continue;
+    // A spreadsheet must provide the actual GPA values. Course credits and
+    // cumulative grades cannot be inferred safely from arbitrary columns.
+    const parsedSgpa = sgpaCol && row[sgpaCol] !== '' ? Number(row[sgpaCol]) : null;
+    const parsedCgpa = cgpaCol && row[cgpaCol] !== '' ? Number(row[cgpaCol]) : null;
+    const earnedCredits = credCol && row[credCol] !== '' ? Number(row[credCol]) : null;
 
-        let result = 'PASS';
-        let grade = val;
-        let gradePoints = GRADE_POINTS_MAP[val] !== undefined ? GRADE_POINTS_MAP[val] : 8.0;
-
-        // Arrear conditions: RA, RA*, U, AB, FAIL, or numeric < 50
-        if (val === 'RA' || val === 'RA*' || val === 'U' || val === 'AB' || val === 'FAIL') {
-          result = 'RA';
-          grade = 'RA';
-          gradePoints = 0.0;
-        } else if (!isNaN(parseFloat(val)) && parseFloat(val) < 50) {
-          result = 'RA';
-          grade = 'RA';
-          gradePoints = 0.0;
-        }
-
-        studentCourses.push({
-          roll_no: studentRoll,
-          reg_no: matched.reg_no || matched.institution_roll_no || null,
-          course_semester: semesterNumber,
-          exam_session: examSession,
-          course_code: subCol.trim().toUpperCase(),
-          course_name: subCol.trim(),
-          credits: 3,
-          grade: grade,
-          grade_points: gradePoints,
-          result: result,
-          pdf_page: idx + 1
-        });
-      }
-    }
-
-    // Determine SGPA and CGPA
-    let parsedSgpa = sgpaCol && row[sgpaCol] !== '' ? parseFloat(row[sgpaCol]) : null;
-    let parsedCgpa = cgpaCol && row[cgpaCol] !== '' ? parseFloat(row[cgpaCol]) : null;
-    let earnedCredits = credCol && row[credCol] !== '' ? parseInt(row[credCol], 10) : null;
-
-    if (studentCourses.length > 0 && (parsedSgpa === null || isNaN(parsedSgpa))) {
-      // Calculate SGPA from courses
-      let totalPts = 0;
-      let totalCredits = 0;
-      let earned = 0;
-      for (const sc of studentCourses) {
-        totalPts += sc.credits * sc.grade_points;
-        totalCredits += sc.credits;
-        if (sc.result === 'PASS') earned += sc.credits;
-      }
-      parsedSgpa = totalCredits > 0 ? parseFloat((totalPts / totalCredits).toFixed(2)) : 0;
-      if (earnedCredits === null) earnedCredits = earned;
-      if (parsedCgpa === null) parsedCgpa = parsedSgpa;
+    if (!Number.isFinite(parsedSgpa) || parsedSgpa < 0 || parsedSgpa > 10 ||
+        !Number.isFinite(parsedCgpa) || parsedCgpa < 0 || parsedCgpa > 10) {
+      unmatchedRows.push({ row: idx + 2, rollNo: rowRoll, name: rowName, reason: 'Missing or invalid SGPA/CGPA; no marks were saved.' });
+      continue;
     }
 
     matchedSemesters.push({
@@ -255,19 +212,19 @@ async function processSpreadsheetMarksheet(buffer, filename, defaultOptions = {}
       reg_no: matched.reg_no || matched.institution_roll_no || null,
       semester: semesterNumber,
       exam_session: examSession,
-      sgpa: parsedSgpa !== null && !isNaN(parsedSgpa) ? parsedSgpa : 7.5,
-      cgpa: parsedCgpa !== null && !isNaN(parsedCgpa) ? parsedCgpa : (parsedSgpa || 7.5),
-      semester_credits: 22,
-      earned_credits: earnedCredits !== null && !isNaN(earnedCredits) ? earnedCredits : 22,
-      cumulative_credits: semesterNumber === 1 ? (earnedCredits || 23) : (45),
+      sgpa: parsedSgpa,
+      cgpa: parsedCgpa,
+      semester_credits: null,
+      earned_credits: Number.isInteger(earnedCredits) && earnedCredits >= 0 ? earnedCredits : null,
+      cumulative_credits: null,
       source: filename,
       source_rank: idx + 1
     });
 
-    matchedCourses.push(...studentCourses);
   }
 
   // Upsert to Supabase
+  if (!matchedSemesters.length) throw invalidMarksheet('No valid student marksheet records were found. Check the student IDs, semester, session, and grades.');
   if (matchedSemesters.length > 0) {
     const semDeduped = [...new Map(matchedSemesters.map(s => [`${s.roll_no}|${s.semester}|${s.exam_session}`, s])).values()];
     const { error: semErr } = await supabase
@@ -276,21 +233,13 @@ async function processSpreadsheetMarksheet(buffer, filename, defaultOptions = {}
     if (semErr) throw new Error('Failed to update semester results: ' + semErr.message);
   }
 
-  if (matchedCourses.length > 0) {
-    const courseDeduped = [...new Map(matchedCourses.map(c => [`${c.roll_no}|${c.course_code}|${c.exam_session}`, c])).values()];
-    const { error: courseErr } = await supabase
-      .from('student_course_results')
-      .upsert(courseDeduped, { onConflict: 'roll_no,course_code,exam_session' });
-    if (courseErr) throw new Error('Failed to update course results: ' + courseErr.message);
-  }
-
   // Clear cache
   await cache.delPrefix('academics:');
 
   return {
     totalRows: rawRows.length,
     matchedStudents: matchedSemesters.length,
-    coursesUpdated: matchedCourses.length,
+    coursesUpdated: 0,
     semestersUpdated: matchedSemesters.length,
     unmatchedCount: unmatchedRows.length,
     unmatched: unmatchedRows.slice(0, 20)
@@ -303,18 +252,20 @@ async function processSpreadsheetMarksheet(buffer, filename, defaultOptions = {}
 async function processPdfMarksheet(filePath, originalFilename = 'marksheet.pdf', defaultOptions = {}) {
   const parsed = await parsePdfMarksheet(filePath);
   if (!parsed.success) {
-    throw new Error(parsed.error || 'Failed to parse PDF marksheet');
+    throw invalidMarksheet(parsed.error || 'This PDF is not a recognizable marksheet.');
   }
 
   const lookup = await loadStudentLookupMap();
 
   const semestersToUpsert = [];
   const coursesToUpsert = [];
-  const unmatchedPages = [];
+  const unmatchedPages = (parsed.unmatched_pages || []).map(page => ({ page, reason: 'Page is not a recognizable marksheet.' }));
+  const acceptedSourceRolls = new Set();
 
   for (const s of (parsed.semesters || [])) {
-    const matched = matchStudent(lookup, { rollNo: s.roll_no, name: s.name });
-    if (matched) {
+    const matched = s.roll_no ? lookup.byRoll.get(String(s.roll_no).toUpperCase()) : null;
+    if (matched && (!s.name || cleanName(matched.name) === cleanName(s.name))) {
+      acceptedSourceRolls.add(String(s.roll_no).toUpperCase());
       semestersToUpsert.push({
         roll_no: matched.roll_no,
         reg_no: matched.reg_no || matched.institution_roll_no || null,
@@ -329,11 +280,12 @@ async function processPdfMarksheet(filePath, originalFilename = 'marksheet.pdf',
         source_rank: s.source_rank
       });
     } else {
-      unmatchedPages.push({ rollNo: s.roll_no, name: s.name, page: s.source_rank });
+      unmatchedPages.push({ rollNo: s.roll_no, name: s.name, page: s.source_rank, reason: 'Student identity does not match the department roster.' });
     }
   }
 
   for (const c of (parsed.courses || [])) {
+    if (!acceptedSourceRolls.has(String(c.roll_no || '').toUpperCase())) continue;
     const matched = matchStudent(lookup, { rollNo: c.roll_no });
     if (matched) {
       coursesToUpsert.push({
@@ -355,6 +307,7 @@ async function processPdfMarksheet(filePath, originalFilename = 'marksheet.pdf',
   // Batch upsert to database
   const uniqueSemesters = [...new Map(semestersToUpsert.map(s => [`${s.roll_no}|${s.semester}|${s.exam_session}`, s])).values()];
   const uniqueCourses = [...new Map(coursesToUpsert.map(c => [`${c.roll_no}|${c.course_code}|${c.exam_session}`, c])).values()];
+  if (!uniqueSemesters.length) throw invalidMarksheet('No valid student marksheet records matched the department roster. Nothing was saved.');
 
   if (uniqueSemesters.length > 0) {
     const BATCH = 100;

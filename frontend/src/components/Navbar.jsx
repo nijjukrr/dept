@@ -61,7 +61,7 @@ export default function Navbar() {
   const navLinks = [
     { to: '/', label: 'Home', shortLabel: 'Home', icon: <Home size={16} /> },
     ...(isStudent ? [{ to: '/updates', label: 'Updates', shortLabel: 'Updates', icon: <Zap size={16} /> }] : []),
-    { to: '/od', label: user?.role === 'admin' ? 'OD & Reporting' : 'OD Section', shortLabel: 'OD', icon: <CalendarCheck size={16} /> },
+    { to: '/od', label: isStaff ? 'OD & Reporting' : 'OD Section', shortLabel: 'OD', icon: <CalendarCheck size={16} /> },
     { to: '/leaderboard', label: 'Leaderboard', shortLabel: 'Leaderboard', icon: <Trophy size={16} /> },
     ...(isStudent ? [{ to: '/platforms', label: 'Platforms', shortLabel: 'Platforms', icon: <Code size={16} /> }] : []),
     ...(isStudent ? [{ to: '/placement-prep', label: 'Placement Prep', shortLabel: 'Prep', icon: <Target size={16} /> }] : []),
@@ -103,10 +103,10 @@ export default function Navbar() {
           ))}
 
           {isStaff && (
-            <Link to={user.role === 'faculty' ? '/admin?tab=manage' : '/admin'} className={`nav-link ${isActive('/admin') ? 'active' : ''}`} onClick={() => setMenuOpen(false)}>
+            <Link to="/admin" className={`nav-link ${isActive('/admin') ? 'active' : ''}`} onClick={() => setMenuOpen(false)}>
               <span className="nav-icon"><Shield size={16} /></span>
-              <span className="nav-label-full">{user.role === 'faculty' ? 'Manage Class' : 'Admin'}</span>
-              <span className="nav-label-short">{user.role === 'faculty' ? 'Class' : 'Admin'}</span>
+              <span className="nav-label-full">Dashboard</span>
+              <span className="nav-label-short">Dashboard</span>
               {user.role === 'faculty' && pendingCount > 0 && <span className="nav-pending-badge">{pendingCount}</span>}
             </Link>
           )}
