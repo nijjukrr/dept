@@ -184,6 +184,7 @@ const {
   processSpreadsheetMarksheet,
   processPdfMarksheet
 } = require('../services/marksheetParserService');
+const { validateMarksheetFile } = require('../services/marksheetFileValidation');
 
 const marksheetUpload = multer({
   storage: multer.memoryStorage(),
@@ -194,6 +195,9 @@ router.post('/upload-marksheet', authMiddleware, adminMiddleware, marksheetUploa
   if (!req.file) {
     return res.status(400).json({ error: 'No marksheet file uploaded. Please select an Excel (.xlsx, .xls), CSV, or PDF file.' });
   }
+
+  const fileError = validateMarksheetFile(req.file);
+  if (fileError) return res.status(400).json({ error: fileError });
 
   const { semester, exam_session } = req.body;
   const originalName = req.file.originalname || 'marksheet';
@@ -227,7 +231,7 @@ router.post('/upload-marksheet', authMiddleware, adminMiddleware, marksheetUploa
     });
   } catch (err) {
     console.error('Error processing marksheet upload:', err);
-    res.status(500).json({
+    res.status(err.code === 'INVALID_MARKSHEET' ? 422 : 500).json({
       error: 'Failed to process marksheet: ' + (err.message || 'Internal server error')
     });
   }

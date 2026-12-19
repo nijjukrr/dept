@@ -709,7 +709,7 @@ export default function PlacementPrep() {
                           className="prep-btn-primary"
                           style={{ padding: '7px 12px', fontSize: 12 }}
                         >
-                          Spider &amp; Round View →
+                          View Analysis →
                         </button>
                       </td>
                     </tr>

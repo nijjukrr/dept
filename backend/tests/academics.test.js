@@ -45,6 +45,48 @@ async function asyncTest(name, fn) {
   const leaderboardRouter = require('../routes/leaderboard');
   const { authMiddleware, adminMiddleware } = require('../middleware/auth');
   const { supabase } = require('../db/supabase');
+  const { validateMarksheetFile } = require('../services/marksheetFileValidation');
+  const { processSpreadsheetMarksheet } = require('../services/marksheetParserService');
+  const XLSX = require('xlsx');
+
+  test('Reject files with a misleading marksheet extension', () => {
+    assert.match(validateMarksheetFile({ originalname: 'resume.pdf', buffer: Buffer.from('This is a resume') }), /not a valid PDF/);
+    assert.match(validateMarksheetFile({ originalname: 'results.xlsx', buffer: Buffer.from('plain text') }), /not a valid Excel/);
+    assert.strictEqual(validateMarksheetFile({ originalname: 'marks.pdf', buffer: Buffer.from('%PDF-1.7') }), null);
+  });
+
+  await asyncTest('Reject an unrelated spreadsheet before writing academic records', async () => {
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([{ name: 'Student Name', hobby: 'Music' }]), 'Sheet1');
+    const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+    await assert.rejects(processSpreadsheetMarksheet(buffer, 'resume.xlsx'), /does not contain student identity and grade columns/);
+  });
+
+  await asyncTest('Import only validated spreadsheet marks for a matching student', async () => {
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([
+      { reg_no: '714025104001', name: 'STUDENT A', semester: 2, exam_session: 'APR 2026', sgpa: 8.1, cgpa: 8.3 },
+      { reg_no: '714025104001', name: 'DIFFERENT PERSON', semester: 2, exam_session: 'APR 2026', sgpa: 9.9, cgpa: 9.9 }
+    ]), 'Marks');
+    const buffer = XLSX.write(workbook, { type: 'buffer', bookType: 'xlsx' });
+    const originalFrom = supabase.from;
+    let written = [];
+    supabase.from = (table) => {
+      if (table === 'academic_students') return { select: async () => ({ data: [{ roll_no: '25CSE001', reg_no: '714025104001', name: 'STUDENT A' }], error: null }) };
+      if (table === 'student_semester_results') return { upsert: async (rows) => { written = rows; return { error: null }; } };
+      return originalFrom.call(supabase, table);
+    };
+    try {
+      const result = await processSpreadsheetMarksheet(buffer, 'marks.xlsx');
+      assert.strictEqual(result.matchedStudents, 1);
+      assert.strictEqual(result.unmatchedCount, 1);
+      assert.strictEqual(written.length, 1);
+      assert.strictEqual(written[0].cgpa, 8.3);
+      assert.strictEqual(written[0].semester_credits, null);
+    } finally {
+      supabase.from = originalFrom;
+    }
+  });
 
   // ─── 1. SIGNED PHOTO URL LOGIC ──────────────────────────────────────────────
   test('1. getSignedPhotoUrl returns null for empty or invalid path', async () => {
