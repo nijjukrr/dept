@@ -36,11 +36,11 @@ if (process.env.NODE_ENV === 'production') {
   }
 }
 
-// Trust proxy topology configuration: defaults to false in unconfigured local/dev mode to prevent synthetic header spoofing.
-// In Staging/Production environments behind PaaS load balancers (e.g. Render / Cloudflare / Nginx), set TRUST_PROXY=1 in env.
+// Vercel runs Express behind one trusted proxy hop. Local servers keep direct
+// connections unless TRUST_PROXY explicitly overrides the topology.
 const trustProxyVal = process.env.TRUST_PROXY
   ? (process.env.TRUST_PROXY === 'true' ? 1 : process.env.TRUST_PROXY === 'false' ? false : (isNaN(process.env.TRUST_PROXY) ? process.env.TRUST_PROXY : parseInt(process.env.TRUST_PROXY)))
-  : false;
+  : (process.env.VERCEL ? 1 : false);
 app.set('trust proxy', trustProxyVal);
 
 const allowedOrigins = process.env.FRONTEND_URL

@@ -1,4 +1,5 @@
 const rateLimit = require('express-rate-limit');
+const { ipKeyGenerator } = require('express-rate-limit');
 const RedisStore = require('rate-limit-redis').default;
 const Redis = require('ioredis');
 
@@ -81,6 +82,7 @@ const loginIpLimiter = rateLimit({
   skipSuccessfulRequests: true,
   passOnStoreError: true,
   store: createStore('inceptron:rl:login:ip:'),
+  keyGenerator: req => ipKeyGenerator(req.ip || req.socket?.remoteAddress || 'unknown'),
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many login requests from this network. Please try again later.' }
