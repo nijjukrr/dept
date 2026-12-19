@@ -83,8 +83,17 @@ app.use('/api/od', asRouter(require('./routes/od')));
 app.use('/api/notifications', asRouter(require('./routes/notifications')));
 app.use('/api/placement-prep', asRouter(require('./routes/placementPrep')));
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'SIET CSE Portal API is running 🚀', timestamp: new Date().toISOString() });
+app.get('/api/health', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const { supabase } = require('./db/supabase');
+    const { error } = await supabase.from('users').select('id').limit(1);
+    if (error) throw error;
+    res.json({ status: 'OK', database: 'OK', timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('Health check failed:', error.message);
+    res.status(503).json({ status: 'UNAVAILABLE', database: 'UNAVAILABLE', timestamp: new Date().toISOString() });
+  }
 });
 
 app.use((err, req, res, next) => {

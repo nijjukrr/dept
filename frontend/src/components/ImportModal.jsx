@@ -1,8 +1,8 @@
 import { useState, useRef } from 'react';
 import client from '../api/client';
 
-const REQUIRED_HEADERS = ['name', 'regno', 'email', 'class', 'batch', 'dateofbirth'];
-const HEADER_LABELS = ['name', 'regno', 'email', 'class', 'batch', 'dateOfBirth'];
+const REQUIRED_HEADERS = ['name', 'regno', 'email', 'class', 'batch', 'dateofbirth', 'password'];
+const HEADER_LABELS = ['name', 'regno', 'email', 'class', 'batch', 'dateOfBirth', 'password'];
 
 function parseCSV(text) {
   const lines = text.trim().split('\n').filter(l => l.trim());
@@ -26,6 +26,7 @@ function parseCSV(text) {
       class: cols[idxOf('class')] || '',
       batch: cols[idxOf('batch')] || '',
       dateOfBirth: cols[idxOf('dateofbirth')] || '',
+      password: cols[idxOf('password')] || '',
       _row: i + 2,
     };
   }).filter(s => s.name || s.email);
@@ -115,6 +116,7 @@ export default function ImportModal({ onClose, onImported, showToast }) {
                   { col: 'class', desc: 'Section (e.g. CSE-A, CSE-B)' },
                   { col: 'batch', desc: 'Enrollment year range (e.g. 2025-2029)' },
                   { col: 'dateOfBirth', desc: 'Date in any standard format (e.g. 2006-10-24)' },
+                  { col: 'password', desc: 'Unique temporary password (12+ characters) for this student' },
                 ].map(({ col, desc }) => (
                   <div key={col} style={{ background: 'var(--bg-secondary)', border: '1.5px solid var(--border)', borderRadius: 'var(--radius-sm)', padding: '10px 14px' }}>
                     <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--color-green)', fontFamily: 'monospace', marginBottom: 2 }}>{col}</div>
@@ -124,12 +126,12 @@ export default function ImportModal({ onClose, onImported, showToast }) {
               </div>
 
               <div style={{ background: 'var(--green-50)', border: '1.5px solid var(--green-200)', borderRadius: 'var(--radius-sm)', padding: '12px 16px', fontSize: 13, color: 'var(--color-green-dark)', marginBottom: 20 }}>
-                💡 <strong>Default Password:</strong> All imported students will be assigned the password <code style={{ background: 'var(--green-100)', padding: '1px 6px', borderRadius: 3 }}>password123</code>. They can change it after logging in.
+                <strong>Private delivery:</strong> Give each student only their own temporary password through the institution. They must replace it at first sign-in. Remove the password CSV after delivery.
               </div>
 
               <h3 style={{ fontSize: 13, fontWeight: 700, marginBottom: 8, color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Example Row</h3>
               <div style={{ background: 'var(--bg-primary)', border: '1.5px solid var(--border)', borderRadius: 'var(--radius-sm)', padding: '12px 18px', fontFamily: 'monospace', fontSize: 12, overflowX: 'auto', color: 'var(--color-text-muted)' }}>
-                STUDENT NAME, 714025104001, student@example.com, CSE-A, 2025-2029, 2006-01-15
+                STUDENT NAME, 714025104001, student@example.com, CSE-A, 2025-2029, 2006-01-15, unique-temporary-passphrase
               </div>
             </div>
 

@@ -32,8 +32,8 @@ export default function Login() {
     setInfoMsg('');
     setLoading(true);
     try {
-      await login(idVal, pwVal);
-      navigate('/', { replace: true });
+      const signedInUser = await login(idVal, pwVal);
+      navigate(signedInUser.must_change_password ? '/change-password' : '/', { replace: true });
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed. Please check your credentials.');
     } finally {

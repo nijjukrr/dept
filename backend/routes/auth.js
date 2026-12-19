@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const { supabase } = require('../db/supabase');
 const { JWT_SECRET } = require('../config/jwt');
 const ALLOWED_CLASSES = new Set(['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E']);
@@ -101,6 +102,38 @@ router.post('/register', async (req, res) => {
 });
 
 const { loginIpLimiter, loginIdentifierLimiter } = require('../middleware/rateLimiter');
+
+// Activation links are sent individually after an official address has been verified.
+router.post('/activate', loginIpLimiter, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const { token, password } = req.body || {};
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token) || typeof password !== 'string' || password.length < 12 || ['admin123', 'advisor123', 'student123'].includes(password)) {
+    return res.status(400).json({ error: 'Use a valid activation link and a new password of at least 12 characters.' });
+  }
+
+  const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+  const { data: invitation, error: lookupError } = await supabase.from('account_activation_tokens')
+    .select('id,user_id').eq('token_hash', tokenHash).is('used_at', null)
+    .gt('expires_at', new Date().toISOString()).maybeSingle();
+  if (lookupError || !invitation) return res.status(400).json({ error: 'This activation link is invalid or expired.' });
+
+  const { data: account } = await supabase.from('users').select('id,email_verified,must_change_password').eq('id', invitation.user_id).maybeSingle();
+  if (!account?.email_verified || !account.must_change_password) return res.status(403).json({ error: 'This invitation is not available for this account.' });
+
+  const { data: claimed, error: claimError } = await supabase.from('account_activation_tokens')
+    .update({ used_at: new Date().toISOString() }).eq('id', invitation.id).is('used_at', null).select('id').maybeSingle();
+  if (claimError || !claimed) return res.status(400).json({ error: 'This activation link has already been used.' });
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const { error: updateError } = await supabase.from('users')
+    .update({ password_hash: passwordHash, must_change_password: false }).eq('id', invitation.user_id);
+  if (updateError) {
+    console.error('Activation password update failed:', updateError.message);
+    return res.status(500).json({ error: 'Activation could not be completed. Contact the CSE Admin for a new link.' });
+  }
+
+  res.json({ success: true, message: 'Account activated. Sign in with your new password.' });
+});
 
 // ─── POST /api/auth/login ─────────────────────────────────────────────────────
 router.post('/login', loginIpLimiter, loginIdentifierLimiter, async (req, res) => {
@@ -213,8 +246,8 @@ router.post('/change-password', authMiddleware, async (req, res) => {
   if (!currentPassword || !newPassword) {
     return res.status(400).json({ error: 'Both current password and new password are required.' });
   }
-  if (newPassword.length < 8) {
-    return res.status(400).json({ error: 'New password must be at least 8 characters long.' });
+  if (newPassword.length < 12) {
+    return res.status(400).json({ error: 'New password must be at least 12 characters long.' });
   }
   if (process.env.NODE_ENV === 'production' && ['admin123', 'advisor123', 'student123'].includes(newPassword)) {
     return res.status(400).json({ error: 'Choose a different password.' });
@@ -230,6 +263,9 @@ router.post('/change-password', authMiddleware, async (req, res) => {
 
   const isValid = bcrypt.compareSync(currentPassword, user.password_hash);
   if (!isValid) return res.status(401).json({ error: 'Current password is incorrect.' });
+  if (bcrypt.compareSync(newPassword, user.password_hash)) {
+    return res.status(400).json({ error: 'Choose a different password.' });
+  }
 
   const newHash = bcrypt.hashSync(newPassword, 10);
   const { error: updateErr } = await supabase

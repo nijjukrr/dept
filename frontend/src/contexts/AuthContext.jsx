@@ -29,6 +29,15 @@ export function AuthProvider({ children }) {
     setUser(null);
   }, []);
 
+  const updateUser = useCallback((changes) => {
+    setUser(prev => {
+      if (!prev) return prev;
+      const next = { ...prev, ...changes };
+      localStorage.setItem('SIET_user', JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
   const refreshUser = useCallback(async () => {
     if (!user?.id) return;
     try {
@@ -59,7 +68,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, refreshUser, updateUserStats }}>
+    <AuthContext.Provider value={{ user, login, logout, refreshUser, updateUser, updateUserStats }}>
       {children}
     </AuthContext.Provider>
   );

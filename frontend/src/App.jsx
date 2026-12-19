@@ -13,6 +13,8 @@ function lazyWithPreload(factory) {
 }
 
 const Login = lazyWithPreload(() => import('./pages/Login'));
+const ChangePassword = lazyWithPreload(() => import('./pages/ChangePassword'));
+const ActivateAccount = lazyWithPreload(() => import('./pages/ActivateAccount'));
 const Landing = lazyWithPreload(() => import('./pages/Landing'));
 const Profile = lazyWithPreload(() => import('./pages/Profile'));
 const Leaderboard = lazyWithPreload(() => import('./pages/Leaderboard'));
@@ -71,18 +73,24 @@ function StudentOnlyRoute({ children }) {
 function AppContent() {
   const { user, loading } = useAuth();
   const location = useLocation();
-  const isLoginPage = location.pathname === '/login';
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/change-password';
 
   if (loading) {
     return <div className="loading-screen"><div className="spinner" /></div>;
   }
 
+  if (user?.must_change_password && location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />;
+  }
+
   return (
     <>
-      {user && !isLoginPage && <Navbar />}
+      {user && !isAuthPage && <Navbar />}
       <Suspense fallback={<div className="loading-screen"><div className="spinner" /></div>}>
         <Routes>
           <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+          <Route path="/change-password" element={user ? (user.must_change_password ? <ChangePassword /> : <Navigate to="/" replace />) : <Navigate to="/login" replace />} />
+          <Route path="/activate" element={<ActivateAccount />} />
           <Route path="/" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
           <Route path="/updates" element={<StudentOnlyRoute><Updates /></StudentOnlyRoute>} />
@@ -101,7 +109,7 @@ function AppContent() {
           <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
         </Routes>
       </Suspense>
-      {user && !isLoginPage && <Footer />}
+      {user && !isAuthPage && <Footer />}
     </>
   );
 }

@@ -12,8 +12,49 @@ const { getLeaderboardStats, isApprovedAchievement, fetchVerifiedAchievements } 
 router.use(authMiddleware, adminMiddleware);
 
 function generateTemporaryPassword() {
-  return crypto.randomBytes(6).toString('hex'); // 12 random hex characters
+  return crypto.randomBytes(12).toString('hex');
 }
+
+// Generate individual links only after an official roster has confirmed the
+// destination address. A mail-merge operator can send the returned links; the
+// portal does not email or log the raw tokens.
+router.post('/accounts/activation-links', hodMiddleware, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const ids = req.body?.user_ids;
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 25 || new Set(ids).size !== ids.length || ids.some(id => typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id))) {
+    return res.status(400).json({ error: 'Select 1 to 25 distinct student accounts.' });
+  }
+  const publicUrl = process.env.PUBLIC_APP_URL;
+  let origin;
+  try {
+    const parsed = new URL(publicUrl);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) throw new Error('Invalid URL');
+    origin = parsed.origin;
+  } catch {
+    return res.status(503).json({ error: 'Invitation delivery URL is not configured.' });
+  }
+
+  const { data: accounts, error } = await supabase.from('users')
+    .select('id,email,role,email_verified,must_change_password').in('id', ids);
+  if (error || accounts?.length !== ids.length || accounts.some(a => a.role !== 'student' || !a.email_verified || !a.must_change_password || !a.email?.toLowerCase().endsWith('@csakty.ac.in'))) {
+    return res.status(400).json({ error: 'Every selected student must have a roster-verified institutional email and a pending activation.' });
+  }
+
+  const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+  const invitations = accounts.map(account => {
+    const token = crypto.randomBytes(32).toString('base64url');
+    return { account, token, token_hash: crypto.createHash('sha256').update(token).digest('hex') };
+  });
+  const { error: insertError } = await supabase.from('account_activation_tokens').insert(
+    invitations.map(({ account, token_hash }) => ({ user_id: account.id, token_hash, expires_at: expiresAt }))
+  );
+  if (insertError) {
+    console.error('Activation link issuance failed:', insertError.message);
+    return res.status(500).json({ error: 'Could not issue activation links.' });
+  }
+
+  res.json({ expires_at: expiresAt, invitations: invitations.map(({ account, token }) => ({ user_id: account.id, email: account.email, activation_url: `${origin}/activate#${token}` })) });
+});
 
 function deriveClassRollNo(regNo) {
   const str = String(regNo || '').trim().toUpperCase();
@@ -153,7 +194,7 @@ router.post('/students', async (req, res) => {
   // Insert into users
   const { data: newUser, error: uErr } = await supabase
     .from('users')
-    .insert({ email: email.trim().toLowerCase(), password_hash, role: 'student', must_change_password: false })
+    .insert({ email: email.trim().toLowerCase(), password_hash, role: 'student', must_change_password: true })
     .select('id')
     .single();
 
@@ -230,6 +271,7 @@ router.post('/students/import', async (req, res) => {
   let imported = 0;
   let skipped = 0;
   const errors = [];
+  const seenPasswords = new Set();
 
   for (const raw of rows) {
     const name = String(raw.name || '').trim().toUpperCase();
@@ -250,18 +292,20 @@ router.post('/students/import', async (req, res) => {
       continue;
     }
 
-    if (process.env.NODE_ENV === 'production' && (!raw.password || ['admin123', 'advisor123', 'student123'].includes(String(raw.password).trim()))) {
+    const suppliedPassword = String(raw.password || '').trim();
+    if (process.env.NODE_ENV === 'production' && (suppliedPassword.length < 12 || ['admin123', 'advisor123', 'student123'].includes(suppliedPassword) || seenPasswords.has(suppliedPassword))) {
       skipped++;
-      errors.push({ name, email, reason: 'Provide a unique temporary password for this student in the import file.' });
+      errors.push({ name, email, reason: 'Provide a distinct temporary password of at least 12 characters for this student.' });
       continue;
     }
 
-    const tempPassword = String(raw.password || 'student123');
+    const tempPassword = suppliedPassword || 'student123';
+    seenPasswords.add(tempPassword);
     const password_hash = await bcrypt.hash(tempPassword, 10);
 
     const { data: newUser, error: uErr } = await supabase
       .from('users')
-      .insert({ email, password_hash, role: 'student', must_change_password: false })
+      .insert({ email, password_hash, role: 'student', must_change_password: true })
       .select('id')
       .single();
 
@@ -348,7 +392,7 @@ router.post('/students/:id/reset-password', async (req, res) => {
 
   const { error } = await supabase
     .from('users')
-    .update({ password_hash, must_change_password: false })
+    .update({ password_hash, must_change_password: true })
     .eq('id', id);
 
   if (error) {
@@ -742,7 +786,7 @@ router.post('/faculty', hodMiddleware, async (req, res) => {
   let userPayload = { email: email.trim().toLowerCase(), password_hash, role: 'faculty' };
   let { data: newUser, error: uErr } = await supabase
     .from('users')
-    .insert({ ...userPayload, is_hod: !!is_hod, must_change_password: false })
+    .insert({ ...userPayload, is_hod: !!is_hod, must_change_password: true })
     .select('id')
     .single();
 

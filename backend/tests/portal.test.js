@@ -75,6 +75,25 @@ test('4. Unknown role denied', () => {
   assert.strictEqual(status, 403);
 });
 
+test('Temporary-password session cannot use protected routes', () => {
+  const req = { user: { id: 'student-1', role: 'student', must_change_password: true }, originalUrl: '/api/placement-prep/analysis' };
+  let status;
+  let payload;
+  let passed = false;
+  const res = { status: code => { status = code; return res; }, json: body => { payload = body; } };
+  authMiddleware(req, res, () => { passed = true; });
+  assert.strictEqual(status, 403);
+  assert.strictEqual(payload.code, 'PASSWORD_CHANGE_REQUIRED');
+  assert.strictEqual(passed, false);
+});
+
+test('Temporary-password session can change its password', () => {
+  const req = { user: { id: 'student-1', role: 'student', must_change_password: true }, originalUrl: '/api/auth/change-password' };
+  let passed = false;
+  authMiddleware(req, {}, () => { passed = true; });
+  assert.strictEqual(passed, true);
+});
+
 // ─── 2. ACHIEVEMENT AUTHORIZATION & SCOPE ──────────────────────────────────
 test('5. Student deletes own achievement', () => {
   const ach = { user_id: 'user1' };

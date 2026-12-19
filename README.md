@@ -29,6 +29,8 @@
 
 For a short project interview presentation, see the [placement demo walkthrough](docs/PLACEMENT_DEMO.md). The isolated demo uses fictional records.
 
+For departmental account activation and release gates, see the [production rollout guide](docs/PRODUCTION_ROLLOUT.md).
+
 </div>
 
 ---

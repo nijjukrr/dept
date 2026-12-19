@@ -3,7 +3,12 @@ const { supabase } = require('../db/supabase');
 const { JWT_SECRET } = require('../config/jwt');
 
 const authMiddleware = async (req, res, next) => {
-  if (req.user) return next();
+  if (req.user) {
+    if (req.user.must_change_password && req.originalUrl !== '/api/auth/change-password') {
+      return res.status(403).json({ error: 'Change your temporary password before using the portal.', code: 'PASSWORD_CHANGE_REQUIRED' });
+    }
+    return next();
+  }
   const authHeader = req.headers['authorization'];
   if (!authHeader) return res.status(401).json({ error: 'No token provided' });
 
@@ -33,6 +38,10 @@ const authMiddleware = async (req, res, next) => {
 
     if (uErr || !userRow) {
       return res.status(401).json({ error: 'Account no longer exists or authorization revoked' });
+    }
+
+    if (userRow.must_change_password && req.originalUrl !== '/api/auth/change-password') {
+      return res.status(403).json({ error: 'Change your temporary password before using the portal.', code: 'PASSWORD_CHANGE_REQUIRED' });
     }
 
     let extraScope = {};

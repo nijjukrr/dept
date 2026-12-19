@@ -1,0 +1,23 @@
+# Department production rollout
+
+The public project demo and the department production deployment use different Supabase projects. Keep fictional demo accounts and its one-click sign-in out of production.
+
+## Current release gates
+
+1. Verify the 311 proposed student addresses against an official institutional directory or roster. The local review file is `C:\Users\nijju\csmin\dept-email-review.csv`; it is outside the Git repository and contains no passwords. Two names require manual review. A valid-looking address does not prove that the mailbox belongs to the student.
+2. Obtain valid, separate HOD and five class-advisor addresses. The supplied HOD example contains two `@` symbols, so it cannot be used. Do not derive staff addresses from the student rule.
+3. Configure an institutional sender for individual invitation links. No sender is connected yet. Do not send an activation link to an unverified address or use a shared initial password to open a student account.
+4. Check the current Supabase backup/restore plan and apply migration `008_account_activation.sql` to production. Test the migration on the isolated pilot first.
+5. Set `PUBLIC_APP_URL` to the final production URL, verify that the URL is accessible to intended users, and issue a small batch of one-time links. Each link expires after 48 hours and can be redeemed once to create a private password.
+6. Run student, advisor, and HOD workflow checks with approved test accounts, then monitor `/api/health`, Vercel runtime errors, and Supabase issues during rollout.
+
+## Account safety
+
+- The production roster currently contains 311 students and six staff accounts with shared default passwords and placeholder `@cse.portal` addresses. Keep production access restricted until individual activation is complete.
+- Admin-created and reset accounts require a password change before using protected API routes. The portal's activation endpoint stores only a hash of each link token.
+- The HOD-only activation-link endpoint refuses student accounts that lack a roster-verified institutional address or pending activation status. It returns links for private institutional delivery; it does not send email.
+- Staff email changes need an ownership-verification method through the institutional sender before they can be enabled.
+
+## Verification record
+
+Record the production commit, migration result, recipient-list approval, first-login test, class-isolation test, health response, and rollback deployment before opening access to the full cohort.
