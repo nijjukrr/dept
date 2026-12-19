@@ -43,13 +43,18 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
 
   const validateAndSetFile = (selected) => {
     setError(null);
+    setFile(null);
     const ext = selected.name.split('.').pop().toLowerCase();
     if (!['xlsx', 'xls', 'csv', 'pdf'].includes(ext)) {
       setError('Please select an Excel (.xlsx, .xls), CSV (.csv), or PDF (.pdf) file.');
       return;
     }
-    if (selected.size > 40 * 1024 * 1024) {
-      setError('File size exceeds the 40 MB limit.');
+    const isVercelPreview = import.meta.env.VITE_DEMO_MODE === 'true';
+    const maxBytes = isVercelPreview ? 4 * 1024 * 1024 : 40 * 1024 * 1024;
+    if (selected.size > maxBytes) {
+      setError(isVercelPreview
+        ? 'The Vercel preview accepts marksheets up to 4 MB. Use the college-hosted application for this larger file after the update is deployed there.'
+        : 'File size exceeds the 40 MB limit.');
       return;
     }
     setFile(selected);
@@ -72,7 +77,8 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
 
     try {
       const res = await client.post('/academics/upload-marksheet', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: import.meta.env.VITE_DEMO_MODE === 'true' ? 110000 : 185000
       });
 
       setResult(res.data?.summary || res.data);
@@ -84,7 +90,11 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
       }
     } catch (err) {
       console.error('Marksheet upload error:', err);
-      const errMsg = err?.response?.data?.error || err.message || 'Failed to process marksheet';
+      const errMsg = err?.response?.status === 413
+        ? 'This upload exceeds the hosting request limit. Use a smaller marksheet or the college-hosted application.'
+        : err.code === 'ECONNABORTED'
+          ? 'Marksheet processing timed out. The result is uncertain; check the academic records before retrying. On the Vercel preview, use a smaller batch.'
+          : err?.response?.data?.error || err.message || 'Failed to process marksheet';
       setError(errMsg);
     } finally {
       setUploading(false);
@@ -142,10 +152,10 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
             </div>
             <div>
               <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '700', color: 'var(--color-text)' }}>
-                Advisor Marksheet Upload
+                Marksheet Upload
               </h3>
               <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--color-text-muted)' }}>
-                Auto-matches students by Register No & Name, calculates CGPA & Standing Arrears (RA)
+                Matches register numbers and names, then extracts verified marks and arrears
               </p>
             </div>
           </div>
@@ -186,7 +196,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
                   Marksheet Processed & Records Updated!
                 </h4>
                 <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--color-text-muted)' }}>
-                  All student scores, course results, and standing arrears (RA) have been updated in the database.
+                  Matched results were saved. Review any unmatched pages or rows below.
                 </p>
               </div>
             </div>
@@ -337,7 +347,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
                     Drop your Marksheet file here, or <span style={{ color: 'var(--accent-text, #10b981)' }}>browse</span>
                   </div>
                   <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                    Supports Excel (.xlsx, .xls), CSV (.csv), or College PDF Marksheets (up to 40 MB)
+                    Supports Excel, CSV, or college PDF marksheets (up to {import.meta.env.VITE_DEMO_MODE === 'true' ? '4 MB on this preview' : '40 MB'})
                   </div>
                 </div>
               )}
@@ -365,7 +375,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
 
             {/* Info hint */}
             <div style={{ background: 'var(--bg-secondary)', borderRadius: '10px', padding: '12px 14px', fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: '1.5' }}>
-              <strong>Automatic Processing:</strong> The system will match students by <em>Register No</em> or <em>Student Name</em>. Standing arrears are designated for any course with result <strong>RA</strong> or <strong>RA*</strong> until cleared by a subsequent PASS.
+              <strong>Automatic Processing:</strong> The system checks the student&apos;s roll/register number and name against the department roster. Spreadsheets must contain semester, exam session, SGPA, and CGPA; PDF marksheets also extract course results and standing arrears.
             </div>
 
             {/* Actions */}

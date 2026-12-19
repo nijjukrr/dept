@@ -21,6 +21,13 @@ The public project demo and the department production deployment use different S
 - The HOD-only activation-link endpoint refuses student accounts that lack a roster-verified institutional address or pending activation status. It returns links for private institutional delivery; it does not send email.
 - Staff email changes need an ownership-verification method through the institutional sender before they can be enabled.
 
+## Marksheet upload deployment
+
+- The Vercel preview has a 4.5 MB function request-body limit, so the upload form stops files over 4 MB before sending them. The 311-page sample PDF is about 11 MB and needs the college-hosted backend or a future direct-storage upload workflow.
+- The college-hosted backend accepts up to 40 MB per marksheet. It needs Python 3 and `pip install -r backend/requirements.txt` for PDF extraction. The browser waits longer for college-hosted processing than for the preview; a timeout does not prove that nothing was saved, so check records before retrying.
+- The server validates file signatures and checks for student identity, exam session, course results, and real SGPA/CGPA values. An unrelated PDF or spreadsheet cannot write fabricated marks; invalid documents return an error.
+- Deploy this code to the college server separately. Pushing the staging branch updates the Vercel preview, not the college-hosted copy.
+
 ## Verification record
 
 Record the production commit, migration result, recipient-list approval, first-login test, class-isolation test, health response, and rollback deployment before opening access to the full cohort.

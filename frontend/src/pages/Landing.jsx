@@ -101,8 +101,7 @@ export default function Landing() {
                   </>
                 ) : (
                   <>
-                    <Link to="/admin" className="btn btn-primary btn-lg"><Rocket size={18} /> {user?.role === 'faculty' ? `Manage ${user.advising_class || 'Class'}` : 'Admin Panel'}</Link>
-                    <Link to="/od" className="btn btn-secondary btn-lg"><CalendarCheck size={18} /> OD Approvals</Link>
+                    <Link to="/admin" className="btn btn-primary btn-lg"><Rocket size={18} /> Dashboard</Link>
                     <Link to="/placement-prep" className="btn btn-ghost btn-lg"><Target size={18} /> Prep Tracker</Link>
                   </>
                 )}
