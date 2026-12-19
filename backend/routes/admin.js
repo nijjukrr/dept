@@ -36,7 +36,7 @@ router.post('/accounts/activation-links', hodMiddleware, async (req, res) => {
 
   const { data: accounts, error } = await supabase.from('users')
     .select('id,email,role,email_verified,must_change_password').in('id', ids);
-  if (error || accounts?.length !== ids.length || accounts.some(a => a.role !== 'student' || !a.email_verified || !a.must_change_password || !a.email?.toLowerCase().endsWith('@csakty.ac.in'))) {
+  if (error || accounts?.length !== ids.length || accounts.some(a => a.role !== 'student' || !a.email_verified || !a.must_change_password || !/^[a-z]+25cs@csakty\.ac\.in$/.test(a.email || ''))) {
     return res.status(400).json({ error: 'Every selected student must have a roster-verified institutional email and a pending activation.' });
   }
 
@@ -54,6 +54,82 @@ router.post('/accounts/activation-links', hodMiddleware, async (req, res) => {
   }
 
   res.json({ expires_at: expiresAt, invitations: invitations.map(({ account, token }) => ({ user_id: account.id, email: account.email, activation_url: `${origin}/activate#${token}` })) });
+});
+
+// A HOD confirms a batch against the official institutional directory before
+// addresses become eligible for individual invitations.
+router.post('/accounts/verify-student-emails', hodMiddleware, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const rows = req.body?.students;
+  if (req.body?.confirmed_against_official_roster !== true || !Array.isArray(rows) || rows.length < 1 || rows.length > 25 || rows.some(row => !row || typeof row !== 'object' || Array.isArray(row))) {
+    return res.status(400).json({ error: 'Confirm an official roster batch of 1 to 25 students.' });
+  }
+
+  const normalized = rows.map(row => ({
+    roll_no: String(row.roll_no || '').trim().toUpperCase(),
+    reg_no: String(row.reg_no || '').trim().toUpperCase(),
+    email: String(row.email || '').trim().toLowerCase(),
+    manual_review: row.manual_review === true,
+  }));
+  const rolls = normalized.map(row => row.roll_no);
+  const emails = normalized.map(row => row.email);
+  if (new Set(rolls).size !== rows.length || new Set(normalized.map(row => row.reg_no)).size !== rows.length || new Set(emails).size !== rows.length ||
+      normalized.some(row => !/^[0-9]{2}CSE[0-9]{3}$/.test(row.roll_no) || !/^[a-z]+25cs@csakty\.ac\.in$/.test(row.email) || !row.reg_no)) {
+    return res.status(400).json({ error: 'The roster has duplicate or invalid roll numbers, register numbers, or institutional emails.' });
+  }
+
+  const { data: students, error: studentError } = await supabase.from('students')
+    .select('user_id,name,roll_no,reg_no').in('roll_no', rolls);
+  if (studentError || students?.length !== rows.length) {
+    return res.status(400).json({ error: 'Some roster students could not be matched by roll number.' });
+  }
+  const byRoll = new Map(students.map(student => [student.roll_no, student]));
+  for (const row of normalized) {
+    const student = byRoll.get(row.roll_no);
+    if (!student || String(student.reg_no || '').toUpperCase() !== row.reg_no) {
+      return res.status(400).json({ error: `Register number mismatch for ${row.roll_no}.` });
+    }
+    const namePart = String(student.name || '').toLowerCase().replace(/[.\s]/g, '');
+    const expected = /^[a-z]+$/.test(namePart) ? `${namePart}25cs@csakty.ac.in` : null;
+    if ((expected && row.email !== expected) || (!expected && !row.manual_review)) {
+      return res.status(400).json({ error: `Check the proposed institutional email for ${row.roll_no} against the official directory.` });
+    }
+  }
+
+  const ids = students.map(student => student.user_id);
+  const [{ data: accounts, error: accountError }, { data: collisions, error: collisionError }] = await Promise.all([
+    supabase.from('users').select('id,email,email_verified').in('id', ids),
+    supabase.from('users').select('id,email').in('email', emails),
+  ]);
+  if (accountError || collisionError || accounts?.length !== rows.length) {
+    return res.status(500).json({ error: 'Could not verify account details.' });
+  }
+  const byId = new Map(accounts.map(account => [account.id, account]));
+  const rowById = new Map(students.map(student => [student.user_id, normalized.find(row => row.roll_no === student.roll_no)]));
+  if (accounts.some(account => account.email_verified && account.email !== rowById.get(account.id)?.email) ||
+      collisions.some(account => rowById.get(account.id)?.email !== account.email)) {
+    return res.status(409).json({ error: 'An email is already used or a verified account has a different address.' });
+  }
+
+  const verified = [];
+  const errors = [];
+  for (const student of students) {
+    const row = normalized.find(item => item.roll_no === student.roll_no);
+    const account = byId.get(student.user_id);
+    if (account.email_verified && account.email === row.email) {
+      verified.push({ user_id: student.user_id, roll_no: student.roll_no, email: row.email });
+      continue;
+    }
+    const { data: updated, error } = await supabase.from('users').update({ email: row.email, email_verified: true, must_change_password: true }).eq('id', student.user_id).eq('email_verified', false).select('id');
+    if (error || updated?.length !== 1) {
+      errors.push({ roll_no: student.roll_no, reason: 'Account update failed or was changed concurrently.' });
+      continue;
+    }
+    const { error: academicError } = await supabase.from('academic_students').update({ email: row.email }).eq('user_id', student.user_id);
+    if (academicError) errors.push({ roll_no: student.roll_no, reason: 'Account verified, but academic email update failed.' });
+    verified.push({ user_id: student.user_id, roll_no: student.roll_no, email: row.email });
+  }
+  res.status(errors.length ? 207 : 200).json({ verified, errors });
 });
 
 function deriveClassRollNo(regNo) {

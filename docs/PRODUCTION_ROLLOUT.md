@@ -5,10 +5,13 @@ The public project demo and the department production deployment use different S
 ## Current release gates
 
 1. Verify the 311 proposed student addresses against an official institutional directory or roster. The local review file is `C:\Users\nijju\csmin\dept-email-review.csv`; it is outside the Git repository and contains no passwords. Two names require manual review. A valid-looking address does not prove that the mailbox belongs to the student.
+   - After obtaining the official roster, a HOD can submit batches of up to 25 to `POST /api/admin/accounts/verify-student-emails` with `confirmed_against_official_roster: true` and `students: [{roll_no, reg_no, email}]`. This changes only matching student accounts. For either of the two names needing manual review, include `manual_review: true` only after checking the exact mailbox in the directory. Inspect the response's `errors` field; HTTP 207 means a partial result.
+   - The generated review CSV is a proposal, not an approved import. Do not send it to the verification endpoint unchanged.
 2. Obtain valid, separate HOD and five class-advisor addresses. The supplied HOD example contains two `@` symbols, so it cannot be used. Do not derive staff addresses from the student rule.
 3. Configure an institutional sender for individual invitation links. No sender is connected yet. Do not send an activation link to an unverified address or use a shared initial password to open a student account.
 4. Check the current Supabase backup/restore plan and apply migration `008_account_activation.sql` to production. Test the migration on the isolated pilot first.
 5. Set `PUBLIC_APP_URL` to the final production URL, verify that the URL is accessible to intended users, and issue a small batch of one-time links. Each link expires after 48 hours and can be redeemed once to create a private password.
+   - A HOD can submit up to 25 verified student IDs to `POST /api/admin/accounts/activation-links` with `user_ids: ["..."]`. Deliver each returned link only to its matching verified mailbox using the institutional sender. The endpoint returns the raw link once and does not store a reusable copy.
 6. Run student, advisor, and HOD workflow checks with approved test accounts, then monitor `/api/health`, Vercel runtime errors, and Supabase issues during rollout.
 
 ## Account safety
