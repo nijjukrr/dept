@@ -7,6 +7,7 @@ import ScoreBadge from '../components/ScoreBadge';
 import AchievementCard from '../components/AchievementCard';
 import CustomSelect from '../components/CustomSelect';
 import TruncatedText from '../components/TruncatedText';
+import StudentPhoto from '../components/StudentPhoto';
 import {
   Shield, Book, GraduationCap, Terminal, Briefcase, AtSign,
   Camera, Globe, Phone, Plus, Cake, Edit3, Award, Lightbulb, Hourglass, Upload, CheckCircle
@@ -345,11 +346,7 @@ export default function Profile() {
         <div className="profile-header card animate-fadeInUp">
            <div className="profile-main">
              <div className="profile-avatar-wrap">
-               {academics?.student?.photo_url ? (
-                 <img src={academics.student.photo_url} alt={user.name} className="profile-avatar" style={{ objectFit: 'cover' }} />
-               ) : (
-                 <div className="profile-avatar">{user.name?.[0] || '?'}</div>
-               )}
+               <StudentPhoto student={user} className="profile-avatar" />
              </div>
             <div className="profile-info">
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>

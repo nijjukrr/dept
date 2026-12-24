@@ -78,6 +78,7 @@ export default function Landing() {
           <div className="lp-hero-inner animate-fadeInUp">
             <div className="lp-hero-logo-col">
               <Hero360 theme={theme} />
+              <span className="master-hero-hint">DRAG THE CUBE TO EXPLORE</span>
             </div>
             <div className="lp-hero-text">
               <span className="master-hero-index">THE CSE EXPERIENCE / 2025—2029</span>

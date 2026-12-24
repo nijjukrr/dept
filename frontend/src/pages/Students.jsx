@@ -4,6 +4,7 @@ import client from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import CustomSelect from '../components/CustomSelect';
 import FilterModal from '../components/FilterModal';
+import StudentPhoto from '../components/StudentPhoto';
 import { Search, Star, Link as LinkIcon, GraduationCap, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const ALL_SECTIONS = ['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E'];
@@ -156,7 +157,7 @@ export default function Students() {
                 className="student-card card"
                 id={`student-${s.roll_no}`}
               >
-                <div className="student-card-avatar">{s.name[0]}</div>
+                <StudentPhoto student={s} className="student-card-avatar" />
                 <div className="student-card-info">
                   <div className="student-card-name">{s.name}</div>
                   <div className="student-card-meta" style={{ flexWrap: 'wrap' }}>

@@ -8,6 +8,7 @@ import CompetitiveLeaderboard from './CompetitiveLeaderboard';
 import CgpaLeaderboard from '../components/CgpaLeaderboard';
 import { Users, Award, Trophy, Briefcase, Medal, ArrowUp, ArrowDown, Minus, Code, GraduationCap } from 'lucide-react';
 import { subscribeAchievementEvents } from '../utils/achievementEvents';
+import StudentPhoto from '../components/StudentPhoto';
 
 const BATCH_OPTIONS = ['2026-2030', '2025-2029', '2024-2028', '2023-2027', '2022-2026'];
 const CLASS_OPTIONS = ['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E'];
@@ -235,7 +236,7 @@ export default function Leaderboard() {
                       return (
                         <div key={s.id} className="podium-col">
                           <Link to={`/profile/${s.id}`} className="podium-student" style={{ borderColor: realC + '40' }}>
-                            <div className="podium-ava" style={{ boxShadow: `0 0 20px ${realC}50` }}>{s.name[0]}</div>
+                            <StudentPhoto student={s} className="podium-ava" style={{ boxShadow: `0 0 20px ${realC}50` }} />
                             <div className="podium-sname">{s.name.split(' ')[0]}</div>
                             <div className="podium-sclass">{s.class}</div>
                             <ScoreBadge score={s.score} />
@@ -263,7 +264,6 @@ export default function Leaderboard() {
                   {(showPodium ? rest : students).map((s, idx) => {
                     const displayRank = s.rank || idx + 1;
                     const displayName = s.name || 'Student';
-                    const initials = (displayName || 'Student').split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase() || 'S';
 
                     return (
                       <Link to={`/profile/${s.id}`} key={s.id} className="lb-row" style={{ animationDelay: `${idx * 0.03}s` }}>
@@ -271,7 +271,7 @@ export default function Leaderboard() {
                           <span className={`lb-rank ${displayRank <= 3 ? `rank-${displayRank}` : ''}`}>#{displayRank}</span>
                         </div>
                         <div className="lb-student">
-                          <div className="lb-ava">{initials}</div>
+                          <StudentPhoto student={s} className="lb-ava" />
                           <div>
                             <div className="lb-name">{displayName}</div>
                             <div className="lb-year">{s.batch || '—'}</div>

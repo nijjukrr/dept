@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { useTheme } from '../../contexts/ThemeContext';
+import StudentPhoto from '../StudentPhoto';
 import { Trophy, Award, Medal, User, ExternalLink, ChevronLeft, ChevronRight } from 'lucide-react';
 
 const ACHIEVER_SWIPE_INTERVAL = 5000;
@@ -317,35 +318,11 @@ function AchieverSlideContent({ achiever, rank, isLight }) {
 
       {/* Avatar / Photo */}
       <div style={{ position: 'relative', marginTop: 2 }}>
-        {achiever.avatarUrl || achiever.avatar_url ? (
-          <img
-            src={achiever.avatarUrl || achiever.avatar_url}
-            alt={achiever.name}
-            style={{
-              width: 68,
-              height: 68,
-              borderRadius: '50%',
-              objectFit: 'cover',
-              border: `2.5px solid ${badge.color}`
-            }}
-          />
-        ) : (
-          <div
-            style={{
-              width: 68,
-              height: 68,
-              borderRadius: '50%',
-              background: isLight ? '#f1f5f9' : 'rgba(255, 255, 255, 0.08)',
-              border: `2.5px solid ${badge.color}`,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: isLight ? '#475569' : '#94a3b8'
-            }}
-          >
-            <User size={32} />
-          </div>
-        )}
+        <StudentPhoto
+          student={achiever}
+          fallback={<User size={32} />}
+          style={{ width: 68, height: 68, borderRadius: '50%', background: isLight ? '#f1f5f9' : 'rgba(255, 255, 255, 0.08)', border: `2.5px solid ${badge.color}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: isLight ? '#475569' : '#94a3b8' }}
+        />
       </div>
 
       {/* Name and Meta */}
