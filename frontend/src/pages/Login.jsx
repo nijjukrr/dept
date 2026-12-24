@@ -5,14 +5,6 @@ import { useTheme } from '../contexts/ThemeContext';
 import SwitchMode from '../components/ui/switch-mode';
 import { Eye, EyeOff, Lock, User, ArrowRight, AlertCircle, Shield, GraduationCap, Users } from 'lucide-react';
 
-const ADVISOR_PRESETS = [
-  { label: 'CSE-A', id: 'advisor-a@cse.portal' },
-  { label: 'CSE-B', id: 'advisor-b@cse.portal' },
-  { label: 'CSE-C', id: 'advisor-c@cse.portal' },
-  { label: 'CSE-D', id: 'advisor-d@cse.portal' },
-  { label: 'CSE-E', id: 'advisor-e@cse.portal' },
-];
-
 export default function Login() {
   const { login } = useAuth();
   const { theme } = useTheme();
@@ -25,7 +17,6 @@ export default function Login() {
   const [error, setError] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
   const [loading, setLoading] = useState(false);
-  const [selectedAdvisor, setSelectedAdvisor] = useState('advisor-a@cse.portal');
 
   const performLogin = async (idVal, pwVal) => {
     setError('');
@@ -219,7 +210,7 @@ export default function Login() {
               {/* Role sign-in shortcuts */}
               <div className="auth-07-demo-section">
                 <div className="auth-07-divider">
-                  <span>Choose your sign in</span>
+                  <span>Demo access · no password</span>
                 </div>
 
                 <div className="auth-07-demo-list">
@@ -229,12 +220,12 @@ export default function Login() {
                     type="button"
                     className="auth-07-demo-btn"
                     disabled={loading}
-                    onClick={() => { setIdentifier('admin@cse.portal'); setPassword(''); document.getElementById('login-password')?.focus(); }}
+                    onClick={() => navigate('/demo?role=hod')}
                   >
                     <span className="auth-07-demo-badge">
                       <Shield size={14} /> HOD
                     </span>
-                    <span className="auth-07-demo-val">admin@cse.portal</span>
+                    <span className="auth-07-demo-val">Open HOD demo</span>
                   </button>
 
                   {/* 2. Class Advisor (CSE-A to CSE-E) */}
@@ -245,25 +236,13 @@ export default function Login() {
                         type="button"
                         className="auth-07-demo-btn auth-07-demo-btn-inline"
                         disabled={loading}
-                        onClick={() => { setIdentifier(selectedAdvisor); setPassword(''); document.getElementById('login-password')?.focus(); }}
+                        onClick={() => navigate('/demo?role=advisor')}
                       >
                         <span className="auth-07-demo-badge">
                           <GraduationCap size={14} /> Advisor
                         </span>
-                        <span className="auth-07-demo-val">{selectedAdvisor}</span>
+                        <span className="auth-07-demo-val">Open Advisor demo</span>
                       </button>
-                    </div>
-                    <div className="auth-07-advisor-pills">
-                      {ADVISOR_PRESETS.map((a) => (
-                        <button
-                          key={a.id}
-                          type="button"
-                          onClick={() => setSelectedAdvisor(a.id)}
-                          className={`auth-07-advisor-pill ${selectedAdvisor === a.id ? 'active' : ''}`}
-                        >
-                          {a.label}
-                        </button>
-                      ))}
                     </div>
                   </div>
 
@@ -273,12 +252,12 @@ export default function Login() {
                     type="button"
                     className="auth-07-demo-btn"
                     disabled={loading}
-                    onClick={() => { setIdentifier('25CSE173'); setPassword(''); document.getElementById('login-password')?.focus(); }}
+                    onClick={() => navigate('/demo?role=student')}
                   >
                     <span className="auth-07-demo-badge">
                       <Users size={14} /> Student
                     </span>
-                    <span className="auth-07-demo-val">25CSE173 · 714025104173</span>
+                    <span className="auth-07-demo-val">Open Student demo</span>
                   </button>
                 </div>
               </div>
