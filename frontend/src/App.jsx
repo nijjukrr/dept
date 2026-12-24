@@ -30,6 +30,7 @@ const Platforms = lazyWithPreload(() => import('./pages/Platforms'));
 const ThemeSettings = lazyWithPreload(() => import('./pages/ThemeSettings'));
 const OdSection = lazyWithPreload(() => import('./pages/OdSection'));
 const PlacementPrep = lazyWithPreload(() => import('./pages/PlacementPrep'));
+const DemoExperience = lazyWithPreload(() => import('./pages/DemoExperience'));
 
 const priorityPreloads = [Login, Leaderboard, Updates, OdSection, Platforms, PlacementPrep];
 const backgroundPreloads = [Landing, Profile, Students, Teams, Admin, Approvals, EditProfile, ThemeSettings];
@@ -74,13 +75,13 @@ function StudentOnlyRoute({ children }) {
 function AppContent() {
   const { user, loading } = useAuth();
   const location = useLocation();
-  const isAuthPage = location.pathname === '/login' || location.pathname === '/change-password';
+  const isAuthPage = location.pathname === '/login' || location.pathname === '/change-password' || location.pathname === '/demo';
 
-  if (loading) {
+  if (loading && location.pathname !== '/demo') {
     return <div className="loading-screen"><div className="spinner" /></div>;
   }
 
-  if (user?.must_change_password && location.pathname !== '/change-password') {
+  if (user?.must_change_password && location.pathname !== '/change-password' && location.pathname !== '/demo') {
     return <Navigate to="/change-password" replace />;
   }
 
@@ -91,6 +92,7 @@ function AppContent() {
       <Suspense fallback={<div className="loading-screen"><div className="spinner" /></div>}>
         <Routes>
           <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
+          <Route path="/demo" element={<DemoExperience />} />
           <Route path="/change-password" element={user ? (user.must_change_password ? <ChangePassword /> : <Navigate to="/" replace />) : <Navigate to="/login" replace />} />
           <Route path="/activate" element={<ActivateAccount />} />
           <Route path="/" element={<ProtectedRoute><Landing /></ProtectedRoute>} />

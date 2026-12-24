@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import SwitchMode from '../components/ui/switch-mode';
@@ -216,20 +216,14 @@ export default function Login() {
                 <span>Your HOD or class advisor creates your account. Sign in with the email, roll number, or register number they gave you. For a password reset, contact the CSE Admin.</span>
               </div>
 
-              {import.meta.env.VITE_DEMO_MODE === 'true' && import.meta.env.VITE_DEMO_STUDENT_IDENTIFIER && import.meta.env.VITE_DEMO_STUDENT_PASSWORD && (
-                <div className="auth-07-first-time auth-07-demo-access" role="note">
-                  <strong>Exploring the project demo?</strong>
-                  <span>This demo uses fictional student data. Open the student view with one click.</span>
-                  <button
-                    type="button"
-                    className="auth-07-submit-btn"
-                    disabled={loading}
-                    onClick={() => performLogin(import.meta.env.VITE_DEMO_STUDENT_IDENTIFIER, import.meta.env.VITE_DEMO_STUDENT_PASSWORD)}
-                  >
-                    {loading ? 'Opening demo...' : 'Explore student demo'}
-                  </button>
+              <div className="master-demo-entry" role="note">
+                <div><span className="master-demo-entry-eyebrow">FOR INTERVIEWERS</span><strong>Explore every role</strong><p>Take a guided, read-only tour with sample data. No account needed.</p></div>
+                <div className="master-demo-entry-links">
+                  <Link to="/demo?role=hod"><Shield size={15} /> HOD</Link>
+                  <Link to="/demo?role=advisor"><GraduationCap size={15} /> Advisor</Link>
+                  <Link to="/demo?role=student"><Users size={15} /> Student</Link>
                 </div>
-              )}
+              </div>
 
               {/* TEST CREDENTIALS: 3 ROLES */}
               {import.meta.env.DEV && <div className="auth-07-demo-section">
