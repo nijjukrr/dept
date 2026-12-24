@@ -507,8 +507,17 @@ async function buildTrackerPayload(userId) {
 
   const board = await computeBoardRows();
   const myBoardIndex = board.findIndex((b) => b.user_id === userId);
-  const myRank = myBoardIndex >= 0 ? myBoardIndex + 1 : board.length;
-  const rankPercentile = board.length > 1 ? Math.max(1, Math.round(((board.length - myRank) / board.length) * 100)) : 100;
+  const myBoardRow = board[myBoardIndex];
+  const studentsAhead = myBoardRow
+    ? board.filter((row) => row.xpEarned > myBoardRow.xpEarned ||
+      (row.xpEarned === myBoardRow.xpEarned && row.problemsSolved > myBoardRow.problemsSolved)).length
+    : board.length;
+  const myRank = studentsAhead + 1;
+  const studentsBehind = myBoardRow
+    ? board.filter((row) => row.xpEarned < myBoardRow.xpEarned ||
+      (row.xpEarned === myBoardRow.xpEarned && row.problemsSolved < myBoardRow.problemsSolved)).length
+    : 0;
+  const rankPercentile = board.length > 1 ? Math.round((studentsBehind / (board.length - 1)) * 100) : 0;
 
   const todayMission = core.uniqueProblemsAll.filter((p) => !p.solved).slice(0, 3);
   const dangerZones = dsaSections

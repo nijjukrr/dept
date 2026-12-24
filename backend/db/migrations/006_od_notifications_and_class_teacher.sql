@@ -61,7 +61,8 @@ CREATE TABLE IF NOT EXISTS public.student_course_results (
 ALTER TABLE public.student_course_results ADD COLUMN IF NOT EXISTS reg_no text;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_student_course_results_upsert ON public.student_course_results (roll_no, course_code, exam_session);
 
-CREATE OR REPLACE VIEW public.student_cgpa_leaderboard WITH (security_invoker = true) AS
+DROP VIEW IF EXISTS public.student_cgpa_leaderboard;
+CREATE VIEW public.student_cgpa_leaderboard WITH (security_invoker = true) AS
 SELECT
   s.roll_no,
   s.reg_no,

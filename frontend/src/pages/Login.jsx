@@ -32,8 +32,8 @@ export default function Login() {
     setInfoMsg('');
     setLoading(true);
     try {
-      await login(idVal, pwVal);
-      navigate('/', { replace: true });
+      const signedInUser = await login(idVal, pwVal);
+      navigate(signedInUser.must_change_password ? '/change-password' : '/', { replace: true });
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed. Please check your credentials.');
     } finally {
@@ -123,7 +123,7 @@ export default function Login() {
                       id="login-email"
                       type="text"
                       className="auth-07-input"
-                      placeholder="admin@cse.portal"
+                      placeholder="you@siet.ac.in or register number"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
                       required
@@ -140,7 +140,7 @@ export default function Login() {
                     <button
                       type="button"
                       className="auth-07-forgot-pass"
-                      onClick={() => setInfoMsg('Contact CSE Admin or use the Test Credentials below to sign in.')}
+                      onClick={() => setInfoMsg(import.meta.env.DEV ? 'Contact CSE Admin or use the Test Credentials below to sign in.' : 'Contact CSE Admin to reset your password.')}
                       style={{ background: 'none', border: 'none', padding: 0 }}
                     >
                       Forgot password?
@@ -208,8 +208,28 @@ export default function Login() {
                 </button>
               </form>
 
+              <div className="auth-07-first-time" role="note">
+                <strong>New to Inceptron?</strong>
+                <span>Your HOD or class advisor creates your account. Sign in with the email, roll number, or register number they gave you. For a password reset, contact the CSE Admin.</span>
+              </div>
+
+              {import.meta.env.VITE_DEMO_MODE === 'true' && import.meta.env.VITE_DEMO_STUDENT_IDENTIFIER && import.meta.env.VITE_DEMO_STUDENT_PASSWORD && (
+                <div className="auth-07-first-time auth-07-demo-access" role="note">
+                  <strong>Exploring the project demo?</strong>
+                  <span>This demo uses fictional student data. Open the student view with one click.</span>
+                  <button
+                    type="button"
+                    className="auth-07-submit-btn"
+                    disabled={loading}
+                    onClick={() => performLogin(import.meta.env.VITE_DEMO_STUDENT_IDENTIFIER, import.meta.env.VITE_DEMO_STUDENT_PASSWORD)}
+                  >
+                    {loading ? 'Opening demo...' : 'Explore student demo'}
+                  </button>
+                </div>
+              )}
+
               {/* TEST CREDENTIALS: 3 ROLES */}
-              <div className="auth-07-demo-section">
+              {import.meta.env.DEV && <div className="auth-07-demo-section">
                 <div className="auth-07-divider">
                   <span>Test Credentials</span>
                 </div>
@@ -273,7 +293,7 @@ export default function Login() {
                     <span className="auth-07-demo-val">25CSE173 · 714025104173</span>
                   </button>
                 </div>
-              </div>
+              </div>}
             </div>
           </div>
         </div>
@@ -305,6 +325,20 @@ export default function Login() {
           width: 100vw;
           height: 100vh;
         }
+
+        .auth-07-first-time {
+          display: grid;
+          gap: 7px;
+          margin-top: 18px;
+          padding: 14px 16px;
+          border: 1px solid rgba(34, 197, 94, 0.25);
+          border-radius: 12px;
+          background: rgba(34, 197, 94, 0.07);
+          font-size: 13px;
+          line-height: 1.5;
+        }
+        .auth-07-first-time span { opacity: 0.78; }
+        .auth-07-demo-access .auth-07-submit-btn { margin-top: 6px; }
 
         /* Light Theme Overrides */
         [data-theme="light"] .login-experience {

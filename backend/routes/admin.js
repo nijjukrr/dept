@@ -12,8 +12,125 @@ const { getLeaderboardStats, isApprovedAchievement, fetchVerifiedAchievements } 
 router.use(authMiddleware, adminMiddleware);
 
 function generateTemporaryPassword() {
-  return crypto.randomBytes(6).toString('hex'); // 12 random hex characters
+  return crypto.randomBytes(12).toString('hex');
 }
+
+// Generate individual links only after an official roster has confirmed the
+// destination address. A mail-merge operator can send the returned links; the
+// portal does not email or log the raw tokens.
+router.post('/accounts/activation-links', hodMiddleware, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const ids = req.body?.user_ids;
+  if (!Array.isArray(ids) || ids.length < 1 || ids.length > 25 || new Set(ids).size !== ids.length || ids.some(id => typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id))) {
+    return res.status(400).json({ error: 'Select 1 to 25 distinct student accounts.' });
+  }
+  const publicUrl = process.env.PUBLIC_APP_URL;
+  let origin;
+  try {
+    const parsed = new URL(publicUrl);
+    if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) throw new Error('Invalid URL');
+    origin = parsed.origin;
+  } catch {
+    return res.status(503).json({ error: 'Invitation delivery URL is not configured.' });
+  }
+
+  const { data: accounts, error } = await supabase.from('users')
+    .select('id,email,role,email_verified,must_change_password').in('id', ids);
+  if (error || accounts?.length !== ids.length || accounts.some(a => a.role !== 'student' || !a.email_verified || !a.must_change_password || !/^[a-z]+25cs@csakty\.ac\.in$/.test(a.email || ''))) {
+    return res.status(400).json({ error: 'Every selected student must have a roster-verified institutional email and a pending activation.' });
+  }
+
+  const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+  const invitations = accounts.map(account => {
+    const token = crypto.randomBytes(32).toString('base64url');
+    return { account, token, token_hash: crypto.createHash('sha256').update(token).digest('hex') };
+  });
+  const { error: insertError } = await supabase.from('account_activation_tokens').insert(
+    invitations.map(({ account, token_hash }) => ({ user_id: account.id, token_hash, expires_at: expiresAt }))
+  );
+  if (insertError) {
+    console.error('Activation link issuance failed:', insertError.message);
+    return res.status(500).json({ error: 'Could not issue activation links.' });
+  }
+
+  res.json({ expires_at: expiresAt, invitations: invitations.map(({ account, token }) => ({ user_id: account.id, email: account.email, activation_url: `${origin}/activate#${token}` })) });
+});
+
+// A HOD confirms a batch against the official institutional directory before
+// addresses become eligible for individual invitations.
+router.post('/accounts/verify-student-emails', hodMiddleware, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const rows = req.body?.students;
+  if (req.body?.confirmed_against_official_roster !== true || !Array.isArray(rows) || rows.length < 1 || rows.length > 25 || rows.some(row => !row || typeof row !== 'object' || Array.isArray(row))) {
+    return res.status(400).json({ error: 'Confirm an official roster batch of 1 to 25 students.' });
+  }
+
+  const normalized = rows.map(row => ({
+    roll_no: String(row.roll_no || '').trim().toUpperCase(),
+    reg_no: String(row.reg_no || '').trim().toUpperCase(),
+    email: String(row.email || '').trim().toLowerCase(),
+    manual_review: row.manual_review === true,
+  }));
+  const rolls = normalized.map(row => row.roll_no);
+  const emails = normalized.map(row => row.email);
+  if (new Set(rolls).size !== rows.length || new Set(normalized.map(row => row.reg_no)).size !== rows.length || new Set(emails).size !== rows.length ||
+      normalized.some(row => !/^[0-9]{2}CSE[0-9]{3}$/.test(row.roll_no) || !/^[a-z]+25cs@csakty\.ac\.in$/.test(row.email) || !row.reg_no)) {
+    return res.status(400).json({ error: 'The roster has duplicate or invalid roll numbers, register numbers, or institutional emails.' });
+  }
+
+  const { data: students, error: studentError } = await supabase.from('students')
+    .select('user_id,name,roll_no,reg_no').in('roll_no', rolls);
+  if (studentError || students?.length !== rows.length) {
+    return res.status(400).json({ error: 'Some roster students could not be matched by roll number.' });
+  }
+  const byRoll = new Map(students.map(student => [student.roll_no, student]));
+  for (const row of normalized) {
+    const student = byRoll.get(row.roll_no);
+    if (!student || String(student.reg_no || '').toUpperCase() !== row.reg_no) {
+      return res.status(400).json({ error: `Register number mismatch for ${row.roll_no}.` });
+    }
+    const namePart = String(student.name || '').toLowerCase().replace(/[.\s]/g, '');
+    const expected = /^[a-z]+$/.test(namePart) ? `${namePart}25cs@csakty.ac.in` : null;
+    if ((expected && row.email !== expected) || (!expected && !row.manual_review)) {
+      return res.status(400).json({ error: `Check the proposed institutional email for ${row.roll_no} against the official directory.` });
+    }
+  }
+
+  const ids = students.map(student => student.user_id);
+  const [{ data: accounts, error: accountError }, { data: collisions, error: collisionError }] = await Promise.all([
+    supabase.from('users').select('id,email,email_verified').in('id', ids),
+    supabase.from('users').select('id,email').in('email', emails),
+  ]);
+  if (accountError || collisionError || accounts?.length !== rows.length) {
+    return res.status(500).json({ error: 'Could not verify account details.' });
+  }
+  const byId = new Map(accounts.map(account => [account.id, account]));
+  const rowById = new Map(students.map(student => [student.user_id, normalized.find(row => row.roll_no === student.roll_no)]));
+  if (accounts.some(account => account.email_verified && account.email !== rowById.get(account.id)?.email) ||
+      collisions.some(account => rowById.get(account.id)?.email !== account.email)) {
+    return res.status(409).json({ error: 'An email is already used or a verified account has a different address.' });
+  }
+
+  const verified = [];
+  const errors = [];
+  for (const student of students) {
+    const row = normalized.find(item => item.roll_no === student.roll_no);
+    const account = byId.get(student.user_id);
+    if (account.email_verified && account.email === row.email) {
+      verified.push({ user_id: student.user_id, roll_no: student.roll_no, email: row.email });
+      continue;
+    }
+    const { data: updated, error } = await supabase.from('users').update({ email: row.email, email_verified: true, must_change_password: true }).eq('id', student.user_id).eq('email_verified', false).select('id');
+    if (error || updated?.length !== 1) {
+      errors.push({ roll_no: student.roll_no, reason: 'Account update failed or was changed concurrently.' });
+      continue;
+    }
+    const { error: academicError } = await supabase.from('academic_students').update({ email: row.email }).eq('user_id', student.user_id);
+    if (academicError) errors.push({ roll_no: student.roll_no, reason: 'Account verified, but academic email update failed.' });
+    verified.push({ user_id: student.user_id, roll_no: student.roll_no, email: row.email });
+  }
+  res.status(errors.length ? 207 : 200).json({ verified, errors });
+});
 
 function deriveClassRollNo(regNo) {
   const str = String(regNo || '').trim().toUpperCase();
@@ -144,13 +261,16 @@ router.post('/students', async (req, res) => {
     studentClass = getSectionFromRegisterNo(reg_no || roll_no, studentClass);
   }
 
-  const tempPassword = (req.body.password && String(req.body.password).trim()) || generateTemporaryPassword();
+  const requestedPassword = req.body.password && String(req.body.password).trim();
+  const tempPassword = process.env.NODE_ENV === 'production' && ['admin123', 'advisor123', 'student123'].includes(requestedPassword)
+    ? generateTemporaryPassword()
+    : requestedPassword || generateTemporaryPassword();
   const password_hash = await bcrypt.hash(tempPassword, 10);
 
   // Insert into users
   const { data: newUser, error: uErr } = await supabase
     .from('users')
-    .insert({ email: email.trim().toLowerCase(), password_hash, role: 'student', must_change_password: false })
+    .insert({ email: email.trim().toLowerCase(), password_hash, role: 'student', must_change_password: true })
     .select('id')
     .single();
 
@@ -227,6 +347,7 @@ router.post('/students/import', async (req, res) => {
   let imported = 0;
   let skipped = 0;
   const errors = [];
+  const seenPasswords = new Set();
 
   for (const raw of rows) {
     const name = String(raw.name || '').trim().toUpperCase();
@@ -247,12 +368,20 @@ router.post('/students/import', async (req, res) => {
       continue;
     }
 
-    const tempPassword = String(raw.password || 'student123');
+    const suppliedPassword = String(raw.password || '').trim();
+    if (process.env.NODE_ENV === 'production' && (suppliedPassword.length < 12 || ['admin123', 'advisor123', 'student123'].includes(suppliedPassword) || seenPasswords.has(suppliedPassword))) {
+      skipped++;
+      errors.push({ name, email, reason: 'Provide a distinct temporary password of at least 12 characters for this student.' });
+      continue;
+    }
+
+    const tempPassword = suppliedPassword || 'student123';
+    seenPasswords.add(tempPassword);
     const password_hash = await bcrypt.hash(tempPassword, 10);
 
     const { data: newUser, error: uErr } = await supabase
       .from('users')
-      .insert({ email, password_hash, role: 'student', must_change_password: false })
+      .insert({ email, password_hash, role: 'student', must_change_password: true })
       .select('id')
       .single();
 
@@ -331,12 +460,15 @@ router.post('/students/:id/reset-password', async (req, res) => {
     return res.status(403).json({ error: 'You can only reset passwords for students in your assigned class.' });
   }
 
-  const newPassword = (req.body?.password && String(req.body.password).trim()) || 'student123';
+  const requestedPassword = req.body?.password && String(req.body.password).trim();
+  const newPassword = process.env.NODE_ENV === 'production'
+    ? (requestedPassword && !['admin123', 'advisor123', 'student123'].includes(requestedPassword) ? requestedPassword : generateTemporaryPassword())
+    : requestedPassword || 'student123';
   const password_hash = await bcrypt.hash(newPassword, 10);
 
   const { error } = await supabase
     .from('users')
-    .update({ password_hash, must_change_password: false })
+    .update({ password_hash, must_change_password: true })
     .eq('id', id);
 
   if (error) {
@@ -720,14 +852,17 @@ router.post('/faculty', hodMiddleware, async (req, res) => {
   const { name, email, designation, department, advising_class, advising_batch, is_hod } = req.body;
   if (!name || !email) return res.status(400).json({ error: 'Name and email are required' });
 
-  const tempPassword = (req.body.password && String(req.body.password).trim()) || generateTemporaryPassword();
+  const requestedPassword = req.body.password && String(req.body.password).trim();
+  const tempPassword = process.env.NODE_ENV === 'production' && ['admin123', 'advisor123', 'student123'].includes(requestedPassword)
+    ? generateTemporaryPassword()
+    : requestedPassword || generateTemporaryPassword();
   const password_hash = await bcrypt.hash(tempPassword, 10);
 
   // 1. Create user
   let userPayload = { email: email.trim().toLowerCase(), password_hash, role: 'faculty' };
   let { data: newUser, error: uErr } = await supabase
     .from('users')
-    .insert({ ...userPayload, is_hod: !!is_hod, must_change_password: false })
+    .insert({ ...userPayload, is_hod: !!is_hod, must_change_password: true })
     .select('id')
     .single();
 

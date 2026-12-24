@@ -1,4 +1,17 @@
 require('dotenv').config();
+// A pilot preview must use its own records and session signing key.
+if (process.env.VERCEL_GIT_COMMIT_REF === 'staging/department-pilot') {
+  const { PILOT_SUPABASE_URL, PILOT_SUPABASE_SECRET_KEY, PILOT_JWT_SECRET } = process.env;
+  if (!PILOT_SUPABASE_URL || !PILOT_SUPABASE_SECRET_KEY || !PILOT_JWT_SECRET ||
+      PILOT_SUPABASE_URL === process.env.SUPABASE_URL || PILOT_JWT_SECRET === process.env.JWT_SECRET) {
+    throw new Error('Configure an isolated pilot database and session secret before starting the preview.');
+  }
+  process.env.SUPABASE_URL = process.env.PLATFORM_SUPABASE_URL = PILOT_SUPABASE_URL;
+  process.env.SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SECRET_KEY = PILOT_SUPABASE_SECRET_KEY;
+  process.env.PLATFORM_SUPABASE_SERVICE_ROLE_KEY = PILOT_SUPABASE_SECRET_KEY;
+  process.env.JWT_SECRET = PILOT_JWT_SECRET;
+  delete process.env.REDIS_URL;
+}
 const express = require('express');
 const cors = require('cors');
 
@@ -16,24 +29,24 @@ app.use((req, res, next) => {
 
 if (process.env.NODE_ENV === 'production') {
   if (!process.env.FRONTEND_URL) {
-    console.warn('⚠️  [CORS] FRONTEND_URL is not set in production; permissive dev CORS fallback active.');
+    console.warn('⚠️  [CORS] FRONTEND_URL is not set in production; cross-origin requests will be denied.');
   }
   if (!process.env.REDIS_URL) {
     console.warn('⚠️  [REDIS] REDIS_URL is not set; rate limiting & caches use local process memory.');
   }
 }
 
-// Trust proxy topology configuration: defaults to false in unconfigured local/dev mode to prevent synthetic header spoofing.
-// In Staging/Production environments behind PaaS load balancers (e.g. Render / Cloudflare / Nginx), set TRUST_PROXY=1 in env.
+// Vercel runs Express behind one trusted proxy hop. Local servers keep direct
+// connections unless TRUST_PROXY explicitly overrides the topology.
 const trustProxyVal = process.env.TRUST_PROXY
   ? (process.env.TRUST_PROXY === 'true' ? 1 : process.env.TRUST_PROXY === 'false' ? false : (isNaN(process.env.TRUST_PROXY) ? process.env.TRUST_PROXY : parseInt(process.env.TRUST_PROXY)))
-  : false;
+  : (process.env.VERCEL ? 1 : false);
 app.set('trust proxy', trustProxyVal);
 
 const allowedOrigins = process.env.FRONTEND_URL
   ? process.env.FRONTEND_URL.split(',').map(s => s.trim()).filter(Boolean)
   : [];
-const isDev = !process.env.FRONTEND_URL || process.env.NODE_ENV === 'development' || process.env.APP_ENV === 'development';
+const isDev = process.env.NODE_ENV !== 'production';
 
 app.use(cors((req, callback) => {
   const origin = req.header('Origin');
@@ -70,8 +83,17 @@ app.use('/api/od', asRouter(require('./routes/od')));
 app.use('/api/notifications', asRouter(require('./routes/notifications')));
 app.use('/api/placement-prep', asRouter(require('./routes/placementPrep')));
 
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'SIET CSE Portal API is running 🚀', timestamp: new Date().toISOString() });
+app.get('/api/health', async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const { supabase } = require('./db/supabase');
+    const { error } = await supabase.from('users').select('id').limit(1);
+    if (error) throw error;
+    res.json({ status: 'OK', database: 'OK', timestamp: new Date().toISOString() });
+  } catch (error) {
+    console.error('Health check failed:', error.message);
+    res.status(503).json({ status: 'UNAVAILABLE', database: 'UNAVAILABLE', timestamp: new Date().toISOString() });
+  }
 });
 
 app.use((err, req, res, next) => {

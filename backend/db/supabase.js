@@ -17,6 +17,10 @@ const isConfigured = Boolean(
   !rawKey.includes('placeholder')
 );
 
+if (process.env.NODE_ENV === 'production' && (!isConfigured || !(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY))) {
+  throw new Error('FATAL: A valid Supabase URL and service role key are required in production.');
+}
+
 function toClassRollNo(regNo) {
   const str = String(regNo || '').trim().toUpperCase();
   const fullMatch = str.match(/7140(\d{2})104(\d{3})$/);
@@ -683,7 +687,11 @@ async function getUserWithScore(id) {
 async function getAdminScope(userId, role) {
   if (role === 'admin') return { hasFullAccess: true };
   if (role === 'faculty') {
-    const { data } = await supabase.from('faculty').select('designation, advising_class, advising_batch, is_hod').eq('user_id', userId).maybeSingle();
+    let { data, error } = await supabase.from('faculty').select('designation, advising_class, advising_batch, is_hod').eq('user_id', userId).maybeSingle();
+    if (error && (error.code === '42703' || error.code === 'PGRST204' || error.message?.includes('is_hod'))) {
+      ({ data, error } = await supabase.from('faculty').select('designation, advising_class, advising_batch').eq('user_id', userId).maybeSingle());
+    }
+    if (error) throw error;
     if (data?.is_hod || data?.designation?.toUpperCase() === 'HOD') return { hasFullAccess: true };
     return {
       hasFullAccess: false,
