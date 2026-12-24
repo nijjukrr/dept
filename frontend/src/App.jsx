@@ -5,6 +5,7 @@ import { ThemeProvider } from './contexts/ThemeContext';
 import { UndoDeleteProvider } from './contexts/UndoDeleteContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import CommandPalette from './components/CommandPalette';
 
 function lazyWithPreload(factory) {
   const Component = lazy(factory);
@@ -86,6 +87,7 @@ function AppContent() {
   return (
     <>
       {user && !isAuthPage && <Navbar />}
+      {user && !isAuthPage && <CommandPalette />}
       <Suspense fallback={<div className="loading-screen"><div className="spinner" /></div>}>
         <Routes>
           <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
