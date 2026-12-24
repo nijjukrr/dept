@@ -103,6 +103,51 @@ router.post('/register', async (req, res) => {
 
 const { loginIpLimiter, loginIdentifierLimiter } = require('../middleware/rateLimiter');
 
+router.post('/demo', loginIpLimiter, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const role = String(req.body?.role || '').toLowerCase();
+  if (!['hod', 'advisor', 'student'].includes(role)) return res.status(400).json({ error: 'Choose a demo role.' });
+
+  try {
+    let account;
+    let profile;
+    if (role === 'student') {
+      const { data: students, error } = await supabase.from('students').select('user_id, name, roll_no, reg_no, year, class, class_teacher, batch, avatar_url').limit(30);
+      if (error) throw error;
+      for (const student of students || []) {
+        const result = await supabase.from('users').select('id, email, role').eq('id', student.user_id).maybeSingle();
+        if (result.data?.role === 'student') {
+          account = result.data;
+          profile = student;
+          break;
+        }
+      }
+    } else {
+      const targetRole = role === 'hod' ? 'admin' : 'faculty';
+      const { data: accounts, error } = await supabase.from('users').select('id, email, role').eq('role', targetRole).limit(20);
+      if (error) throw error;
+      for (const candidate of accounts || []) {
+        const { data: faculty } = await supabase.from('faculty').select('name, designation, department, avatar_url, advising_class, advising_batch, is_hod').eq('user_id', candidate.id).maybeSingle();
+        if (role === 'hod' || (faculty?.advising_class && !faculty?.is_hod)) {
+          account = candidate;
+          profile = faculty || {};
+          break;
+        }
+      }
+    }
+    if (!account || !profile) return res.status(503).json({ error: 'This demo role is not configured yet.' });
+    const token = jwt.sign({ id: account.id, email: account.email, role: account.role, demo: true }, JWT_SECRET, { expiresIn: '2h' });
+    res.json({ token, user: {
+      id: account.id, email: account.email, role: account.role,
+      is_admin: account.role !== 'student', is_hod: role === 'hod',
+      must_change_password: false, is_demo: true, ...profile,
+    } });
+  } catch (error) {
+    console.error('Demo sign-in failed:', error);
+    res.status(503).json({ error: 'Demo sign-in is temporarily unavailable.' });
+  }
+});
+
 // Activation links are sent individually after an official address has been verified.
 router.post('/activate', loginIpLimiter, async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');

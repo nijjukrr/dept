@@ -14,7 +14,7 @@ const ADVISOR_PRESETS = [
 ];
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, loginDemo } = useAuth();
   const { theme } = useTheme();
   const navigate = useNavigate();
 
@@ -45,6 +45,19 @@ export default function Login() {
     e.preventDefault();
     if (!identifier.trim() || !password) return;
     performLogin(identifier.trim(), password);
+  };
+
+  const openDemo = async (role) => {
+    setError('');
+    setLoading(true);
+    try {
+      await loginDemo(role);
+      navigate(role === 'student' ? '/' : '/admin', { replace: true });
+    } catch (err) {
+      setError(err.response?.data?.error || 'Demo sign-in is unavailable.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -216,20 +229,17 @@ export default function Login() {
                 <span>Your HOD or class advisor creates your account. Sign in with the email, roll number, or register number they gave you. For a password reset, contact the CSE Admin.</span>
               </div>
 
-              {import.meta.env.VITE_DEMO_MODE === 'true' && import.meta.env.VITE_DEMO_STUDENT_IDENTIFIER && import.meta.env.VITE_DEMO_STUDENT_PASSWORD && (
-                <div className="auth-07-first-time auth-07-demo-access" role="note">
-                  <strong>Exploring the project demo?</strong>
-                  <span>This demo uses fictional student data. Open the student view with one click.</span>
-                  <button
-                    type="button"
-                    className="auth-07-submit-btn"
-                    disabled={loading}
-                    onClick={() => performLogin(import.meta.env.VITE_DEMO_STUDENT_IDENTIFIER, import.meta.env.VITE_DEMO_STUDENT_PASSWORD)}
-                  >
-                    {loading ? 'Opening demo...' : 'Explore student demo'}
-                  </button>
+              <div className="auth-07-demo-section">
+                <div className="auth-07-divider"><span>Explore the real portal · read-only</span></div>
+                <div className="auth-07-demo-list">
+                  {[['hod', 'HOD', Shield], ['advisor', 'Advisor', GraduationCap], ['student', 'Student', Users]].map(([role, label, Icon]) => (
+                    <button key={role} type="button" className="auth-07-demo-btn" disabled={loading} onClick={() => openDemo(role)}>
+                      <span className="auth-07-demo-badge"><Icon size={14} /> {label}</span>
+                      <span className="auth-07-demo-val">Open {label} demo</span>
+                    </button>
+                  ))}
                 </div>
-              )}
+              </div>
 
               {/* TEST CREDENTIALS: 3 ROLES */}
               {import.meta.env.DEV && <div className="auth-07-demo-section">

@@ -40,7 +40,7 @@ const authMiddleware = async (req, res, next) => {
       return res.status(401).json({ error: 'Account no longer exists or authorization revoked' });
     }
 
-    if (userRow.must_change_password && req.originalUrl !== '/api/auth/change-password') {
+    if (userRow.must_change_password && !decoded.demo && req.originalUrl !== '/api/auth/change-password') {
       return res.status(403).json({ error: 'Change your temporary password before using the portal.', code: 'PASSWORD_CHANGE_REQUIRED' });
     }
 
@@ -75,7 +75,8 @@ const authMiddleware = async (req, res, next) => {
       email: userRow.email,
       role: userRow.role,
       is_admin: userRow.role !== 'student',
-      must_change_password: Boolean(userRow.must_change_password),
+      must_change_password: Boolean(userRow.must_change_password && !decoded.demo),
+      is_demo: decoded.demo === true,
       ...extraScope
     };
 

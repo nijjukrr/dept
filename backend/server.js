@@ -66,6 +66,22 @@ app.use(cors((req, callback) => {
 
 app.use(express.json({ limit: '2mb' }));
 
+// Demo sessions can browse the real portal, but cannot change department records.
+app.use('/api', (req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  if (req.path === '/auth/demo') return next();
+  const token = req.headers.authorization?.match(/^Bearer (.+)$/i)?.[1];
+  if (token) {
+    try {
+      const { JWT_SECRET } = require('./config/jwt');
+      if (require('jsonwebtoken').verify(token, JWT_SECRET).demo === true) {
+        return res.status(403).json({ error: 'Demo sessions are read-only.' });
+      }
+    } catch { /* The route handles invalid tokens. */ }
+  }
+  next();
+});
+
 // Routes
 const asRouter = (loadedModule) => loadedModule.router || loadedModule.default || loadedModule;
 
