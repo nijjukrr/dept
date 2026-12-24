@@ -6,7 +6,7 @@ import SwitchMode from '../components/ui/switch-mode';
 import { Eye, EyeOff, Lock, User, ArrowRight, AlertCircle, Shield, GraduationCap, Users } from 'lucide-react';
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, enterDemo } = useAuth();
   const { theme } = useTheme();
   const navigate = useNavigate();
 
@@ -37,6 +37,8 @@ export default function Login() {
     if (!identifier.trim() || !password) return;
     performLogin(identifier.trim(), password);
   };
+
+  const openDemo = (role) => { enterDemo(role); navigate('/', { replace: true }); };
 
   return (
     <div className="login-experience">
@@ -220,7 +222,7 @@ export default function Login() {
                     type="button"
                     className="auth-07-demo-btn"
                     disabled={loading}
-                    onClick={() => navigate('/demo?role=hod')}
+                    onClick={() => openDemo('hod')}
                   >
                     <span className="auth-07-demo-badge">
                       <Shield size={14} /> HOD
@@ -236,7 +238,7 @@ export default function Login() {
                         type="button"
                         className="auth-07-demo-btn auth-07-demo-btn-inline"
                         disabled={loading}
-                        onClick={() => navigate('/demo?role=advisor')}
+                    onClick={() => openDemo('advisor')}
                       >
                         <span className="auth-07-demo-badge">
                           <GraduationCap size={14} /> Advisor
@@ -252,7 +254,7 @@ export default function Login() {
                     type="button"
                     className="auth-07-demo-btn"
                     disabled={loading}
-                    onClick={() => navigate('/demo?role=student')}
+                    onClick={() => openDemo('student')}
                   >
                     <span className="auth-07-demo-badge">
                       <Users size={14} /> Student

@@ -2,10 +2,17 @@ import { createContext, useContext, useState, useCallback } from 'react';
 import client from '../api/client';
 
 const AuthContext = createContext(null);
+const demoUsers = {
+  hod: { id: 'demo-hod', name: 'Demo HOD', email: 'demo-hod@local', role: 'admin', is_admin: true, is_hod: true },
+  advisor: { id: 'demo-advisor', name: 'Demo Advisor', email: 'demo-advisor@local', role: 'faculty', advising_class: 'CSE-A' },
+  student: { id: 'demo-student', name: 'Demo Student', email: 'demo-student@local', role: 'student', roll_no: 'DEMO001', class: 'CSE-A' },
+};
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
+      const demoRole = sessionStorage.getItem('SIET_demo_role');
+      if (demoUsers[demoRole]) return demoUsers[demoRole];
       const saved = localStorage.getItem('SIET_user');
       const token = localStorage.getItem('SIET_token');
       if (!saved || !token) return null;
@@ -24,9 +31,18 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    sessionStorage.removeItem('SIET_demo_role');
     localStorage.removeItem('SIET_token');
     localStorage.removeItem('SIET_user');
     setUser(null);
+  }, []);
+
+  const enterDemo = useCallback((role) => {
+    if (!demoUsers[role]) return;
+    localStorage.removeItem('SIET_token');
+    localStorage.removeItem('SIET_user');
+    sessionStorage.setItem('SIET_demo_role', role);
+    setUser(demoUsers[role]);
   }, []);
 
   const updateUser = useCallback((changes) => {
@@ -68,7 +84,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, refreshUser, updateUser, updateUserStats }}>
+    <AuthContext.Provider value={{ user, login, logout, enterDemo, refreshUser, updateUser, updateUserStats }}>
       {children}
     </AuthContext.Provider>
   );
