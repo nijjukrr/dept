@@ -11,13 +11,22 @@ const SECTION_ACCENTS = {
   'CSE-E': '#dc2626',
 };
 
+function pdfPortraitForStudent(student) {
+  const registration = /^714025104\d{3}$/.test(student.reg_no || '')
+    ? student.reg_no
+    : /^25CSE\d{3}$/.test(student.roll_no || '')
+      ? `714025104${student.roll_no.slice(-3)}`
+      : null;
+  return registration ? `/student-photos/${registration}.jpg` : null;
+}
+
 function LearnerCard({ student }) {
   const [imgFailed, setImgFailed] = useState(false);
   const photoSrc = student.photoUrl;
   const hasRenderablePhoto =
     !imgFailed &&
     typeof photoSrc === 'string' &&
-    (photoSrc.startsWith('http') || photoSrc.startsWith('data:') || photoSrc.startsWith('/uploads/'));
+    (photoSrc.startsWith('http') || photoSrc.startsWith('data:') || photoSrc.startsWith('/student-photos/') || photoSrc.startsWith('/uploads/'));
 
   const initials = (student.name || 'S')
     .split(/\s+/)
@@ -93,7 +102,7 @@ export default function LearnersPhotoMarquee({ totalStudents = 311 }) {
           name: a.name,
           rollNo: a.roll_no,
           class: a.class || 'CSE',
-          photoUrl: a.avatar_url || null,
+          photoUrl: a.avatar_url || pdfPortraitForStudent(a),
           cgpa: null,
         });
       }
@@ -103,17 +112,18 @@ export default function LearnersPhotoMarquee({ totalStudents = 311 }) {
         if (!key) continue;
         const existing = byRoll.get(key);
         const signed = typeof s.photo_url === 'string' && s.photo_url.startsWith('http') ? s.photo_url : null;
+        const pdfPortrait = pdfPortraitForStudent(s);
         if (existing) {
           existing.userId = existing.userId || s.user_id || null;
           existing.cgpa = existing.cgpa || s.cgpa;
-          existing.photoUrl = existing.photoUrl || signed;
+          existing.photoUrl = existing.photoUrl || signed || pdfPortrait;
         } else {
           byRoll.set(key, {
             userId: s.user_id || null,
             name: s.name,
             rollNo: s.roll_no,
             class: s.class || 'CSE',
-            photoUrl: signed,
+            photoUrl: signed || pdfPortrait,
             cgpa: s.cgpa,
           });
         }

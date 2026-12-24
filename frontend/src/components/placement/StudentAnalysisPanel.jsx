@@ -205,7 +205,7 @@ export default function StudentDeepAnalysisPanel({
           <div className="prep-card">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14, flexWrap: 'wrap', gap: 8 }}>
               <h3 className="prep-title-md">Coding DNA</h3>
-              <span className="prep-badge" style={{ backgroundColor: 'rgba(22,163,74,0.14)', color: '#16a34a' }}>
+              <span className="prep-badge" style={{ backgroundColor: 'var(--accent-soft-2)', color: 'var(--accent-text)' }}>
                 OVERALL: {codingDna.overall || 0}%
               </span>
             </div>
@@ -220,10 +220,10 @@ export default function StudentDeepAnalysisPanel({
                 const tb = TIER_BADGE[m.status] || TIER_BADGE['NOT STARTED'];
                 return (
                   <div key={m.label} className="prep-stat-tile" style={{ flexDirection: 'column', alignItems: 'stretch', textAlign: 'center' }}>
-                    <div style={{ fontSize: 26, fontWeight: 900, color: m.pct >= 45 ? '#16a34a' : '#ef4444' }}>{m.pct}%</div>
+                    <div style={{ fontSize: 26, fontWeight: 900, color: m.pct >= 45 ? 'var(--accent-text)' : '#ef4444' }}>{m.pct}%</div>
                     <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--color-text-muted)' }}>{m.label}</div>
                     <div className="prep-progress-track" style={{ height: 5 }}>
-                      <div className="prep-progress-fill" style={{ width: `${m.pct}%`, backgroundColor: m.pct >= 45 ? '#16a34a' : '#ef4444' }} />
+                      <div className="prep-progress-fill" style={{ width: `${m.pct}%`, backgroundColor: m.pct >= 45 ? 'var(--accent-text)' : '#ef4444' }} />
                     </div>
                     <div>
                       <span className="prep-badge" style={{ backgroundColor: tb.bg, color: tb.color, fontSize: 10 }}>
@@ -293,7 +293,7 @@ export default function StudentDeepAnalysisPanel({
                         </div>
                       </div>
                     </div>
-                    <span className="prep-badge" style={{ backgroundColor: 'rgba(22,163,74,0.14)', color: '#16a34a', flexShrink: 0 }}>
+                    <span className="prep-badge" style={{ backgroundColor: 'var(--accent-soft-2)', color: 'var(--accent-text)', flexShrink: 0 }}>
                       +{item.xp} pts
                     </span>
                   </div>
@@ -324,9 +324,9 @@ export default function StudentDeepAnalysisPanel({
                     onClick={() => setRadarStatus(st)}
                     className="prep-btn-secondary"
                     style={{
-                      backgroundColor: radarStatus === st ? '#16a34a' : 'var(--bg-input)',
+                      backgroundColor: radarStatus === st ? 'var(--accent-text)' : 'var(--bg-input)',
                       color: radarStatus === st ? '#ffffff' : 'var(--color-text-muted)',
-                      borderColor: radarStatus === st ? '#16a34a' : 'var(--border)',
+                      borderColor: radarStatus === st ? 'var(--accent-text)' : 'var(--border)',
                     }}
                   >
                     {st === 'all' ? 'All' : st === 'ready' ? 'Ready' : 'Not Ready'}
@@ -345,7 +345,7 @@ export default function StudentDeepAnalysisPanel({
                     flexDirection: 'column',
                     alignItems: 'stretch',
                     cursor: !readOnly && onJumpToCompany ? 'pointer' : 'default',
-                    borderColor: c.ready ? 'rgba(22,163,74,0.45)' : 'var(--border)',
+                    borderColor: c.ready ? 'var(--accent-border-strong)' : 'var(--border)',
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
@@ -361,8 +361,8 @@ export default function StudentDeepAnalysisPanel({
                     <span
                       className="prep-badge"
                       style={{
-                        backgroundColor: c.ready ? 'rgba(22,163,74,0.14)' : 'rgba(239,68,68,0.12)',
-                        color: c.ready ? '#16a34a' : '#ef4444',
+                        backgroundColor: c.ready ? 'var(--accent-soft-2)' : 'rgba(239,68,68,0.12)',
+                        color: c.ready ? 'var(--accent-text)' : '#ef4444',
                       }}
                     >
                       {c.ready ? 'Ready ✓' : 'Not Ready'}
@@ -370,12 +370,12 @@ export default function StudentDeepAnalysisPanel({
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', marginTop: 6 }}>
-                    <span style={{ fontSize: 20, fontWeight: 800, color: c.ready ? '#16a34a' : '#ef4444' }}>{c.pct}%</span>
+                    <span style={{ fontSize: 20, fontWeight: 800, color: c.ready ? 'var(--accent-text)' : '#ef4444' }}>{c.pct}%</span>
                     <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>SCORE <strong style={{ color: 'var(--color-text)' }}>{c.score}</strong></span>
                   </div>
 
                   <div className="prep-progress-track" style={{ height: 6 }}>
-                    <div className="prep-progress-fill" style={{ width: `${c.pct}%`, backgroundColor: c.ready ? '#16a34a' : '#ef4444' }} />
+                    <div className="prep-progress-fill" style={{ width: `${c.pct}%`, backgroundColor: c.ready ? 'var(--accent-text)' : '#ef4444' }} />
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--color-text-muted)' }}>
@@ -398,7 +398,7 @@ export default function StudentDeepAnalysisPanel({
                 {coding.combinedTotalSolved}{' '}
                 <span style={{ fontSize: 13, fontWeight: 500, color: 'var(--color-text-muted)' }}>total</span>
               </div>
-              <div style={{ fontSize: 11, color: '#16a34a', marginTop: 6 }}>
+              <div style={{ fontSize: 11, color: 'var(--accent-text)', marginTop: 6 }}>
                 {coding.uniqueSolvedCount}/{coding.uniqueTotalCount} Prep + {coding.externalTotalSolved} External Platforms
               </div>
             </div>
@@ -417,7 +417,7 @@ export default function StudentDeepAnalysisPanel({
 
             <div className="prep-card">
               <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Department Percentile</div>
-              <div style={{ fontSize: 24, fontWeight: 800, color: '#16a34a', marginTop: 4 }}>
+              <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--accent-text)', marginTop: 4 }}>
                 Top {Math.max(1, 100 - analysis.rankPercentile)}%
               </div>
               <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 6 }}>
@@ -447,9 +447,9 @@ export default function StudentDeepAnalysisPanel({
                 />
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12, minWidth: 140 }}>
                   {[
-                    { label: 'Easy', val: coding.easySolved || 0, color: '#14532d' },
-                    { label: 'Medium', val: coding.medSolved || 0, color: '#16a34a' },
-                    { label: 'Hard', val: coding.hardSolved || 0, color: '#86efac' },
+                    { label: 'Easy', val: coding.easySolved || 0, color: 'var(--accent-dark)' },
+                    { label: 'Medium', val: coding.medSolved || 0, color: 'var(--accent-text)' },
+                    { label: 'Hard', val: coding.hardSolved || 0, color: 'var(--accent-light)' },
                   ].map((d) => (
                     <div key={d.label} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: 13 }}>
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700, color: 'var(--color-text)' }}>
@@ -465,7 +465,7 @@ export default function StudentDeepAnalysisPanel({
             <div className="prep-card">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <h3 className="prep-title-md">Performance Efficiency</h3>
-                <span className="prep-badge" style={{ backgroundColor: 'rgba(22,163,74,0.14)', color: '#16a34a' }}>SPIDER RADAR</span>
+                <span className="prep-badge" style={{ backgroundColor: 'var(--accent-soft-2)', color: 'var(--accent-text)' }}>SPIDER RADAR</span>
               </div>
               <EfficiencySpiderSvg efficiency={coding.performanceEfficiency || []} />
             </div>
@@ -585,7 +585,7 @@ export default function StudentDeepAnalysisPanel({
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                           <span className="prep-badge" style={{ backgroundColor: ds.bg, color: ds.color }}>{h.difficulty}</span>
-                          <span style={{ fontSize: 12, fontWeight: 800, color: '#16a34a' }}>+{h.xp} pts</span>
+                          <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--accent-text)' }}>+{h.xp} pts</span>
                         </div>
                       </div>
                     );
@@ -620,7 +620,7 @@ export default function StudentDeepAnalysisPanel({
                         className="prep-bar-fill"
                         style={{
                           height: `${heightPct}%`,
-                          backgroundColor: val > 0 ? '#16a34a' : 'var(--bg-hover)',
+                          backgroundColor: val > 0 ? 'var(--accent-text)' : 'var(--bg-hover)',
                         }}
                       />
                     </div>

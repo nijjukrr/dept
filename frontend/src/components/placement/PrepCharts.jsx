@@ -29,7 +29,7 @@ export function CircularRing({
   size = 84,
   stroke = 8,
   trackColor = 'rgba(148,163,184,0.2)',
-  strokeColor = '#16a34a',
+  strokeColor = 'var(--accent-primary)',
   textColor = 'var(--color-text)',
   subtext,
 }) {
@@ -79,7 +79,7 @@ export function DifficultyDonut({ easySolved, medSolved, hardSolved }) {
   const segments = total > 0
     ? [
         { label: 'Easy', val: easySolved, color: '#14532d' },
-        { label: 'Medium', val: medSolved, color: '#16a34a' },
+        { label: 'Medium', val: medSolved, color: 'var(--accent-primary)' },
         { label: 'Hard', val: hardSolved, color: '#86efac' },
       ]
     : [];
@@ -165,9 +165,9 @@ export function EfficiencySpiderSvg({ efficiency = [], size = 280 }) {
       <text x={cx + 4} y={cy - maxR * 0.35} fontSize="9" fontWeight="700" fill="var(--color-text-muted)">35</text>
       <text x={cx + 4} y={cy - maxR + 6} fontSize="9" fontWeight="700" fill="var(--color-text-muted)">100</text>
 
-      <polygon points={polyPoints} fill="rgba(22, 163, 74, 0.24)" stroke="#16a34a" strokeWidth="2.2" />
+      <polygon points={polyPoints} fill="var(--accent-soft-2)" stroke="var(--accent-primary)" strokeWidth="2.2" />
       {dataPoints.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="4" fill="#16a34a" stroke="#ffffff" strokeWidth="1.5" />
+        <circle key={i} cx={x} cy={y} r="4" fill="var(--accent-primary)" stroke="#ffffff" strokeWidth="1.5" />
       ))}
 
       {items.map((item, i) => {
@@ -230,9 +230,9 @@ export function SkillsRadarSvg({ skills = [] }) {
       })}
       {skills.length > 0 && (
         <>
-          <polygon points={polyPoints} fill="rgba(22, 163, 74, 0.22)" stroke="#16a34a" strokeWidth="2" />
+          <polygon points={polyPoints} fill="var(--accent-soft-2)" stroke="var(--accent-primary)" strokeWidth="2" />
           {dataPoints.map(([x, y], i) => (
-            <circle key={i} cx={x} cy={y} r="4" fill="#16a34a" stroke="#ffffff" strokeWidth="1.5" />
+            <circle key={i} cx={x} cy={y} r="4" fill="var(--accent-primary)" stroke="#ffffff" strokeWidth="1.5" />
           ))}
         </>
       )}
@@ -298,8 +298,8 @@ export function ConnectedPlatformsStrip({ connectedPlatforms, isStaffView = fals
               <span
                 className="prep-badge"
                 style={{
-                  backgroundColor: isConn ? 'rgba(22,163,74,0.14)' : 'var(--bg-hover)',
-                  color: isConn ? '#16a34a' : 'var(--color-text-muted)',
+                  backgroundColor: isConn ? 'var(--accent-soft-2)' : 'var(--bg-hover)',
+                  color: isConn ? 'var(--accent-primary)' : 'var(--color-text-muted)',
                   fontSize: 10,
                 }}
               >
@@ -316,7 +316,7 @@ export function ConnectedPlatformsStrip({ connectedPlatforms, isStaffView = fals
             ) : (
               <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
                 {isStaffView ? 'Not connected by student yet.' : (
-                  <Link to="/platforms" style={{ color: '#16a34a', fontWeight: 700, textDecoration: 'none' }}>
+                  <Link to="/platforms" style={{ color: 'var(--accent-primary)', fontWeight: 700, textDecoration: 'none' }}>
                     Connect {pm.name} →
                   </Link>
                 )}

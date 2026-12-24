@@ -74,8 +74,10 @@ export default function Login() {
             </div>
 
             <div className="auth-07-logo-wrapper">
-              <h2 className="auth-07-left-heading">SIET INCEPTRON</h2>
-              <p className="auth-07-left-subheading">Department of Computer Science & Engineering</p>
+              <span className="master-login-kicker">SRI SHAKTHI INSTITUTE · CSE</span>
+              <h2 className="auth-07-left-heading">Make your next<br /><em>move count.</em></h2>
+              <p className="auth-07-left-subheading">One place for your achievements, OD requests, coding progress, and placement journey.</p>
+              <div className="master-login-points"><span>01 &nbsp; Build your profile</span><span>02 &nbsp; Track your progress</span><span>03 &nbsp; Move forward</span></div>
             </div>
           </div>
 
@@ -93,7 +95,8 @@ export default function Login() {
               </div>
 
               <div className="auth-07-card-header">
-                <h2 className="auth-07-card-title">Welcome back</h2>
+                <span className="master-login-form-kicker">YOUR CAMPUS WORKSPACE</span>
+                <h2 className="auth-07-card-title">Welcome back<span className="master-login-period">.</span></h2>
                 <p className="auth-07-card-subtitle">
                   Sign in to pick up right where you left off.
                 </p>

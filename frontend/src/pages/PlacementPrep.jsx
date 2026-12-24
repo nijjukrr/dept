@@ -197,8 +197,8 @@ export default function PlacementPrep() {
       return {
         backLabel: 'Back to Challenges',
         badgeText: 'CH',
-        badgeColor: '#16a34a',
-        badgeBg: 'rgba(22,163,74,0.12)',
+        badgeColor: 'var(--accent-text)',
+        badgeBg: 'var(--accent-soft-2)',
         title: ch.title,
         subtitle: `${ch.schedule} · ${ch.platform}`,
         problems: ch.problems || [],
@@ -217,8 +217,8 @@ export default function PlacementPrep() {
           return {
             backLabel: 'Back to Practice DSA',
             badgeText: topic.short,
-            badgeColor: '#16a34a',
-            badgeBg: 'rgba(22, 163, 74, 0.12)',
+            badgeColor: 'var(--accent-text)',
+            badgeBg: 'var(--accent-soft-2)',
             title: `${topic.name} Sheet`,
             subtitle: `${sec.section} · ${topic.subTopicCount} sub-topics`,
             problems: topic.problems || [],
@@ -240,8 +240,8 @@ export default function PlacementPrep() {
       return {
         backLabel: `Back to ${rm.name}`,
         badgeText: `L${lvl.number}`,
-        badgeColor: '#16a34a',
-        badgeBg: 'rgba(22, 163, 74, 0.12)',
+        badgeColor: 'var(--accent-text)',
+        badgeBg: 'var(--accent-soft-2)',
         title: lvl.title,
         subtitle: `${rm.name} · +${lvl.totalXp} XP Level`,
         problems: lvl.problems || [],
@@ -472,7 +472,7 @@ export default function PlacementPrep() {
     return (
       <div className="prep-page">
         {toast && (
-          <div className="prep-toast" style={{ background: toast.type === 'error' ? '#ef4444' : '#16a34a' }}>
+          <div className="prep-toast" style={{ background: toast.type === 'error' ? '#ef4444' : 'var(--accent-text)' }}>
             {toast.type === 'error' ? <Info size={16} /> : <CheckCircle2 size={16} />}
             <span>{toast.msg}</span>
           </div>
@@ -505,7 +505,7 @@ export default function PlacementPrep() {
 
             {loadingStudentDetail ? (
               <div style={{ display: 'flex', justifyContent: 'center', padding: 60 }}>
-                <RefreshCw size={28} style={{ color: '#16a34a' }} className="spin" />
+                <RefreshCw size={28} style={{ color: 'var(--accent-text)' }} className="spin" />
               </div>
             ) : (
               <StudentDeepAnalysisPanel
@@ -544,7 +544,7 @@ export default function PlacementPrep() {
 
             <div className="prep-grid-4">
               <div className="prep-stat-tile">
-                <div className="prep-icon-box" style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a', border: 'none' }}>
+                <div className="prep-icon-box" style={{ backgroundColor: 'var(--accent-soft-2)', color: 'var(--accent-text)', border: 'none' }}>
                   <Users size={20} />
                 </div>
                 <div>
@@ -560,12 +560,12 @@ export default function PlacementPrep() {
                 </div>
               </div>
               <div className="prep-stat-tile">
-                <div className="prep-icon-box" style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a', border: 'none' }}>
+                <div className="prep-icon-box" style={{ backgroundColor: 'var(--accent-soft-2)', color: 'var(--accent-text)', border: 'none' }}>
                   <UserCheck size={20} />
                 </div>
                 <div>
                   <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Placement Ready</div>
-                  <div style={{ fontSize: 20, fontWeight: 800, color: '#16a34a' }}>{ovSummary.readyCount || 0}</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--accent-text)' }}>{ovSummary.readyCount || 0}</div>
                 </div>
               </div>
               <div className="prep-stat-tile">
@@ -593,10 +593,10 @@ export default function PlacementPrep() {
                     <div key={sk.name} className="prep-stat-tile" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 6 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
                         <span style={{ fontWeight: 700, color: 'var(--color-text)' }}>{sk.name}</span>
-                        <span style={{ fontWeight: 800, color: sk.avgPct >= 40 ? '#16a34a' : '#d97706' }}>{sk.avgPct}%</span>
+                        <span style={{ fontWeight: 800, color: sk.avgPct >= 40 ? 'var(--accent-text)' : '#d97706' }}>{sk.avgPct}%</span>
                       </div>
                       <div className="prep-progress-track" style={{ height: 6 }}>
-                        <div className="prep-progress-fill" style={{ width: `${sk.avgPct}%`, backgroundColor: sk.avgPct >= 40 ? '#16a34a' : '#d97706' }} />
+                        <div className="prep-progress-fill" style={{ width: `${sk.avgPct}%`, backgroundColor: sk.avgPct >= 40 ? 'var(--accent-text)' : '#d97706' }} />
                       </div>
                     </div>
                   ))}
@@ -662,14 +662,14 @@ export default function PlacementPrep() {
                       </td>
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                          <CircularRing pct={st.hireScore} size={44} stroke={4} strokeColor={st.ready ? '#16a34a' : '#d97706'} />
-                          <span style={{ fontSize: 11, fontWeight: 700, color: st.ready ? '#16a34a' : 'var(--color-text-muted)' }}>
+                          <CircularRing pct={st.hireScore} size={44} stroke={4} strokeColor={st.ready ? 'var(--accent-text)' : '#d97706'} />
+                          <span style={{ fontSize: 11, fontWeight: 700, color: st.ready ? 'var(--accent-text)' : 'var(--color-text-muted)' }}>
                             {st.ready ? 'Ready' : 'Building'}
                           </span>
                         </div>
                       </td>
                       <td>
-                        <span className="prep-badge" style={{ backgroundColor: st.codingDnaOverall >= 45 ? 'rgba(22,163,74,0.14)' : 'rgba(245,158,11,0.14)', color: st.codingDnaOverall >= 45 ? '#16a34a' : '#d97706' }}>
+                        <span className="prep-badge" style={{ backgroundColor: st.codingDnaOverall >= 45 ? 'var(--accent-soft-2)' : 'rgba(245,158,11,0.14)', color: st.codingDnaOverall >= 45 ? 'var(--accent-text)' : '#d97706' }}>
                           {st.codingDnaOverall}% DNA
                         </span>
                       </td>
@@ -697,7 +697,7 @@ export default function PlacementPrep() {
                         </div>
                       </td>
                       <td>
-                        <div style={{ fontWeight: 800, color: '#16a34a' }}>{st.xpEarned} XP</div>
+                        <div style={{ fontWeight: 800, color: 'var(--accent-text)' }}>{st.xpEarned} XP</div>
                         <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>
                           {st.combinedTotalSolved} solved ({st.easySolved}E / {st.medSolved}M / {st.hardSolved}H)
                         </div>
@@ -752,7 +752,7 @@ export default function PlacementPrep() {
   return (
     <div className="prep-page">
       {toast && (
-        <div className="prep-toast" style={{ background: toast.type === 'error' ? '#ef4444' : '#16a34a' }}>
+        <div className="prep-toast" style={{ background: toast.type === 'error' ? '#ef4444' : 'var(--accent-text)' }}>
           {toast.type === 'error' ? <Info size={16} /> : <CheckCircle2 size={16} />}
           <span>{toast.msg}</span>
         </div>
@@ -816,7 +816,7 @@ export default function PlacementPrep() {
                     gap: 6,
                     fontSize: 13,
                     fontWeight: 700,
-                    color: '#16a34a',
+                    color: 'var(--accent-text)',
                     background: 'none',
                     border: 'none',
                     padding: 0,
@@ -845,7 +845,7 @@ export default function PlacementPrep() {
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
                     <div style={{ textAlign: 'right' }}>
-                      <div style={{ fontSize: 18, fontWeight: 800, color: '#16a34a' }}>
+                      <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--accent-text)' }}>
                         {resolvedSheet.solvedCount} / {resolvedSheet.totalProblems} Solved
                       </div>
                       <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
@@ -908,7 +908,7 @@ export default function PlacementPrep() {
                                 href={p.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                style={{ fontSize: 14, fontWeight: 700, color: p.solved ? '#16a34a' : 'var(--color-text)', textDecoration: 'none' }}
+                                style={{ fontSize: 14, fontWeight: 700, color: p.solved ? 'var(--accent-text)' : 'var(--color-text)', textDecoration: 'none' }}
                               >
                                 {p.title}
                               </a>
@@ -920,7 +920,7 @@ export default function PlacementPrep() {
                               <span className="prep-badge" style={{ backgroundColor: 'var(--bg-hover)', color: 'var(--color-text-muted)' }}>
                                 {p.topic}
                               </span>
-                              <span style={{ fontSize: 11, fontWeight: 700, color: '#16a34a' }}>+{p.xp} XP</span>
+                              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent-text)' }}>+{p.xp} XP</span>
                               {p.solved && p.solvedDate && (
                                 <span style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>· Solved {p.solvedDate}</span>
                               )}
@@ -972,7 +972,7 @@ export default function PlacementPrep() {
                           <span className="prep-badge" style={{ backgroundColor: 'var(--bg-hover)', color: 'var(--color-text-muted)' }}>
                             {data.problemOfTheDay.topic}
                           </span>
-                          <span style={{ fontSize: 12, fontWeight: 700, color: '#16a34a', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-text)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                             <Star size={14} /> +{data.problemOfTheDay.xp} XP Reward
                           </span>
                         </div>
@@ -1014,7 +1014,7 @@ export default function PlacementPrep() {
                                   <p className="prep-subtitle">{lang.description}</p>
                                 </div>
                               </div>
-                              <span style={{ fontSize: 13, fontWeight: 800, color: '#16a34a' }}>{lang.progressPct}%</span>
+                              <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--accent-text)' }}>{lang.progressPct}%</span>
                             </div>
 
                             <div className="prep-badge-row" style={{ marginTop: 14 }}>
@@ -1026,7 +1026,7 @@ export default function PlacementPrep() {
                             <div className="prep-progress-wrap">
                               <div className="prep-progress-meta">
                                 <span>{lang.solvedCount} / {lang.totalProblems} Problems Solved</span>
-                                <span style={{ fontWeight: 700, color: '#16a34a' }}>{lang.totalXp} XP</span>
+                                <span style={{ fontWeight: 700, color: 'var(--accent-text)' }}>{lang.totalXp} XP</span>
                               </div>
                               <div className="prep-progress-track">
                                 <div className="prep-progress-fill" style={{ width: `${lang.progressPct}%` }} />
@@ -1078,8 +1078,8 @@ export default function PlacementPrep() {
                             <span
                               className="prep-badge"
                               style={{
-                                backgroundColor: ch.status === 'LIVE' ? 'rgba(22,163,74,0.14)' : 'var(--bg-hover)',
-                                color: ch.status === 'LIVE' ? '#16a34a' : 'var(--color-text-muted)',
+                                backgroundColor: ch.status === 'LIVE' ? 'var(--accent-soft-2)' : 'var(--bg-hover)',
+                                color: ch.status === 'LIVE' ? 'var(--accent-text)' : 'var(--color-text-muted)',
                               }}
                             >
                               {ch.status}
@@ -1088,12 +1088,12 @@ export default function PlacementPrep() {
                           </div>
                           <h3 className="prep-title-md">{ch.title}</h3>
                           <p className="prep-subtitle">{ch.description}</p>
-                          <div style={{ fontSize: 11, fontWeight: 700, color: '#16a34a', marginTop: 10 }}>{ch.platform}</div>
+                          <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent-text)', marginTop: 10 }}>{ch.platform}</div>
 
                           <div className="prep-progress-wrap">
                             <div className="prep-progress-meta">
                               <span>{ch.solvedCount} / {ch.totalProblems} Problems</span>
-                              <span style={{ fontWeight: 700, color: '#16a34a' }}>{ch.totalXp} XP</span>
+                              <span style={{ fontWeight: 700, color: 'var(--accent-text)' }}>{ch.totalXp} XP</span>
                             </div>
                             <div className="prep-progress-track">
                               <div className="prep-progress-fill" style={{ width: `${ch.progressPct}%` }} />
@@ -1116,7 +1116,7 @@ export default function PlacementPrep() {
                   <div className="prep-card">
                     <div style={{ marginBottom: 14 }}>
                       <h2 className="prep-title-lg" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <Sparkles size={20} style={{ color: '#16a34a' }} />
+                        <Sparkles size={20} style={{ color: 'var(--accent-text)' }} />
                         <span>Your DSA Learning Progress</span>
                       </h2>
                       <p className="prep-subtitle">Master Data Structures &amp; Algorithms topic by topic with multi-platform coding links.</p>
@@ -1131,7 +1131,7 @@ export default function PlacementPrep() {
                         </div>
                       </div>
                       <div className="prep-stat-tile">
-                        <div className="prep-icon-box" style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a', border: 'none' }}>
+                        <div className="prep-icon-box" style={{ backgroundColor: 'var(--accent-soft-2)', color: 'var(--accent-text)', border: 'none' }}>
                           <BookOpen size={20} />
                         </div>
                         <div>
@@ -1142,7 +1142,7 @@ export default function PlacementPrep() {
                         </div>
                       </div>
                       <div className="prep-stat-tile">
-                        <div className="prep-icon-box" style={{ backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a', border: 'none' }}>
+                        <div className="prep-icon-box" style={{ backgroundColor: 'var(--accent-soft-2)', color: 'var(--accent-text)', border: 'none' }}>
                           <CheckCircle2 size={20} />
                         </div>
                         <div>
@@ -1171,7 +1171,7 @@ export default function PlacementPrep() {
                                   <h4 className="prep-title-md">{topic.name}</h4>
                                   <p className="prep-subtitle">{topic.subTopicCount} sub-topics · {topic.totalProblems} problems</p>
                                 </div>
-                                <div className="prep-icon-box" style={{ width: 40, height: 40, backgroundColor: 'rgba(22,163,74,0.12)', color: '#16a34a', borderColor: 'rgba(22,163,74,0.25)' }}>
+                                <div className="prep-icon-box" style={{ width: 40, height: 40, backgroundColor: 'var(--accent-soft-2)', color: 'var(--accent-text)', borderColor: 'var(--accent-border)' }}>
                                   {topic.short}
                                 </div>
                               </div>
@@ -1185,14 +1185,14 @@ export default function PlacementPrep() {
                               <div className="prep-progress-wrap">
                                 <div className="prep-progress-meta">
                                   <span>Progress</span>
-                                  <span style={{ fontWeight: 700, color: '#16a34a' }}>{topic.progressPct}%</span>
+                                  <span style={{ fontWeight: 700, color: 'var(--accent-text)' }}>{topic.progressPct}%</span>
                                 </div>
                                 <div className="prep-progress-track">
                                   <div className="prep-progress-fill" style={{ width: `${topic.progressPct}%` }} />
                                 </div>
                                 <div className="prep-progress-meta" style={{ marginTop: 8, marginBottom: 0 }}>
                                   <span>{topic.solvedCount}/{topic.totalProblems} Solved</span>
-                                  <span style={{ fontWeight: 700, color: '#16a34a' }}>{topic.totalXp} XP</span>
+                                  <span style={{ fontWeight: 700, color: 'var(--accent-text)' }}>{topic.totalXp} XP</span>
                                 </div>
                               </div>
                             </div>
@@ -1214,7 +1214,7 @@ export default function PlacementPrep() {
                   <div className="prep-card">
                     <div style={{ marginBottom: 14 }}>
                       <h2 className="prep-title-lg" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <Sparkles size={20} style={{ color: '#16a34a' }} />
+                        <Sparkles size={20} style={{ color: 'var(--accent-text)' }} />
                         <span>Your Companies Learning Progress</span>
                       </h2>
                       <p className="prep-subtitle">Practice company-asked problems with direct links to LeetCode, GfG, Codeforces &amp; HackerRank.</p>
@@ -1229,21 +1229,21 @@ export default function PlacementPrep() {
                         </div>
                       </div>
                       <div className="prep-stat-tile">
-                        <BookOpen size={20} style={{ color: '#16a34a', flexShrink: 0 }} />
+                        <BookOpen size={20} style={{ color: 'var(--accent-text)', flexShrink: 0 }} />
                         <div>
                           <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--color-text)' }}>{summary.companiesPrepared || 0} / {summary.totalCompanies || 12}</div>
                           <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Companies Prepared</div>
                         </div>
                       </div>
                       <div className="prep-stat-tile">
-                        <Star size={20} style={{ color: '#16a34a', flexShrink: 0 }} />
+                        <Star size={20} style={{ color: 'var(--accent-text)', flexShrink: 0 }} />
                         <div>
                           <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--color-text)' }}>{summary.xpEarned || 0}</div>
                           <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Total XP</div>
                         </div>
                       </div>
                       <div className="prep-stat-tile">
-                        <CheckCircle2 size={20} style={{ color: '#16a34a', flexShrink: 0 }} />
+                        <CheckCircle2 size={20} style={{ color: 'var(--accent-text)', flexShrink: 0 }} />
                         <div>
                           <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--color-text)' }}>{summary.problemsCompleted || 0} / {summary.totalProblems || 0}</div>
                           <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>Problems Completed</div>
@@ -1298,20 +1298,20 @@ export default function PlacementPrep() {
                           <div className="prep-progress-wrap">
                             <div className="prep-progress-meta">
                               <span>Your Progress</span>
-                              <span style={{ fontWeight: 700, color: '#16a34a' }}>{c.progressPct}%</span>
+                              <span style={{ fontWeight: 700, color: 'var(--accent-text)' }}>{c.progressPct}%</span>
                             </div>
                             <div className="prep-progress-track">
                               <div className="prep-progress-fill" style={{ width: `${c.progressPct}%` }} />
                             </div>
                             <p className="prep-subtitle" style={{ marginTop: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-                              <span style={{ width: 7, height: 7, borderRadius: 99, backgroundColor: c.solvedCount > 0 ? '#16a34a' : 'var(--border-strong)' }} />
+                              <span style={{ width: 7, height: 7, borderRadius: 99, backgroundColor: c.solvedCount > 0 ? 'var(--accent-text)' : 'var(--border-strong)' }} />
                               <span>{c.solvedCount} / {c.totalProblems} Problems Solved</span>
                             </p>
                           </div>
                         </div>
 
                         <div className="prep-card-footer">
-                          <span style={{ fontSize: 12, fontWeight: 800, color: '#16a34a', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--accent-text)', display: 'inline-flex', alignItems: 'center', gap: 5 }}>
                             <Star size={14} /> {c.totalXp} XP
                           </span>
                           <button type="button" onClick={() => openSheet({ kind: 'company', id: c.id })} className="prep-btn-primary" style={{ padding: '8px 14px', fontSize: 12 }}>
@@ -1339,8 +1339,8 @@ export default function PlacementPrep() {
                           <div key={rm.id} className="prep-card">
                             <div>
                               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-                                <span className="prep-badge" style={{ backgroundColor: 'rgba(22,163,74,0.13)', color: '#16a34a' }}>{rm.statusTag}</span>
-                                <span style={{ fontSize: 12, fontWeight: 800, color: '#16a34a', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                                <span className="prep-badge" style={{ backgroundColor: 'var(--accent-soft-2)', color: 'var(--accent-text)' }}>{rm.statusTag}</span>
+                                <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--accent-text)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                                   <Star size={14} /> {rm.earnedXp} / {rm.totalXp} XP
                                 </span>
                               </div>
@@ -1378,7 +1378,7 @@ export default function PlacementPrep() {
                             gap: 6,
                             fontSize: 13,
                             fontWeight: 700,
-                            color: '#16a34a',
+                            color: 'var(--accent-text)',
                             background: 'none',
                             border: 'none',
                             padding: 0,
@@ -1398,7 +1398,7 @@ export default function PlacementPrep() {
                           </div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
                             <div style={{ textAlign: 'right' }}>
-                              <div style={{ fontSize: 14, fontWeight: 800, color: '#16a34a' }}>
+                              <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--accent-text)' }}>
                                 {selectedRoadmap.completedLevels} / {selectedRoadmap.totalLevels} Levels Completed
                               </div>
                               <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--color-text-muted)' }}>
@@ -1428,14 +1428,14 @@ export default function PlacementPrep() {
                                 alignItems: 'center',
                                 flexWrap: 'wrap',
                                 gap: 18,
-                                borderColor: lvl.completed ? 'rgba(22,163,74,0.45)' : 'var(--border)',
+                                borderColor: lvl.completed ? 'var(--accent-border-strong)' : 'var(--border)',
                               }}
                             >
                               <div style={{ flex: 1, minWidth: 240 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                                   <h3 className="prep-title-md">{lvl.title}</h3>
                                   {lvl.completed && (
-                                    <span className="prep-badge" style={{ backgroundColor: 'rgba(22,163,74,0.14)', color: '#16a34a' }}>
+                                    <span className="prep-badge" style={{ backgroundColor: 'var(--accent-soft-2)', color: 'var(--accent-text)' }}>
                                       Completed ✓
                                     </span>
                                   )}
@@ -1443,13 +1443,13 @@ export default function PlacementPrep() {
                                 <p className="prep-subtitle">{lvl.description}</p>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', fontSize: 12, color: 'var(--color-text-muted)', marginTop: 10 }}>
                                   <span>{lvl.solvedCount} / {lvl.totalProblems} Problems</span>
-                                  <span style={{ fontWeight: 700, color: '#16a34a' }}>+{lvl.totalXp} XP</span>
+                                  <span style={{ fontWeight: 700, color: 'var(--accent-text)' }}>+{lvl.totalXp} XP</span>
                                 </div>
 
                                 <div className="prep-progress-wrap" style={{ marginTop: 10 }}>
                                   <div className="prep-progress-meta">
                                     <span>Progress</span>
-                                    <span style={{ fontWeight: 700, color: '#16a34a' }}>{lvl.progressPct}%</span>
+                                    <span style={{ fontWeight: 700, color: 'var(--accent-text)' }}>{lvl.progressPct}%</span>
                                   </div>
                                   <div className="prep-progress-track">
                                     <div className="prep-progress-fill" style={{ width: `${lvl.progressPct}%` }} />
@@ -1487,7 +1487,7 @@ export default function PlacementPrep() {
                   <div className="prep-card" style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
                     <div>
                       <h2 className="prep-title-lg" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <Trophy size={20} style={{ color: '#16a34a' }} />
+                        <Trophy size={20} style={{ color: 'var(--accent-text)' }} />
                         <span>Department Placement Prep Board</span>
                       </h2>
                       <p className="prep-subtitle">
@@ -1521,18 +1521,18 @@ export default function PlacementPrep() {
                           const isMe = row.user_id === user?.id;
                           return (
                             <tr key={row.user_id} className={isMe ? 'is-me' : ''}>
-                              <td style={{ fontWeight: 800, color: row.rank <= 3 ? '#16a34a' : 'var(--color-text)' }}>#{row.rank}</td>
+                              <td style={{ fontWeight: 800, color: row.rank <= 3 ? 'var(--accent-text)' : 'var(--color-text)' }}>#{row.rank}</td>
                               <td>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                                   <span style={{ fontWeight: 700 }}>{row.name}</span>
-                                  {isMe && <span className="prep-badge" style={{ backgroundColor: '#16a34a', color: '#ffffff', fontSize: 10 }}>YOU</span>}
+                                  {isMe && <span className="prep-badge" style={{ backgroundColor: 'var(--accent-text)', color: '#ffffff', fontSize: 10 }}>YOU</span>}
                                 </div>
                                 <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{row.roll_no} · {row.reg_no}</div>
                               </td>
                               <td><span className="prep-badge" style={{ backgroundColor: 'var(--bg-hover)', color: 'var(--color-text-muted)' }}>{row.class}</span></td>
                               <td style={{ fontWeight: 700 }}>{row.problemsSolved}</td>
                               <td style={{ fontWeight: 700 }}>{row.externalSolved || 0}</td>
-                              <td style={{ fontWeight: 800, color: '#16a34a' }}>{row.xpEarned} XP</td>
+                              <td style={{ fontWeight: 800, color: 'var(--accent-text)' }}>{row.xpEarned} XP</td>
                               <td style={{ color: 'var(--color-text-muted)' }}>{row.activeDays}d</td>
                             </tr>
                           );
@@ -1572,14 +1572,14 @@ export default function PlacementPrep() {
                   if (!cell) return <div key={`empty-${idx}`} />;
                   let bg = 'transparent';
                   let color = 'var(--color-text)';
-                  if (cell.count > 0) { bg = cell.count >= 3 ? '#15803d' : '#16a34a'; color = '#ffffff'; }
-                  else if (cell.isToday) { bg = '#16a34a'; color = '#ffffff'; }
+                  if (cell.count > 0) { bg = cell.count >= 3 ? 'var(--accent-active)' : 'var(--accent-text)'; color = '#ffffff'; }
+                  else if (cell.isToday) { bg = 'var(--accent-text)'; color = '#ffffff'; }
                   return (
                     <div
                       key={cell.dateStr}
                       title={`${cell.dateStr}: ${cell.count} problem(s)`}
                       className="prep-cal-cell"
-                      style={{ backgroundColor: bg, color, outline: cell.isToday ? '2px solid rgba(22,163,74,0.35)' : undefined }}
+                      style={{ backgroundColor: bg, color, outline: cell.isToday ? '2px solid var(--accent-border-strong)' : undefined }}
                     >
                       {cell.day}
                     </div>
@@ -1590,8 +1590,8 @@ export default function PlacementPrep() {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 4, marginTop: 10, fontSize: 10, color: 'var(--color-text-muted)' }}>
                 <span>Less</span>
                 <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: 'var(--bg-hover)' }} />
-                <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: 'rgba(22,163,74,0.35)' }} />
-                <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: '#16a34a' }} />
+                <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: 'var(--accent-border-strong)' }} />
+                <span style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: 'var(--accent-text)' }} />
                 <span>More</span>
               </div>
             </div>
@@ -1599,7 +1599,7 @@ export default function PlacementPrep() {
             <div className="prep-card-compact">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
                 <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--color-text)' }}>Daily Goal</span>
-                <button type="button" onClick={() => setShowGoalModal(true)} style={{ fontSize: 12, fontWeight: 700, color: '#16a34a', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
+                <button type="button" onClick={() => setShowGoalModal(true)} style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-text)', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>
                   View
                 </button>
               </div>
@@ -1619,7 +1619,7 @@ export default function PlacementPrep() {
 
             <div className="prep-card-compact">
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 800, color: 'var(--color-text)', marginBottom: 10 }}>
-                <Flame size={15} style={{ color: '#16a34a' }} />
+                <Flame size={15} style={{ color: 'var(--accent-text)' }} />
                 <span>Streak Heatmap</span>
               </div>
               <div className="prep-heat-grid">
@@ -1629,8 +1629,8 @@ export default function PlacementPrep() {
                     title={`${cell.date}: ${cell.count} solved`}
                     className="prep-heat-cell"
                     style={{
-                      backgroundColor: cell.count >= 3 ? '#15803d' : cell.count > 0 ? '#16a34a' : 'var(--bg-hover)',
-                      border: cell.isToday ? '1.5px solid #16a34a' : '1px solid transparent',
+                      backgroundColor: cell.count >= 3 ? 'var(--accent-active)' : cell.count > 0 ? 'var(--accent-text)' : 'var(--bg-hover)',
+                      border: cell.isToday ? '1.5px solid var(--accent-primary)' : '1px solid transparent',
                     }}
                   />
                 ))}
@@ -1639,15 +1639,15 @@ export default function PlacementPrep() {
 
             <div className="prep-mini-stats">
               <div className="prep-mini-stat">
-                <div style={{ fontSize: 18, fontWeight: 800, color: '#16a34a' }}>{summary.currentStreak || 0}</div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--accent-text)' }}>{summary.currentStreak || 0}</div>
                 <div style={{ fontSize: 10, color: 'var(--color-text-muted)', marginTop: 2 }}>Current Streak</div>
               </div>
               <div className="prep-mini-stat">
-                <div style={{ fontSize: 18, fontWeight: 800, color: '#16a34a' }}>{summary.longestStreak || 0}</div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--accent-text)' }}>{summary.longestStreak || 0}</div>
                 <div style={{ fontSize: 10, color: 'var(--color-text-muted)', marginTop: 2 }}>Longest Streak</div>
               </div>
               <div className="prep-mini-stat">
-                <div style={{ fontSize: 18, fontWeight: 800, color: '#16a34a' }}>{summary.combinedTotalSolved || 0}</div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--accent-text)' }}>{summary.combinedTotalSolved || 0}</div>
                 <div style={{ fontSize: 10, color: 'var(--color-text-muted)', marginTop: 2 }}>Total Solved</div>
               </div>
             </div>
@@ -1655,7 +1655,7 @@ export default function PlacementPrep() {
             <div className="prep-card-compact">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                 <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--color-text)' }}>Coding Platforms</span>
-                <Link to="/platforms" style={{ fontSize: 11, fontWeight: 700, color: '#16a34a', textDecoration: 'none' }}>Manage</Link>
+                <Link to="/platforms" style={{ fontSize: 11, fontWeight: 700, color: 'var(--accent-text)', textDecoration: 'none' }}>Manage</Link>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
                 {PLATFORM_META.map((pm) => {
@@ -1693,7 +1693,7 @@ export default function PlacementPrep() {
                 <div key={m.id} className="prep-stat-tile" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--color-text)' }}>{m.title}</span>
-                    <span style={{ fontSize: 12, fontWeight: 800, color: '#16a34a' }}>+{m.xp} XP</span>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: 'var(--accent-text)' }}>+{m.xp} XP</span>
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>{m.topic} · {m.difficulty}</div>
                   <PlatformLinksRow problem={m} />

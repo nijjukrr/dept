@@ -8,7 +8,7 @@ import AchieversCarousel from '../components/ui/achievers-carousel';
 import MarqueeSection from '../components/ui/marquee-section';
 import LearnersPhotoMarquee from '../components/ui/LearnersPhotoMarquee';
 import Hero360 from '../components/Hero360';
-import { Users, Award, Trophy, Briefcase, Star, Zap, BookOpen, Rocket, Medal, Target, CalendarCheck } from 'lucide-react';
+import { Users, Award, Trophy, Briefcase, Star, Zap, BookOpen, Rocket, Medal, Target, CalendarCheck, ArrowUpRight, Code2 } from 'lucide-react';
 
 const RANK_ICONS = [
   <Medal size={18} color="#B45309" strokeWidth={2.5} style={{ display: 'inline' }} />,
@@ -80,13 +80,14 @@ export default function Landing() {
               <Hero360 theme={theme} />
             </div>
             <div className="lp-hero-text">
+              <span className="master-hero-index">THE CSE EXPERIENCE / 2025—2029</span>
               <div className="lp-pill">
                 <span className="lp-pill-dot" />
                 Sri Shakthi Institute of Engineering and Technology, Coimbatore
               </div>
               <h1 className="lp-h1">
-                Inceptron<br />
-                <span className="lp-h1-accent">Achievement Hub</span>
+                Your work.<br />
+                <span className="lp-h1-accent">Your momentum.</span>
               </h1>
               <p className="lp-sub">
                 Track hackathons, internships, projects and courses. Climb the leaderboard.
@@ -107,6 +108,25 @@ export default function Landing() {
                 )}
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="master-action-section" aria-label="Quick access">
+        <div className="container">
+          <div className="master-section-heading"><div><span className="master-eyebrow">START HERE</span><h2>Where to next?</h2></div><p>Everything you need to make progress, one move at a time.</p></div>
+          <div className="master-action-grid">
+            {[
+              { to: '/od', icon: CalendarCheck, number: '01', title: 'Plan an OD', detail: 'Build your team and send your request.', className: 'master-action-od' },
+              { to: '/placement-prep', icon: Target, number: '02', title: 'Get placement ready', detail: 'Practice with a plan that moves with you.', className: 'master-action-prep' },
+              { to: '/leaderboard?tab=cgpa', icon: Trophy, number: '03', title: 'See the leaderboard', detail: 'Explore the people and progress around you.', className: 'master-action-rank' },
+              { to: user?.role === 'student' ? '/platforms' : '/students', icon: Code2, number: '04', title: user?.role === 'student' ? 'Connect your coding' : 'Explore students', detail: user?.role === 'student' ? 'Bring your profiles together.' : 'Find and support your students.', className: 'master-action-code' },
+            ].map(({ to, icon: Icon, number, title, detail, className }) => (
+              <Link to={to} className={`master-action-card ${className}`} key={number}>
+                <div className="master-action-top"><span>{number} / EXPLORE</span><ArrowUpRight size={21} /></div>
+                <div><Icon size={30} strokeWidth={1.8} /><h3>{title}</h3><p>{detail}</p></div>
+              </Link>
+            ))}
           </div>
         </div>
       </section>

@@ -300,7 +300,7 @@ export default function OdSection() {
         ];
 
   return (
-    <div className="page-content">
+    <div className="page-content od-master">
       <div className="container">
         {toast && (
           <div className="card animate-fadeInUp" style={{
