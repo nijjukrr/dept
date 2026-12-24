@@ -83,7 +83,14 @@ app.use('/api', (req, res, next) => {
 });
 
 // Routes
-const asRouter = (loadedModule) => loadedModule.router || loadedModule.default || loadedModule;
+const asRouter = (loadedModule) => {
+  let candidate = loadedModule;
+  for (let depth = 0; depth < 4 && typeof candidate !== 'function'; depth++) {
+    candidate = candidate?.router || candidate?.default;
+  }
+  if (typeof candidate !== 'function') throw new TypeError(`Invalid route module: ${Object.keys(loadedModule || {}).join(', ')}`);
+  return candidate;
+};
 
 app.use('/api/auth', asRouter(require('./routes/auth')));
 app.use('/api/users', asRouter(require('./routes/users')));
