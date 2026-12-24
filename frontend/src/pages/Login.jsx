@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import SwitchMode from '../components/ui/switch-mode';
@@ -143,7 +143,7 @@ export default function Login() {
                     <button
                       type="button"
                       className="auth-07-forgot-pass"
-                      onClick={() => setInfoMsg('Contact CSE Admin to reset your password.')}
+                      onClick={() => setInfoMsg(import.meta.env.DEV ? 'Contact CSE Admin or use the Test Credentials below to sign in.' : 'Contact CSE Admin to reset your password.')}
                       style={{ background: 'none', border: 'none', padding: 0 }}
                     >
                       Forgot password?
@@ -216,10 +216,19 @@ export default function Login() {
                 <span>Your HOD or class advisor creates your account. Sign in with the email, roll number, or register number they gave you. For a password reset, contact the CSE Admin.</span>
               </div>
 
-              {/* Role sign-in shortcuts */}
-              <div className="auth-07-demo-section">
+              <div className="master-demo-entry" role="note">
+                <div><span className="master-demo-entry-eyebrow">FOR INTERVIEWERS</span><strong>Explore every role</strong><p>Take a guided, read-only tour with sample data. No account needed.</p></div>
+                <div className="master-demo-entry-links">
+                  <Link to="/demo?role=hod"><Shield size={15} /> HOD</Link>
+                  <Link to="/demo?role=advisor"><GraduationCap size={15} /> Advisor</Link>
+                  <Link to="/demo?role=student"><Users size={15} /> Student</Link>
+                </div>
+              </div>
+
+              {/* TEST CREDENTIALS: 3 ROLES */}
+              {import.meta.env.DEV && <div className="auth-07-demo-section">
                 <div className="auth-07-divider">
-                  <span>Choose your sign in</span>
+                  <span>Test Credentials</span>
                 </div>
 
                 <div className="auth-07-demo-list">
@@ -229,10 +238,10 @@ export default function Login() {
                     type="button"
                     className="auth-07-demo-btn"
                     disabled={loading}
-                    onClick={() => { setIdentifier('admin@cse.portal'); setPassword(''); document.getElementById('login-password')?.focus(); }}
+                    onClick={() => performLogin('admin@cse.portal', 'admin123')}
                   >
                     <span className="auth-07-demo-badge">
-                      <Shield size={14} /> HOD
+                      <Shield size={14} /> Admin
                     </span>
                     <span className="auth-07-demo-val">admin@cse.portal</span>
                   </button>
@@ -245,7 +254,7 @@ export default function Login() {
                         type="button"
                         className="auth-07-demo-btn auth-07-demo-btn-inline"
                         disabled={loading}
-                        onClick={() => { setIdentifier(selectedAdvisor); setPassword(''); document.getElementById('login-password')?.focus(); }}
+                        onClick={() => performLogin(selectedAdvisor, 'advisor123')}
                       >
                         <span className="auth-07-demo-badge">
                           <GraduationCap size={14} /> Advisor
@@ -273,7 +282,7 @@ export default function Login() {
                     type="button"
                     className="auth-07-demo-btn"
                     disabled={loading}
-                    onClick={() => { setIdentifier('25CSE173'); setPassword(''); document.getElementById('login-password')?.focus(); }}
+                    onClick={() => performLogin('25CSE173', 'student123')}
                   >
                     <span className="auth-07-demo-badge">
                       <Users size={14} /> Student
@@ -281,7 +290,7 @@ export default function Login() {
                     <span className="auth-07-demo-val">25CSE173 · 714025104173</span>
                   </button>
                 </div>
-              </div>
+              </div>}
             </div>
           </div>
         </div>
