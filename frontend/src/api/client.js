@@ -22,10 +22,11 @@ client.interceptors.request.use((config) => {
       }
       let data = { data: [], students: [], stats: {}, unread_count: 0 };
       if (path === '/leaderboard/stats') data = { totalStudents: 3, totalAchievements: 9, totalHackathonWins: 1, totalInternships: 2 };
-      else if (path === '/leaderboard/top' || path === '/admin/students') data = demoStudents;
+      else if (path.startsWith('/leaderboard?') || path === '/leaderboard/top' || path === '/admin/students' || path.startsWith('/users?') || path === '/users') data = demoStudents;
       else if (path === '/admin/faculty' || path === '/achievements/recent/approved') data = [];
       else if (path === '/admin/overview-stats') data = { totalStudents: 3, totalAchievements: 9, avgScore: 76, topStudents: demoStudents };
-      else if (path.startsWith('/users/')) data = null;
+      else if (path.startsWith('/users/')) data = demoStudents.find((student) => path.endsWith(student.id)) || null;
+      else if (path.startsWith('/teams') || path.startsWith('/achievements/user/')) data = [];
       return { data, status: 200, statusText: 'OK', headers: {}, config };
     };
     return config;
