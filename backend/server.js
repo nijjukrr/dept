@@ -83,7 +83,7 @@ app.use('/api', (req, res, next) => {
 });
 
 const { loginIpLimiter } = require('./middleware/rateLimiter');
-const { supabase } = require('./db/supabase');
+const { supabase } = require('./db/supabase.cjs');
 const jwt = require('jsonwebtoken');
 const { JWT_SECRET } = require('./config/jwt');
 
@@ -159,12 +159,12 @@ app.use('/api/placement-prep', asRouter(require('./routes/placementPrep')));
 app.get('/api/health', async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   try {
-    const { supabase } = require('./db/supabase');
+    const { supabase } = require('./db/supabase.cjs');
     const { error } = await supabase.from('users').select('id').limit(1);
     if (error) throw error;
     res.json({ status: 'OK', database: 'OK', timestamp: new Date().toISOString() });
   } catch (error) {
-    const dbModule = require('./db/supabase');
+    const dbModule = require('./db/supabase.cjs');
     console.error('Database module export keys:', Object.keys(dbModule || {}), 'default keys:', Object.keys(dbModule?.default || {}));
     console.error('Health check failed:', error.message);
     res.status(503).json({ status: 'UNAVAILABLE', database: 'UNAVAILABLE', timestamp: new Date().toISOString() });
