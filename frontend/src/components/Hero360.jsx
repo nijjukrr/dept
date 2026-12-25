@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Pause, Play } from 'lucide-react';
 
 const TOTAL_FRAMES = 120;
 const AUTO_ROTATION_MS = 6200; // 6.2 seconds per 360° rotation (calm, premium motion)
@@ -12,8 +11,6 @@ export default function Hero360({ theme }) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const [isCanvasReady, setIsCanvasReady] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const pausedRef = useRef(false);
 
   // Animation and state refs
   const framesRef = useRef([]);
@@ -123,7 +120,7 @@ export default function Hero360({ theme }) {
     const prefersReducedMotion = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (!prefersReducedMotion) {
-      if (!isManualActiveRef.current && !pausedRef.current) {
+      if (!isManualActiveRef.current) {
         // AUTO MODE: Continuous 6.2-second rotation
         const frameIncrement = (delta / AUTO_ROTATION_MS) * TOTAL_FRAMES;
         currentFrameFloatRef.current = ((currentFrameFloatRef.current + frameIncrement) % TOTAL_FRAMES + TOTAL_FRAMES) % TOTAL_FRAMES;
@@ -316,19 +313,6 @@ export default function Hero360({ theme }) {
         }}
         onContextMenu={(e) => e.preventDefault()}
       />
-      <button
-        type="button"
-        className="hero-360-control"
-        onClick={() => {
-          pausedRef.current = !pausedRef.current;
-          setIsPaused(pausedRef.current);
-        }}
-        aria-label={isPaused ? 'Play cube rotation' : 'Pause cube rotation'}
-        title={isPaused ? 'Play rotation' : 'Pause rotation'}
-      >
-        {isPaused ? <Play size={16} /> : <Pause size={16} />}
-        <span>{isPaused ? 'Play' : 'Pause'} rotation</span>
-      </button>
     </div>
   );
 }

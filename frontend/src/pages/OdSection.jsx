@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   CalendarCheck, Users, Plus, Trash2, CheckCircle, XCircle,
@@ -65,11 +65,13 @@ export default function OdSection() {
 
   // Admin / Advisor filters and remark state
   const [statusFilter, setStatusFilter] = useState(isFullAdmin ? 'hod_pending' : 'all');
+  const hasPickedFilterRef = useRef(false);
   const [actionRemarks, setActionRemarks] = useState({});
   const [decisionLoadingId, setDecisionLoadingId] = useState(null);
   const [toast, setToast] = useState(null);
 
   useEffect(() => {
+    hasPickedFilterRef.current = false;
     if (isFullAdmin) setStatusFilter('hod_pending');
     else setStatusFilter('all');
   }, [isFullAdmin]);
@@ -88,19 +90,24 @@ export default function OdSection() {
     setLoading(true);
     try {
       const [odRes, notifRes] = await Promise.all([
-        client.get('/od'),
+        client.get('/od', isFullAdmin ? { params: { include_pending: 'true' } } : {}),
         client.get('/notifications'),
       ]);
-      setRequests(odRes.data?.data || []);
-      setStats(odRes.data?.stats || {});
+      const list = odRes.data?.data || [];
+      const nextStats = odRes.data?.stats || {};
+      setRequests(list);
+      setStats(nextStats);
       setNotifications(notifRes.data?.data || []);
       setUnreadCount(notifRes.data?.unread_count || 0);
+      if (isFullAdmin && !hasPickedFilterRef.current && (nextStats.hod_pending || 0) === 0 && list.length > 0) {
+        setStatusFilter('all');
+      }
     } catch (err) {
       showToast(err.response?.data?.error || 'Failed to load OD records.', 'error');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isFullAdmin]);
 
   const loadDirectory = useCallback(async (q = '') => {
     try {
@@ -259,8 +266,18 @@ export default function OdSection() {
       await client.patch('/notifications/read-all');
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       setUnreadCount(0);
-    } catch {
-      // ignore
+    } catch (err) {
+      showToast(err.response?.data?.error || 'Failed to mark notifications read.', 'error');
+    }
+  };
+
+  const handleClearSeen = async () => {
+    try {
+      await client.delete('/notifications/clear-seen');
+      setNotifications(prev => prev.filter(n => !n.is_read));
+      showToast('Cleared seen notifications.');
+    } catch (err) {
+      showToast(err.response?.data?.error || 'Failed to clear notifications.', 'error');
     }
   };
 
@@ -276,7 +293,7 @@ export default function OdSection() {
 
   const filteredRequests = requests.filter(r => {
     if (statusFilter === 'all') return true;
-    if (statusFilter === 'hod_pending') return r.status === 'approved_by_advisor' && r.hod_status === 'pending';
+    if (statusFilter === 'hod_pending') return r.status === 'approved_by_advisor' && (!r.hod_status || r.hod_status === 'pending');
     if (statusFilter === 'meet') return r.hod_status === 'meet';
     if (statusFilter === 'no') return r.hod_status === 'no';
     return r.status === statusFilter;
@@ -334,6 +351,25 @@ export default function OdSection() {
             </span>
           )}
         </div>
+
+        {user?.is_demo && (
+          <div className="card animate-fadeInUp" style={{
+            padding: '12px 16px',
+            marginBottom: 18,
+            borderLeft: '4px solid #f59e0b',
+            background: 'rgba(245, 158, 11, 0.08)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            fontSize: 13,
+            color: 'var(--color-text)',
+          }}>
+            <AlertCircle size={17} color="#f59e0b" style={{ flexShrink: 0 }} />
+            <span>
+              <strong>Read-only Demo Session:</strong> Sign in with your real HOD, Advisor, or Student account to submit ODs, approve requests, or mark <strong>Meet / No</strong> decisions.
+            </span>
+          </div>
+        )}
 
         {/* Summary Stats */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 14, marginBottom: 24 }}>
@@ -569,6 +605,7 @@ export default function OdSection() {
                       { id: 'hod_pending', label: `Pending HOD Review (${stats.hod_pending || 0})` },
                       { id: 'meet', label: `Meet HOD (${stats.hod_meet || 0})` },
                       { id: 'no', label: `No (Cleared) (${stats.hod_no || 0})` },
+                      { id: 'pending_advisor', label: `Pending Teacher (${stats.pending_advisor || 0})` },
                       { id: 'all', label: `All (${requests.length})` },
                     ]
                   : [
@@ -583,7 +620,10 @@ export default function OdSection() {
                     key={f.id}
                     type="button"
                     className={`btn btn-sm ${statusFilter === f.id ? 'btn-primary' : 'btn-secondary'}`}
-                    onClick={() => setStatusFilter(f.id)}
+                    onClick={() => {
+                      hasPickedFilterRef.current = true;
+                      setStatusFilter(f.id);
+                    }}
                   >
                     {f.label}
                   </button>
@@ -664,13 +704,13 @@ export default function OdSection() {
                         </div>
                       )}
 
-                      {/* Advisor Decision Controls */}
-                      {isAdvisor && reqItem.status === 'pending_advisor' && (
+                      {/* Advisor / HOD Approval Controls for Pending Teacher ODs */}
+                      {(isAdvisor || isFullAdmin) && reqItem.status === 'pending_advisor' && (
                         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', paddingTop: 12, borderTop: '1px solid var(--border)' }}>
                           <input
                             className="form-input"
                             style={{ flex: 1, minWidth: 200, padding: '8px 12px', fontSize: 13 }}
-                            placeholder="Advisor remarks (optional)..."
+                            placeholder={isFullAdmin ? 'HOD / Advisor remarks (optional)...' : 'Advisor remarks (optional)...'}
                             value={actionRemarks[reqItem.id] || ''}
                             onChange={e => setActionRemarks(prev => ({ ...prev, [reqItem.id]: e.target.value }))}
                           />
@@ -681,7 +721,7 @@ export default function OdSection() {
                             onClick={() => handleAdvisorDecision(reqItem, 'approve')}
                             style={{ gap: 6 }}
                           >
-                            <CheckCircle size={14} /> {decisionLoadingId === reqItem.id ? 'Saving…' : 'Approve & Send to Admin'}
+                            <CheckCircle size={14} /> {decisionLoadingId === reqItem.id ? 'Saving…' : isFullAdmin ? 'Approve OD' : 'Approve & Send to Admin'}
                           </button>
                           <button
                             type="button"
@@ -747,15 +787,22 @@ export default function OdSection() {
         {/* NOTIFICATIONS TAB */}
         {activeTab === 'notifications' && (
           <div className="card" style={{ padding: 24 }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
               <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--color-text)', margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Bell size={18} /> Notifications ({unreadCount} unread)
               </h2>
-              {unreadCount > 0 && (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={handleMarkAllRead} style={{ gap: 6 }}>
-                  <CheckCheck size={14} /> Mark All Read
-                </button>
-              )}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {unreadCount > 0 && (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleMarkAllRead} style={{ gap: 6 }}>
+                    <CheckCheck size={14} /> Mark All Read
+                  </button>
+                )}
+                {notifications.some(n => n.is_read) && (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={handleClearSeen} style={{ gap: 6, color: '#ef4444' }}>
+                    <Trash2 size={14} /> Clear Seen
+                  </button>
+                )}
+              </div>
             </div>
 
             {notifications.length === 0 ? (

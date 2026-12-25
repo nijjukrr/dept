@@ -6,7 +6,7 @@ const { authMiddleware, hodMiddleware } = require('../middleware/auth');
 
 async function createNotification({ recipientId, title, message, type = 'od_update', relatedId = null }) {
   if (!recipientId) return;
-  await supabase.from('notifications').insert({
+  const { error } = await supabase.from('notifications').insert({
     id: `notif_${crypto.randomUUID()}`,
     recipient_id: recipientId,
     title,
@@ -16,16 +16,21 @@ async function createNotification({ recipientId, title, message, type = 'od_upda
     is_read: false,
     created_at: new Date().toISOString(),
   });
+  if (error) {
+    console.error('Notification insert failed:', error.message);
+  }
 }
 
 async function notifyAllAdmins({ title, message, type = 'od_approved', relatedId = null }) {
-  const { data: admins } = await supabase
-    .from('users')
-    .select('id, role, is_hod')
-    .eq('role', 'admin');
+  const [{ data: admins }, { data: hodFaculty }] = await Promise.all([
+    supabase.from('users').select('id').eq('role', 'admin'),
+    supabase.from('faculty').select('user_id').eq('is_hod', true),
+  ]);
 
-  const recipients = new Set((admins || []).map(a => a.id));
-  if (recipients.size === 0) recipients.add('admin-hod');
+  const recipients = new Set([
+    ...(admins || []).map(a => a.id),
+    ...(hodFaculty || []).map(f => f.user_id),
+  ].filter(Boolean));
 
   for (const adminId of recipients) {
     await createNotification({ recipientId: adminId, title, message, type, relatedId });
@@ -115,17 +120,23 @@ router.get('/', authMiddleware, async (req, res) => {
         : all.filter(r => r.status === 'approved_by_advisor');
     }
 
+    const normalized = filtered.map(r => (
+      r.status === 'approved_by_advisor' && !r.hod_status
+        ? { ...r, hod_status: 'pending' }
+        : r
+    ));
+
     const stats = {
-      total: filtered.length,
-      pending_advisor: filtered.filter(r => r.status === 'pending_advisor').length,
-      approved_by_advisor: filtered.filter(r => r.status === 'approved_by_advisor').length,
-      rejected_by_advisor: filtered.filter(r => r.status === 'rejected_by_advisor').length,
-      hod_pending: filtered.filter(r => r.status === 'approved_by_advisor' && r.hod_status === 'pending').length,
-      hod_meet: filtered.filter(r => r.hod_status === 'meet').length,
-      hod_no: filtered.filter(r => r.hod_status === 'no').length,
+      total: normalized.length,
+      pending_advisor: normalized.filter(r => r.status === 'pending_advisor').length,
+      approved_by_advisor: normalized.filter(r => r.status === 'approved_by_advisor').length,
+      rejected_by_advisor: normalized.filter(r => r.status === 'rejected_by_advisor').length,
+      hod_pending: normalized.filter(r => r.status === 'approved_by_advisor' && (!r.hod_status || r.hod_status === 'pending')).length,
+      hod_meet: normalized.filter(r => r.hod_status === 'meet').length,
+      hod_no: normalized.filter(r => r.hod_status === 'no').length,
     };
 
-    res.json({ success: true, data: filtered, stats });
+    res.json({ success: true, data: normalized, stats });
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch OD requests' });
   }
@@ -366,17 +377,33 @@ router.patch('/:id/hod-decision', authMiddleware, hodMiddleware, async (req, res
       return res.status(404).json({ error: 'OD record not found.' });
     }
 
-    const { data: updated, error: uErr } = await supabase
+    const nowIso = new Date().toISOString();
+    const updatePayload = {
+      status: existing.status === 'pending_advisor' ? 'approved_by_advisor' : existing.status,
+      hod_status: decision,
+      hod_remarks: (remarks || '').trim(),
+      hod_updated_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    let { data: updated, error: uErr } = await supabase
       .from('od_requests')
-      .update({
-        hod_status: decision,
-        hod_remarks: (remarks || '').trim(),
-        hod_updated_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      })
+      .update(updatePayload)
       .eq('id', id)
       .select()
       .single();
+
+    if (uErr && (uErr.code === '42703' || uErr.code === 'PGRST204' || uErr.message?.includes('hod_updated_at'))) {
+      const { hod_updated_at, ...fallbackPayload } = updatePayload;
+      const retry = await supabase
+        .from('od_requests')
+        .update(fallbackPayload)
+        .eq('id', id)
+        .select()
+        .single();
+      updated = retry.data;
+      uErr = retry.error;
+    }
 
     if (uErr) return res.status(500).json({ error: 'Failed to save HOD decision' });
 

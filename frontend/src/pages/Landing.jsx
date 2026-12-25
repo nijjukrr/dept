@@ -97,14 +97,14 @@ export default function Landing() {
               <div className="lp-ctas">
                 {user?.role === 'student' ? (
                   <>
-                    <Link to="/placement-prep" className="btn btn-primary btn-lg"><Target size={18} /> Placement Prep</Link>
-                    <Link to="/od" className="btn btn-secondary btn-lg"><CalendarCheck size={18} /> OD Section</Link>
-                    <Link to="/updates" className="btn btn-ghost btn-lg"><Rocket size={18} /> Internships</Link>
+                    <Link to="/placement-prep" className="btn btn-primary btn-lg">Placement Prep</Link>
+                    <Link to="/od" className="btn btn-secondary btn-lg">OD Section</Link>
+                    <Link to="/updates" className="btn btn-ghost btn-lg">Internships</Link>
                   </>
                 ) : (
                   <>
-                    <Link to="/admin" className="btn btn-primary btn-lg"><Rocket size={18} /> Dashboard</Link>
-                    <Link to="/placement-prep" className="btn btn-ghost btn-lg"><Target size={18} /> Prep Tracker</Link>
+                    <Link to="/admin" className="btn btn-primary btn-lg">Dashboard</Link>
+                    <Link to="/placement-prep" className="btn btn-ghost btn-lg">Prep Tracker</Link>
                   </>
                 )}
               </div>
