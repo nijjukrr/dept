@@ -164,6 +164,8 @@ app.get('/api/health', async (req, res) => {
     if (error) throw error;
     res.json({ status: 'OK', database: 'OK', timestamp: new Date().toISOString() });
   } catch (error) {
+    const dbModule = require('./db/supabase');
+    console.error('Database module export keys:', Object.keys(dbModule || {}), 'default keys:', Object.keys(dbModule?.default || {}));
     console.error('Health check failed:', error.message);
     res.status(503).json({ status: 'UNAVAILABLE', database: 'UNAVAILABLE', timestamp: new Date().toISOString() });
   }
