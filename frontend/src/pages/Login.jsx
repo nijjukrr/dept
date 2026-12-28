@@ -3,18 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import SwitchMode from '../components/ui/switch-mode';
-import { Eye, EyeOff, Lock, User, ArrowRight, AlertCircle, Shield, GraduationCap, Users } from 'lucide-react';
-
-const ADVISOR_PRESETS = [
-  { label: 'CSE-A', id: 'advisor-a@cse.portal' },
-  { label: 'CSE-B', id: 'advisor-b@cse.portal' },
-  { label: 'CSE-C', id: 'advisor-c@cse.portal' },
-  { label: 'CSE-D', id: 'advisor-d@cse.portal' },
-  { label: 'CSE-E', id: 'advisor-e@cse.portal' },
-];
+import { Eye, EyeOff, Lock, User, ArrowRight, AlertCircle } from 'lucide-react';
 
 export default function Login() {
-  const { login, loginDemo } = useAuth();
+  const { login } = useAuth();
   const { theme } = useTheme();
   const navigate = useNavigate();
 
@@ -25,7 +17,6 @@ export default function Login() {
   const [error, setError] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
   const [loading, setLoading] = useState(false);
-  const [selectedAdvisor, setSelectedAdvisor] = useState('advisor-a@cse.portal');
 
   const performLogin = async (idVal, pwVal) => {
     setError('');
@@ -45,19 +36,6 @@ export default function Login() {
     e.preventDefault();
     if (!identifier.trim() || !password) return;
     performLogin(identifier.trim(), password);
-  };
-
-  const openDemo = async (role) => {
-    setError('');
-    setLoading(true);
-    try {
-      await loginDemo(role);
-      navigate(role === 'student' ? '/' : '/admin', { replace: true });
-    } catch (err) {
-      setError(err.response?.data?.error || 'Demo sign-in is unavailable.');
-    } finally {
-      setLoading(false);
-    }
   };
 
   return (
@@ -229,84 +207,6 @@ export default function Login() {
                 <span>Your HOD or class advisor creates your account. Sign in with the email, roll number, or register number they gave you. For a password reset, contact the CSE Admin.</span>
               </div>
 
-              <div className="auth-07-demo-section">
-                <div className="auth-07-divider"><span>Explore the real portal · read-only</span></div>
-                <div className="auth-07-demo-list">
-                  {[['hod', 'HOD', Shield], ['advisor', 'Advisor', GraduationCap], ['student', 'Student', Users]].map(([role, label, Icon]) => (
-                    <button key={role} type="button" className="auth-07-demo-btn" disabled={loading} onClick={() => openDemo(role)}>
-                      <span className="auth-07-demo-badge"><Icon size={14} /> {label}</span>
-                      <span className="auth-07-demo-val">Open {label} demo</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* TEST CREDENTIALS: 3 ROLES */}
-              {import.meta.env.DEV && <div className="auth-07-demo-section">
-                <div className="auth-07-divider">
-                  <span>Test Credentials</span>
-                </div>
-
-                <div className="auth-07-demo-list">
-                  {/* 1. Master Admin */}
-                  <button
-                    id="autologin-admin-btn"
-                    type="button"
-                    className="auth-07-demo-btn"
-                    disabled={loading}
-                    onClick={() => performLogin('admin@cse.portal', 'admin123')}
-                  >
-                    <span className="auth-07-demo-badge">
-                      <Shield size={14} /> Admin
-                    </span>
-                    <span className="auth-07-demo-val">admin@cse.portal</span>
-                  </button>
-
-                  {/* 2. Class Advisor (CSE-A to CSE-E) */}
-                  <div className="auth-07-demo-advisor-box">
-                    <div className="auth-07-demo-advisor-top">
-                      <button
-                        id="autologin-advisor-btn"
-                        type="button"
-                        className="auth-07-demo-btn auth-07-demo-btn-inline"
-                        disabled={loading}
-                        onClick={() => performLogin(selectedAdvisor, 'advisor123')}
-                      >
-                        <span className="auth-07-demo-badge">
-                          <GraduationCap size={14} /> Advisor
-                        </span>
-                        <span className="auth-07-demo-val">{selectedAdvisor}</span>
-                      </button>
-                    </div>
-                    <div className="auth-07-advisor-pills">
-                      {ADVISOR_PRESETS.map((a) => (
-                        <button
-                          key={a.id}
-                          type="button"
-                          onClick={() => setSelectedAdvisor(a.id)}
-                          className={`auth-07-advisor-pill ${selectedAdvisor === a.id ? 'active' : ''}`}
-                        >
-                          {a.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* 3. Student */}
-                  <button
-                    id="autologin-student-btn"
-                    type="button"
-                    className="auth-07-demo-btn"
-                    disabled={loading}
-                    onClick={() => performLogin('25CSE173', 'student123')}
-                  >
-                    <span className="auth-07-demo-badge">
-                      <Users size={14} /> Student
-                    </span>
-                    <span className="auth-07-demo-val">25CSE173 · 714025104173</span>
-                  </button>
-                </div>
-              </div>}
             </div>
           </div>
         </div>

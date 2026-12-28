@@ -23,14 +23,6 @@ export function AuthProvider({ children }) {
     return data.user;
   }, []);
 
-  const loginDemo = useCallback(async (role) => {
-    const { data } = await client.post('/auth/demo', { role });
-    localStorage.setItem('SIET_token', data.token);
-    localStorage.setItem('SIET_user', JSON.stringify(data.user));
-    setUser(data.user);
-    return data.user;
-  }, []);
-
   const logout = useCallback(() => {
     localStorage.removeItem('SIET_token');
     localStorage.removeItem('SIET_user');
@@ -76,7 +68,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, login, loginDemo, logout, refreshUser, updateUser, updateUserStats }}>
+    <AuthContext.Provider value={{ user, login, logout, refreshUser, updateUser, updateUserStats }}>
       {children}
     </AuthContext.Provider>
   );
