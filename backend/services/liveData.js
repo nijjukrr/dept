@@ -1,4 +1,4 @@
-// Live data service — fetches hackathons from Unstop + Devpost, mock internships & jobs
+// Live data service — fetches hackathons from Unstop + Devpost, internships and jobs from Unstop and Remotive
 
 const CACHE_TTL = 3 * 60 * 60 * 1000; // 3 hours
 let cache = { hackathons: [], internships: [], jobs: [], lastFetch: null };
@@ -8,6 +8,8 @@ function stripHtml(html) {
   return String(html)
     .replace(/<[^>]*>/g, ' ')
     .replace(/&nbsp;/gi, ' ')
+    .replace(/&ndash;/gi, '–')
+    .replace(/&mdash;/gi, '—')
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')
     .replace(/&gt;/gi, '>')
@@ -107,7 +109,7 @@ async function fetchDevpostHackathons() {
       deadline: h.submission_period_dates?.split(' - ')[1] || '',
       startDate: h.submission_period_dates?.split(' - ')[0] || '',
       endDate: h.submission_period_dates?.split(' - ')[1] || '',
-      prize: h.prize_amount || '0',
+      prize: stripHtml(h.prize_amount),
       location: h.displayed_location?.location || 'Online',
       tags: (h.themes || []).map((t) => t.name),
       source: 'devpost',
@@ -194,7 +196,8 @@ const curatedCampusJobs = [
 // ─── Public API ────────────────────────────────────────────────────────────
 async function getLiveData() {
   const now = Date.now();
-  if (!cache.lastFetch || (now - cache.lastFetch) > CACHE_TTL) {
+  const complete = cache.internships.length && cache.hackathons.length && cache.jobs.some(job => job.source !== 'curated_fallback');
+  if (!cache.lastFetch || now - cache.lastFetch > (complete ? CACHE_TTL : 60000)) {
     const [unstop, devpost, internships, jobs] = await Promise.all([
       fetchUnstopHackathons(),
       fetchDevpostHackathons(),

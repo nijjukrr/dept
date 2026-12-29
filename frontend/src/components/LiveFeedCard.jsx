@@ -15,8 +15,11 @@ export default function LiveFeedCard({ item, type, applied = false, onApply }) {
   const organizer = item.organizer || item.company;
   const mode = item.mode || item.location || item.type;
   const deadline = item.deadline;
+  const displayDate = deadline && !Number.isNaN(Date.parse(deadline))
+    ? new Date(deadline).toLocaleDateString('en-IN', {day:'numeric', month:'short', year:'numeric', timeZone:'Asia/Kolkata'})
+    : deadline;
 
-  const isExpiring = deadline && (new Date(deadline) - new Date()) < 7 * 24 * 60 * 60 * 1000;
+  const isExpiring = Date.parse(deadline) > Date.now() && (new Date(deadline) - new Date()) < 7 * 24 * 60 * 60 * 1000;
 
   const handleApplyClick = async (e) => {
     if (!item.link || item.link === '#') e.preventDefault();
@@ -47,7 +50,7 @@ export default function LiveFeedCard({ item, type, applied = false, onApply }) {
       <div className="live-details">
         {prize && <div className="live-detail"><span className="live-icon"><Banknote size={14} /></span><span>{prize}</span></div>}
         {mode && <div className="live-detail"><span className="live-icon"><MapPin size={14} /></span><span>{mode}</span></div>}
-        {deadline && <div className="live-detail"><span className="live-icon"><Calendar size={14} /></span><span>Due: {deadline}</span></div>}
+        {deadline && <div className="live-detail"><span className="live-icon"><Calendar size={14} /></span><span>Due: {displayDate}</span></div>}
         {item.duration && <div className="live-detail"><span className="live-icon"><Clock size={14} /></span><span>{item.duration}</span></div>}
       </div>
 

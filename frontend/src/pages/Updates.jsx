@@ -14,6 +14,7 @@ export default function Updates() {
   const demo = Boolean(sessionStorage.getItem('SIET_demo_role'));
   const [activeTab, setActiveTab] = useState('hackathons');
   const [data, setData] = useState({ hackathons: [], internships: [], jobs: [] });
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [appliedIds, setAppliedIds] = useState(new Set());
   const [applyToast, setApplyToast] = useState('');
@@ -28,6 +29,7 @@ export default function Updates() {
       client.get('/updates'),
       client.get('/updates/applications'),
     ]).then(([uRes, appRes]) => {
+      setFailed(uRes.status === 'rejected');
       if (uRes.status === 'fulfilled') setData(uRes.value.data || { hackathons: [], internships: [], jobs: [] });
       if (appRes.status === 'fulfilled' && Array.isArray(appRes.value.data?.applications)) {
         setAppliedIds(new Set(appRes.value.data.applications.map(a => String(a.opportunity_id))));
@@ -111,7 +113,7 @@ export default function Updates() {
       const mode = (i.mode || i.location || '').toLowerCase();
       const diff = (i.difficulty || '').toLowerCase();
       const typeStr = (i.type || i.subtype || '').toLowerCase();
-      const isPaid = i.isPaid || (i.stipend && !i.stipend.toLowerCase().includes('unpaid'));
+      const isPaid = i.isPaid || (i.stipend && !String(i.stipend).toLowerCase().includes('unpaid'));
 
       if (ft === 'online' || ft === 'remote') {
         return mode.includes('online') || mode.includes('remote');
@@ -145,10 +147,10 @@ export default function Updates() {
       const diffDays = diffMs / (1000 * 60 * 60 * 24);
 
       if (filterDate === 'urgent') {
-        return diffDays >= -1 && diffDays <= 14;
+        return diffDays >= 0 && diffDays <= 7;
       }
       if (filterDate === 'month') {
-        return diffDays >= -2 && diffDays <= 45;
+        return diffDays >= 0 && diffDays <= 30;
       }
       if (filterDate === 'past_month') {
         return Math.abs(diffDays) <= 90 || diffDays >= 0;
@@ -162,10 +164,10 @@ export default function Updates() {
       <div className="container">
         <div className="updates-header animate-fadeInUp">
           <h1 className="section-title">
-            <span className="text-gradient">{demo ? 'Opportunities' : 'Live Opportunities'}</span>
+            <span className="text-gradient">Live Opportunities</span>
           </h1>
           <p className="section-subtitle">
-            <span className="badge badge-green">{demo ? 'Sample listings' : '● Live'}</span>
+            <span className="badge badge-green">● Live</span>
             <span className="badge badge-blue" style={{ marginLeft: 6 }}>🎓 Student Portal Exclusive</span>
           </p>
         </div>
@@ -239,7 +241,7 @@ export default function Updates() {
                   <Inbox size={48} color="var(--color-green)" strokeWidth={1.5} opacity={0.6} />
                 </div>
                 <h3>No opportunities found</h3>
-                <p>We couldn't find any items matching your filters.</p>
+                <p>{failed ? 'Could not load the opportunity feed. Refresh to try again.' : items.length === 0 && !data[activeTab]?.length ? 'No listings available from the provider right now.' : 'Try clearing the filters.'}</p>
                 {(search || filterType || filterDate) && (
                   <button className="btn btn-secondary" onClick={() => {setSearch(''); setFilterType(''); setFilterDate('');}}>
                     Clear Filters
@@ -253,7 +255,7 @@ export default function Updates() {
         <div className="updates-info card" style={{ marginTop: '40px', padding: '20px 24px' }}>
           <p style={{ fontSize: 13, color: 'var(--color-text-muted)', display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
             <span style={{ marginTop: '2px' }}><Info size={16} /></span>
-            <span>{demo ? 'These fictional listings let you practice tracking applications in this browser tab.' : 'Opportunities are curated from Devfolio, Unstop, Internshala, and company career pages. Verify deadlines on official websites before applying.'}</span>
+            <span>{demo ? 'Listings open on the provider’s website. Demo tracking stays in this tab.' : 'Opportunities are curated from Unstop, Devpost, and Remotive. Verify deadlines on official websites before applying.'}</span>
           </p>
         </div>
       </div>

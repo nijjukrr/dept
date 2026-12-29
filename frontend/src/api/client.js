@@ -10,6 +10,10 @@ const client = axios.create({
 
 client.interceptors.request.use((config) => {
   if (sessionStorage.getItem('SIET_demo_role')) {
+    if (config.method === 'get' && config.url === '/updates') {
+      config.url = '/public/opportunities';
+      return config;
+    }
     config.adapter = async () => {
       const path = String(config.url || '');
       const od = demoUpdates(config) ?? demoOD(config);

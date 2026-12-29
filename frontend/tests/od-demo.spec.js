@@ -73,11 +73,15 @@ test('student demo shows updates in all categories and remembers applications', 
   await page.goto('/login');
   await page.getByRole('button',{name:'Student demo'}).click();
   await page.locator('a[href="/updates"]:visible').first().click();
-  for (const [id,name] of [['hackathons','Campus Build Weekend'],['internships','Frontend Engineering Internship'],['jobs','Graduate Software Engineer']]) {
+  for (const id of ['hackathons','internships','jobs']) {
     await page.locator('#tab-'+id).click();
-    await expect(page.getByRole('heading',{name})).toBeVisible();
+    await expect(page.locator('.live-card').first()).toBeVisible();
+    await expect(page.locator('.live-card a').first()).toHaveAttribute('href', /^https:\/\//);
   }
-  await page.getByRole('link',{name:/Apply Now/}).click();
+  await page.context().route('https://unstop.com/**', route => route.abort());
+  await page.context().route('https://remotive.com/**', route => route.abort());
+  await page.getByRole('link',{name:/Apply Now/}).first().click();
+  await expect(page.getByRole('link',{name:/Applied/})).toBeVisible();
   await page.reload();
   await page.locator('#tab-jobs').click();
   await expect(page.getByRole('link',{name:/Applied/})).toBeVisible();

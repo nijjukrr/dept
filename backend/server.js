@@ -77,6 +77,18 @@ const asRouter = (loadedModule) => {
 };
 
 app.use('/api/auth', asRouter(require('./routes/auth')));
+// Only external opportunity listings are shared with password-free sessions.
+app.get('/api/public/opportunities', async (req, res, next) => {
+  try {
+    const { getLiveData } = require('./services/liveData');
+    const { hackathons, internships, jobs, lastFetch } = await getLiveData();
+    res.set('Cache-Control', 'public, max-age=60, s-maxage=300');
+    res.json({ hackathons, internships, jobs: jobs.filter(job => job.source !== 'curated_fallback'),
+      lastUpdated: new Date(lastFetch).toISOString() });
+  } catch (error) {
+    next(error);
+  }
+});
 const { authMiddleware } = require('./middleware/auth');
 app.use('/api', (req, res, next) => {
   if (req.path === '/health') return next();
