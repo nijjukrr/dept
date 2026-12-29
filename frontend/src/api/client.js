@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { demoUpdates } from './demoUpdates';
 
 import { roster as demoStudents, demoOD } from './demo';
 
@@ -11,7 +12,7 @@ client.interceptors.request.use((config) => {
   if (sessionStorage.getItem('SIET_demo_role')) {
     config.adapter = async () => {
       const path = String(config.url || '');
-      const od = demoOD(config);
+      const od = demoUpdates(config) ?? demoOD(config);
       if (od !== undefined) return { data: od, status: 200, headers: {}, config };
       if ((config.method || 'get').toLowerCase() !== 'get') {
         const error = new Error('This action is available with a college account. You can submit and review OD requests in this demo.');

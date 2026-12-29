@@ -68,3 +68,17 @@ for (const theme of ['light', 'dark']) {
     });
   }
 }
+
+test('student demo shows updates in all categories and remembers applications', async ({page}) => {
+  await page.goto('/login');
+  await page.getByRole('button',{name:'Student demo'}).click();
+  await page.locator('a[href="/updates"]:visible').first().click();
+  for (const [id,name] of [['hackathons','Campus Build Weekend'],['internships','Frontend Engineering Internship'],['jobs','Graduate Software Engineer']]) {
+    await page.locator('#tab-'+id).click();
+    await expect(page.getByRole('heading',{name})).toBeVisible();
+  }
+  await page.getByRole('link',{name:/Apply Now/}).click();
+  await page.reload();
+  await page.locator('#tab-jobs').click();
+  await expect(page.getByRole('link',{name:/Applied/})).toBeVisible();
+});

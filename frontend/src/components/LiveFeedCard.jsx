@@ -19,6 +19,7 @@ export default function LiveFeedCard({ item, type, applied = false, onApply }) {
   const isExpiring = deadline && (new Date(deadline) - new Date()) < 7 * 24 * 60 * 60 * 1000;
 
   const handleApplyClick = async (e) => {
+    if (!item.link || item.link === '#') e.preventDefault();
     if (!onApply) return;
     setSubmitting(true);
     try {
@@ -26,9 +27,7 @@ export default function LiveFeedCard({ item, type, applied = false, onApply }) {
     } finally {
       setSubmitting(false);
     }
-    if (!item.link || item.link === '#') {
-      e.preventDefault();
-    }
+
   };
 
   return (

@@ -11,6 +11,7 @@ const TABS = [
 ];
 
 export default function Updates() {
+  const demo = Boolean(sessionStorage.getItem('SIET_demo_role'));
   const [activeTab, setActiveTab] = useState('hackathons');
   const [data, setData] = useState({ hackathons: [], internships: [], jobs: [] });
   const [loading, setLoading] = useState(true);
@@ -161,10 +162,10 @@ export default function Updates() {
       <div className="container">
         <div className="updates-header animate-fadeInUp">
           <h1 className="section-title">
-            <span className="text-gradient">Live Opportunities</span>
+            <span className="text-gradient">{demo ? 'Opportunities' : 'Live Opportunities'}</span>
           </h1>
           <p className="section-subtitle">
-            <span className="badge badge-green">● Live</span>
+            <span className="badge badge-green">{demo ? 'Sample listings' : '● Live'}</span>
             <span className="badge badge-blue" style={{ marginLeft: 6 }}>🎓 Student Portal Exclusive</span>
           </p>
         </div>
@@ -252,7 +253,7 @@ export default function Updates() {
         <div className="updates-info card" style={{ marginTop: '40px', padding: '20px 24px' }}>
           <p style={{ fontSize: 13, color: 'var(--color-text-muted)', display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
             <span style={{ marginTop: '2px' }}><Info size={16} /></span>
-            <span>Opportunities are curated from Devfolio, Unstop, Internshala, and company career pages. Verify deadlines on official websites before applying.</span>
+            <span>{demo ? 'These fictional listings let you practice tracking applications in this browser tab.' : 'Opportunities are curated from Devfolio, Unstop, Internshala, and company career pages. Verify deadlines on official websites before applying.'}</span>
           </p>
         </div>
       </div>
