@@ -77,6 +77,12 @@ const asRouter = (loadedModule) => {
 };
 
 app.use('/api/auth', asRouter(require('./routes/auth')));
+const { authMiddleware } = require('./middleware/auth');
+app.use('/api', (req, res, next) => {
+  if (req.path === '/health') return next();
+  res.set('Cache-Control', 'private, no-store');
+  return authMiddleware(req, res, next);
+});
 app.use('/api/users', asRouter(require('./routes/users')));
 app.use('/api/achievements', asRouter(require('./routes/achievements')));
 app.use('/api/leaderboard', asRouter(require('./routes/leaderboard')));
@@ -87,6 +93,7 @@ app.use('/api/uploads', asRouter(require('./routes/uploads')));
 app.use('/api/platforms', asRouter(require('./routes/platforms')));
 app.use('/api/academics', asRouter(require('./routes/academics')));
 app.use('/api/od', asRouter(require('./routes/od')));
+app.use('/api/od-applications', asRouter(require('./routes/odApplications')));
 app.use('/api/notifications', asRouter(require('./routes/notifications')));
 app.use('/api/placement-prep', asRouter(require('./routes/placementPrep')));
 

@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react';
 
-export function studentPhotoUrl(student) {
-  if (!student) return null;
-  if (student.avatarUrl || student.avatar_url) return student.avatarUrl || student.avatar_url;
-  const reg = student.regNo || student.reg_no;
-  if (/^714025104\d{3}$/.test(reg || '')) return `/student-photos/${reg}.jpg`;
-  const roll = student.rollNo || student.roll_no;
-  if (/^25CSE\d{3}$/.test(roll || '')) return `/student-photos/714025104${roll.slice(-3)}.jpg`;
-  return null;
-}
+import client from '../api/client';
 
 export default function StudentPhoto({ student, className = '', style, fallback }) {
-  const src = studentPhotoUrl(student);
+  const direct = student?.avatarUrl || student?.avatar_url || student?.photo_url;
+  const roll = student?.rollNo || student?.roll_no || (/^714025104[0-9]{3}$/.test(student?.reg_no) ? '25CSE' + student.reg_no.slice(-3) : '');
+  const [photo, setPhoto] = useState(null);
+  useEffect(() => {
+    if (direct || !roll) return;
+    const controller = new AbortController();
+    let url;
+    client.get('/academics/photo/' + encodeURIComponent(roll) + '?image=true', {
+      signal: controller.signal, responseType: 'blob', headers: { Accept: 'image/*' }
+    }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      url = URL.createObjectURL(data);
+      setPhoto({ roll, url });
+    }).catch(() => {});
+    return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
+  }, [roll, direct]);
+  const src = direct || (photo?.roll === roll && photo?.url);
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [src]);
   const initials = (student?.name || 'Student').trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase();

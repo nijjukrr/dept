@@ -98,6 +98,9 @@ export default function Login() {
                 </div>
               )}
 
+              <nav aria-label="Fictional OD demo" style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:20}}>
+                {['Student','Advisor','HOD'].map(role=><a className="btn btn-secondary" key={role} href={'/demo/od/'+role.toLowerCase()}>{role} demo</a>)}
+              </nav>
               <form onSubmit={handleSubmit} className="auth-07-form">
                 <div className="auth-07-field">
                   <label htmlFor="login-email" className="auth-07-label">

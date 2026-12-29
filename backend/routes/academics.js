@@ -79,13 +79,24 @@ router.get('/photo/:roll_no', authMiddleware, async (req, res) => {
     const { data: student, error } = await supabase
       .from('academic_students')
       .select('photo_path, user_id, class, batch')
-      .ilike('roll_no', rollNo)
+      .eq('roll_no', rollNo)
       .maybeSingle();
 
-    if (error || !student || !student.photo_path) {
+    if (error || !student) {
       return res.status(404).json({ error: 'Photo not found for student' });
     }
 
+    const user = req.user;
+    const permitted = user.role === 'student'
+      ? student.user_id === user.id || user.roll_no === rollNo
+      : user.role === 'admin' || user.is_hod || (user.advising_class && user.advising_batch &&
+        user.advising_class === student.class && user.advising_batch === student.batch);
+    if (!permitted) return res.sendStatus(403);
+    if (/^25CSE[0-9]{3}$/.test(rollNo) && req.query.image === 'true') {
+      const file = require('path').join(__dirname, '../private-student-photos', '714025104' + rollNo.slice(-3) + '.jpg');
+      if (require('fs').existsSync(file)) return res.sendFile(file, { cacheControl: false });
+    }
+    if (!student.photo_path) return res.sendStatus(404);
     const signedUrl = await getSignedPhotoUrl(student.photo_path, 3600);
     if (!signedUrl) {
       return res.status(404).json({ error: 'Failed to generate signed photo URL' });

@@ -50,12 +50,7 @@ export default function CgpaLeaderboard() {
 
       const data = res.data || {};
       const list = data.students || (Array.isArray(data) ? data : []);
-      setStudents(list.map((student) => ({
-        ...student,
-        photo_url: /^714025104\d{3}$/.test(student.reg_no || '')
-          ? `/student-photos/${student.reg_no}.jpg`
-          : student.photo_url,
-      })));
+      setStudents(list);
       setTotalPages(data.totalPages || 1);
       setTotalRecords(data.total !== undefined ? data.total : list.length);
     } catch (err) {

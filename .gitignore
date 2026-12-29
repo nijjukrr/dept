@@ -9,3 +9,6 @@ backend/db/db_users.csv
 backend/db/local_competitive_store.json
 scratch/
 
+
+frontend/test-results/
+backend/private-student-photos/
