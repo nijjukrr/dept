@@ -61,14 +61,6 @@ export default function Login() {
                 alt="SIET Inceptron Light Artwork"
                 className={`login-hero-image login-hero-image-light ${theme === 'light' ? 'active' : ''}`}
               />
-              <div className="login-left-overlay" />
-            </div>
-
-            <div className="auth-07-logo-wrapper">
-              <span className="master-login-kicker">SRI SHAKTHI INSTITUTE · CSE</span>
-              <h2 className="auth-07-left-heading">Make your next<br /><em>move count.</em></h2>
-              <p className="auth-07-left-subheading">One place for your achievements, OD requests, coding progress, and placement journey.</p>
-              <div className="master-login-points"><span>01 &nbsp; Build your profile</span><span>02 &nbsp; Track your progress</span><span>03 &nbsp; Move forward</span></div>
             </div>
           </div>
 

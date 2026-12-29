@@ -17,6 +17,7 @@ const authMiddleware = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
+    if (decoded?.demo === true) return res.status(401).json({ error: 'Demo session expired.' });
     if (!decoded || !decoded.id) return res.status(401).json({ error: 'Invalid token payload' });
 
     // Load current authorization state from database (prevents stale JWT scope vulnerabilities)
@@ -94,6 +95,7 @@ const optionalAuthMiddleware = async (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
+    if (decoded?.demo === true) return res.status(401).json({ error: 'Demo session expired.' });
     if (!decoded || !decoded.id) return next();
 
     let { data: userRow, error: uErr } = await supabase
