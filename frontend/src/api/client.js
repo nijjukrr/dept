@@ -16,6 +16,19 @@ client.interceptors.request.use((config) => {
     }
     config.adapter = async () => {
       const path = String(config.url || '');
+      if (path === '/timeline') {
+        const role = sessionStorage.getItem('SIET_demo_role');
+        const key = 'inceptron-demo-schedules';
+        const schedules = JSON.parse(sessionStorage.getItem(key) || '{}');
+        if (config.method === 'get') return {data:Object.values(schedules),status:200,headers:{},config};
+        if (config.method === 'put' && ['advisor','hod'].includes(role)) {
+          const scope = role === 'hod' ? 'Department' : 'Class';
+          schedules[scope] = {...JSON.parse(config.data),scope};
+          sessionStorage.setItem(key,JSON.stringify(schedules));
+          return {data:schedules[scope],status:200,headers:{},config};
+        }
+        throw Error('Staff access required.');
+      }
       const od = demoUpdates(config) ?? demoOD(config);
       if (od !== undefined) return { data: od, status: 200, headers: {}, config };
       if ((config.method || 'get').toLowerCase() !== 'get') {

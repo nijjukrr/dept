@@ -25,6 +25,7 @@ const Admin = lazyWithPreload(() => import('./pages/Admin'));
 const Approvals = lazyWithPreload(() => import('./pages/Approvals'));
 const Students = lazyWithPreload(() => import('./pages/Students'));
 const EditProfile = lazyWithPreload(() => import('./pages/EditProfile'));
+const Timeline = lazyWithPreload(() => import('./pages/Timeline'));
 const Updates = lazyWithPreload(() => import('./pages/Updates'));
 const Platforms = lazyWithPreload(() => import('./pages/Platforms'));
 const ThemeSettings = lazyWithPreload(() => import('./pages/ThemeSettings'));
@@ -95,6 +96,7 @@ function AppContent() {
           <Route path="/activate" element={<ActivateAccount />} />
           <Route path="/" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
+          <Route path="/timeline" element={<ProtectedRoute><Timeline /></ProtectedRoute>} />
           <Route path="/updates" element={<StudentOnlyRoute><Updates /></StudentOnlyRoute>} />
           <Route path="/demo/od/:role" element={<Navigate to="/login" replace />} />
           <Route path="/od" element={<ProtectedRoute><OdSection /></ProtectedRoute>} />

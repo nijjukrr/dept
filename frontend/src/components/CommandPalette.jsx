@@ -16,6 +16,7 @@ export default function CommandPalette() {
       { label: 'Home', detail: 'Your CSE workspace', to: '/', icon: Home },
       { label: 'OD Section', detail: 'Requests, teams, and approvals', to: '/od', icon: CalendarCheck },
       { label: 'Leaderboard', detail: 'Achievements and academics', to: '/leaderboard', icon: Trophy },
+      { label: 'Semester Timeline', detail: 'Classes and exams', to: '/timeline', icon: CalendarCheck },
       { label: 'Placement Prep', detail: 'Practice and HireScore', to: '/placement-prep', icon: Target },
       { label: 'My Profile', detail: 'Your records and progress', to: `/profile/${user?.id}`, icon: UserRound },
     ];

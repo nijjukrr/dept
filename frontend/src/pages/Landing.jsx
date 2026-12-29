@@ -119,6 +119,7 @@ export default function Landing() {
           <div className="master-action-grid">
             {[
               { to: '/od', icon: CalendarCheck, number: '01', title: 'Plan an OD', detail: 'Build your team and send your request.', className: 'master-action-od' },
+              { to: '/timeline', icon: CalendarCheck, number: 'timeline', title: 'Semester Timeline', detail: user?.role === 'student' ? 'See class dates, assessments and exams.' : 'Review and publish assessment dates.', className: 'master-action-prep' },
               { to: '/placement-prep', icon: Target, number: '02', title: 'Get placement ready', detail: 'Practice with a plan that moves with you.', className: 'master-action-prep' },
               { to: '/leaderboard?tab=cgpa', icon: Trophy, number: '03', title: 'See the leaderboard', detail: 'Explore the people and progress around you.', className: 'master-action-rank' },
               { to: user?.role === 'student' ? '/platforms' : '/students', icon: Code2, number: '04', title: user?.role === 'student' ? 'Connect your coding' : 'Explore students', detail: user?.role === 'student' ? 'Bring your profiles together.' : 'Find and support your students.', className: 'master-action-code' },

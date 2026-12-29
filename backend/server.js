@@ -99,6 +99,7 @@ app.use('/api/users', asRouter(require('./routes/users')));
 app.use('/api/achievements', asRouter(require('./routes/achievements')));
 app.use('/api/leaderboard', asRouter(require('./routes/leaderboard')));
 app.use('/api/teams', asRouter(require('./routes/teams')));
+app.use('/api/timeline', asRouter(require('./routes/timeline')));
 app.use('/api/updates', asRouter(require('./routes/updates')));
 app.use('/api/admin', asRouter(require('./routes/admin')));
 app.use('/api/uploads', asRouter(require('./routes/uploads')));

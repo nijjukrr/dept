@@ -62,6 +62,7 @@ export default function Navbar() {
   const navLinks = [
     { to: '/', label: 'Home', shortLabel: 'Home', icon: <Home size={16} /> },
     ...(isStudent ? [{ to: '/updates', label: 'Updates', shortLabel: 'Updates', icon: <Zap size={16} /> }] : []),
+    { to: '/timeline', label: 'Semester Timeline', shortLabel: 'Timeline', icon: <CalendarCheck size={16} /> },
     { to: '/od', label: isStaff ? 'OD & Reporting' : 'OD Section', shortLabel: 'OD', icon: <CalendarCheck size={16} /> },
     { to: '/leaderboard', label: 'Leaderboard', shortLabel: 'Leaderboard', icon: <Trophy size={16} /> },
     ...(isStudent ? [{ to: '/platforms', label: 'Platforms', shortLabel: 'Platforms', icon: <Code size={16} /> }] : []),
