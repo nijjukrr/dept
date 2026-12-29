@@ -62,6 +62,7 @@ export default function OdSection() {
   const [endDate, setEndDate] = useState('');
   const [remarks, setRemarks] = useState('');
   const [selectedMembers, setSelectedMembers] = useState([]);
+  const [preparingProof,setPreparingProof] = useState(false);
   const [proof,setProof] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -502,11 +503,14 @@ export default function OdSection() {
               <div className="form-group">
                 {(individual || demo) && <label className="form-label">Invitation or brochure (PDF, up to 1 MB)
                   <input className="form-input" type="file" accept="application/pdf" required={!proof} onChange={e=>setProof(e.target.files[0])} /></label>}
-                {demo && <button type="button" className="btn btn-secondary btn-sm" onClick={async () => {
+                {demo && <button type="button" className="btn btn-secondary btn-sm" disabled={preparingProof} onClick={async () => {
+                  setPreparingProof(true);
+                  try {
                   const {jsPDF} = await import('jspdf');
                   const pdf = new jsPDF();
                   pdf.text('Sample invitation for an on-duty application',20,25);
                   setProof(new File([pdf.output('arraybuffer')],'sample-invitation.pdf',{type:'application/pdf'}));
+                  } catch { showToast('Could not prepare the sample. Try again or attach a PDF.','error'); } finally { setPreparingProof(false); }
                 }}>Use sample invitation</button>}
                 {demo && proof && <p role="status">Attached: {proof.name}</p>}
                 {!individual && <><label className="form-label">Purpose / Remarks</label>
@@ -564,7 +568,7 @@ export default function OdSection() {
                 )}
               </div>
 
-              <button type="submit" className="btn btn-primary" disabled={submitting} style={{ width: '100%', justifyContent: 'center', gap: 8 }}>
+              <button type="submit" className="btn btn-primary" disabled={submitting || preparingProof} style={{ width: '100%', justifyContent: 'center', gap: 8 }}>
                 <Send size={15} />
                 {submitting ? 'Submitting…' : isStudent ? 'Send OD Request to Teacher' : 'Submit OD & Notify Admin'}
               </button>
