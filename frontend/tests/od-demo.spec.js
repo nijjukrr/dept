@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('student proof, advisor review, HOD approval, letter and attendance export', async ({page}) => {
+for (const team of [false,true]) test((team ? 'team' : 'individual') + ' student proof, advisor review, HOD approval, letter and attendance export', async ({page}) => {
   const api=[];
   page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))api.push(r.url());});
   await page.goto('/login');
@@ -11,6 +11,7 @@ test('student proof, advisor review, HOD approval, letter and attendance export'
   await page.locator('a[href="/od"]:visible').first().click();
   await page.getByPlaceholder('Search students by name or roll no...').fill('DEMO');
   await expect(page.getByText(/DEMO025/).first()).toBeVisible();
+  if (team) await page.getByRole('button',{name:'+ Add',exact:true}).first().click();
   await page.getByPlaceholder('e.g. Smart India Hackathon Finals').fill('Science Forum');
   await page.getByPlaceholder('e.g. PSG Tech').fill('Demo College');
   await page.getByPlaceholder('e.g. Coimbatore').fill('Demo Hall');
@@ -19,7 +20,8 @@ test('student proof, advisor review, HOD approval, letter and attendance export'
   await page.locator('input[type=date]').last().fill(day);
   const {jsPDF}=await import('jspdf');
   const doc=new jsPDF();doc.text('Fictional invitation',20,20);
-  await page.locator('input[type=file]').setInputFiles({name:'invitation.pdf',mimeType:'application/pdf',buffer:Buffer.from(doc.output('arraybuffer'))});
+  if (team) await page.getByRole('button',{name:'Use sample invitation'}).click();
+  else await page.locator('input[type=file]').setInputFiles({name:'invitation.pdf',mimeType:'application/pdf',buffer:Buffer.from(doc.output('arraybuffer'))});
   await page.getByText('Send OD Request to Teacher').click();
   await expect(page.getByText('Pending advisor',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Logout'}).click();

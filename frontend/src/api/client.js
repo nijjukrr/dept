@@ -14,8 +14,8 @@ client.interceptors.request.use((config) => {
       const od = demoOD(config);
       if (od !== undefined) return { data: od, status: 200, headers: {}, config };
       if ((config.method || 'get').toLowerCase() !== 'get') {
-        const error = new Error('Demo mode is read-only.');
-        error.response = { status: 403, data: { error: 'Demo mode is read-only.' } };
+        const error = new Error('This action is available with a college account. You can submit and review OD requests in this demo.');
+        error.response = { status: 403, data: { error: 'This action is available with a college account. You can submit and review OD requests in this demo.' } };
         throw error;
       }
       let data = { data: [], students: [], stats: {}, unread_count: 0 };

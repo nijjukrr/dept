@@ -65,6 +65,7 @@ export default function OdSection() {
   const [proof,setProof] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
+  const demo = Boolean(sessionStorage.getItem('SIET_demo_role'));
   const individual = isStudent && selectedMembers.length === 1;
 
   // Admin / Advisor filters and remark state
@@ -185,16 +186,17 @@ export default function OdSection() {
     setSubmitting(true);
     try {
       const endpoint = isStudent ? '/od/requests' : '/od/advisor-apply';
-      if (individual) {
+      if (individual || demo) {
         if (!proof || proof.size > 1048576 || await proof.slice(0,5).text() !== '%PDF-') throw Error('Attach a PDF invitation up to 1 MB.');
         const encoded = await new Promise((resolve,reject) => {
           const reader = new FileReader();
           reader.onload=()=>resolve(reader.result.split(',')[1]); reader.onerror=reject; reader.readAsDataURL(proof);
         });
         await client.post('/od-applications', {event:eventName.trim(),institution:collegeName.trim(),venue:venue.trim(),
-          starts:startDate,ends:endDate || startDate,proof:encoded});
+          starts:startDate,ends:endDate || startDate,proof:encoded,
+          ...(demo ? {members:selectedMembers,team_name:teamName.trim(),remarks:remarks.trim()} : {})});
         setProof(null); setEventName(''); setVenue(''); setCollegeName(''); setStartDate(''); setEndDate(''); setTeamName(''); setRemarks('');
-        showToast('OD request sent to your class advisor.'); switchTab('my_requests'); return;
+        showToast(isStudent ? 'OD request sent to your class advisor.' : 'OD request sent to the HOD.'); switchTab(isStudent ? 'my_requests' : 'requests'); return;
       }
       const res = await client.post(endpoint, {
         team_name: teamName.trim() || `${eventName.trim()} Team`,
@@ -498,8 +500,15 @@ export default function OdSection() {
               </div>
 
               <div className="form-group">
-                {individual && <label className="form-label">Invitation or brochure (PDF, up to 1 MB)
-                  <input className="form-input" type="file" accept="application/pdf" required onChange={e=>setProof(e.target.files[0])} /></label>}
+                {(individual || demo) && <label className="form-label">Invitation or brochure (PDF, up to 1 MB)
+                  <input className="form-input" type="file" accept="application/pdf" required={!proof} onChange={e=>setProof(e.target.files[0])} /></label>}
+                {demo && <button type="button" className="btn btn-secondary btn-sm" onClick={async () => {
+                  const {jsPDF} = await import('jspdf');
+                  const pdf = new jsPDF();
+                  pdf.text('Sample invitation for an on-duty application',20,25);
+                  setProof(new File([pdf.output('arraybuffer')],'sample-invitation.pdf',{type:'application/pdf'}));
+                }}>Use sample invitation</button>}
+                {demo && proof && <p role="status">Attached: {proof.name}</p>}
                 {!individual && <><label className="form-label">Purpose / Remarks</label>
                 <textarea
                   className="form-textarea"
