@@ -1,3 +1,4 @@
+import { showPlacementPrep } from '../features';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import client from '../api/client';
@@ -1290,7 +1291,7 @@ export default function Platforms() {
             </div>
 
             {/* 5. PLACEMENT PREPARATION TRACKER CARD */}
-            {!isNonStudent && (
+            {showPlacementPrep && !isNonStudent && (
               <Link
                 to="/placement-prep"
                 className="card card-hover"

@@ -1,3 +1,4 @@
+import { showPlacementPrep } from '../../features';
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarCheck, Target, Users } from 'lucide-react';
@@ -156,7 +157,7 @@ export default function LearnersPhotoMarquee({ totalStudents = 311 }) {
                 <span className="lm-count">{displayCount}</span> Learners
               </h2>
               <p className="lm-sub">
-                have excelled across academics, competitive coding, placement prep, and campus OD events on SIET Inceptron
+                have excelled across academics, competitive coding, and campus OD events on SIET Inceptron
               </p>
             </div>
 
@@ -164,9 +165,9 @@ export default function LearnersPhotoMarquee({ totalStudents = 311 }) {
               <Link to="/od" className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <CalendarCheck size={15} /> OD &amp; Team Events
               </Link>
-              <Link to="/placement-prep" className="btn btn-primary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              {showPlacementPrep && <Link to="/placement-prep" className="btn btn-primary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <Target size={15} /> Placement Prep
-              </Link>
+              </Link>}
               <Link to="/leaderboard?tab=cgpa" className="btn btn-ghost btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <Users size={15} /> All {totalStudents || 311}
               </Link>

@@ -1,3 +1,4 @@
+import { showPlacementPrep } from '../features';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUpRight, CalendarCheck, Code2, Home, Search, Target, Trophy, UserRound, Users, X } from 'lucide-react';
@@ -20,7 +21,7 @@ export default function CommandPalette() {
     ];
     if (user?.role === 'student') base.push({ label: 'Coding Platforms', detail: 'Connect coding profiles', to: '/platforms', icon: Code2 });
     if (user?.role !== 'student') base.push({ label: 'Students', detail: 'Student directory', to: '/students', icon: Users });
-    return base;
+    return base.filter(item => showPlacementPrep || item.to !== '/placement-prep');
   }, [user]);
 
   const matches = destinations.filter((item) => `${item.label} ${item.detail}`.toLowerCase().includes(query.toLowerCase().trim()));

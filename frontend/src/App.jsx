@@ -1,3 +1,4 @@
+import { showPlacementPrep } from './features';
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
@@ -30,7 +31,8 @@ const ThemeSettings = lazyWithPreload(() => import('./pages/ThemeSettings'));
 const OdSection = lazyWithPreload(() => import('./pages/OdSection'));
 const PlacementPrep = lazyWithPreload(() => import('./pages/PlacementPrep'));
 
-const priorityPreloads = [Login, Leaderboard, Updates, OdSection, Platforms, PlacementPrep];
+const priorityPreloads = [Login, Leaderboard, Updates, OdSection, Platforms];
+if (showPlacementPrep) priorityPreloads.push(PlacementPrep);
 const backgroundPreloads = [Landing, Profile, Students, Teams, Admin, Approvals, EditProfile, ThemeSettings];
 
 function preloadRoutes(routes) {
@@ -100,7 +102,7 @@ function AppContent() {
           <Route path="/leaderboard" element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
           <Route path="/competitive-leaderboard" element={<ProtectedRoute><Navigate to="/leaderboard?tab=competitive" replace /></ProtectedRoute>} />
           <Route path="/platforms" element={<ProtectedRoute><Platforms /></ProtectedRoute>} />
-          <Route path="/placement-prep" element={<ProtectedRoute><PlacementPrep /></ProtectedRoute>} />
+          <Route path="/placement-prep" element={showPlacementPrep ? <ProtectedRoute><PlacementPrep /></ProtectedRoute> : <Navigate to="/" replace />} />
           <Route path="/teams" element={<ProtectedRoute><Teams /></ProtectedRoute>} />
           <Route path="/students" element={<StaffOnlyRoute><Students /></StaffOnlyRoute>} />
           <Route path="/profile/:id" element={<ProtectedRoute><Profile /></ProtectedRoute>} />

@@ -1,3 +1,4 @@
+import { showPlacementPrep } from '../features';
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -64,8 +65,8 @@ export default function Navbar() {
     { to: '/od', label: isStaff ? 'OD & Reporting' : 'OD Section', shortLabel: 'OD', icon: <CalendarCheck size={16} /> },
     { to: '/leaderboard', label: 'Leaderboard', shortLabel: 'Leaderboard', icon: <Trophy size={16} /> },
     ...(isStudent ? [{ to: '/platforms', label: 'Platforms', shortLabel: 'Platforms', icon: <Code size={16} /> }] : []),
-    ...(isStudent ? [{ to: '/placement-prep', label: 'Placement Prep', shortLabel: 'Prep', icon: <Target size={16} /> }] : []),
-    ...(isStaff ? [{ to: '/placement-prep', label: 'Prep Tracker', shortLabel: 'Prep', icon: <Target size={16} /> }] : []),
+    ...(showPlacementPrep && isStudent ? [{ to: '/placement-prep', label: 'Placement Prep', shortLabel: 'Prep', icon: <Target size={16} /> }] : []),
+    ...(showPlacementPrep && isStaff ? [{ to: '/placement-prep', label: 'Prep Tracker', shortLabel: 'Prep', icon: <Target size={16} /> }] : []),
     ...(isStaff ? [{ to: '/students', label: 'Students', shortLabel: 'Students', icon: <GraduationCap size={16} /> }] : []),
   ];
 

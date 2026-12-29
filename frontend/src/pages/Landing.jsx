@@ -1,3 +1,4 @@
+import { showPlacementPrep } from '../features';
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import client from '../api/client';
@@ -96,14 +97,14 @@ export default function Landing() {
               <div className="lp-ctas">
                 {user?.role === 'student' ? (
                   <>
-                    <Link to="/placement-prep" className="btn btn-primary btn-lg">Placement Prep</Link>
-                    <Link to="/od" className="btn btn-secondary btn-lg">OD Section</Link>
+                    {showPlacementPrep && <Link to="/placement-prep" className="btn btn-primary btn-lg">Placement Prep</Link>}
+                    <Link to="/od" className="btn btn-primary btn-lg">OD Section</Link>
                     <Link to="/updates" className="btn btn-ghost btn-lg">Internships</Link>
                   </>
                 ) : (
                   <>
                     <Link to="/admin" className="btn btn-primary btn-lg">Dashboard</Link>
-                    <Link to="/placement-prep" className="btn btn-ghost btn-lg">Prep Tracker</Link>
+                    {showPlacementPrep && <Link to="/placement-prep" className="btn btn-ghost btn-lg">Prep Tracker</Link>}
                   </>
                 )}
               </div>
@@ -121,9 +122,9 @@ export default function Landing() {
               { to: '/placement-prep', icon: Target, number: '02', title: 'Get placement ready', detail: 'Practice with a plan that moves with you.', className: 'master-action-prep' },
               { to: '/leaderboard?tab=cgpa', icon: Trophy, number: '03', title: 'See the leaderboard', detail: 'Explore the people and progress around you.', className: 'master-action-rank' },
               { to: user?.role === 'student' ? '/platforms' : '/students', icon: Code2, number: '04', title: user?.role === 'student' ? 'Connect your coding' : 'Explore students', detail: user?.role === 'student' ? 'Bring your profiles together.' : 'Find and support your students.', className: 'master-action-code' },
-            ].map(({ to, icon: Icon, number, title, detail, className }) => (
+            ].filter(item => showPlacementPrep || item.to !== '/placement-prep').map(({ to, icon: Icon, number, title, detail, className }, index) => (
               <Link to={to} className={`master-action-card ${className}`} key={number}>
-                <div className="master-action-top"><span>{number} / EXPLORE</span><ArrowUpRight size={21} /></div>
+                <div className="master-action-top"><span>{String(index + 1).padStart(2, '0')} / EXPLORE</span><ArrowUpRight size={21} /></div>
                 <div><Icon size={30} strokeWidth={1.8} /><h3>{title}</h3><p>{detail}</p></div>
               </Link>
             ))}
