@@ -4,24 +4,33 @@ test('student proof, advisor review, HOD approval, letter and attendance export'
   const api=[];
   page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))api.push(r.url());});
   await page.goto('/login');
-  await expect(page.getByRole('link',{name:'Student demo'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Student demo'})).toBeVisible();
   await expect(page.locator('.auth-07-left-heading')).toHaveCount(0);
-  await page.getByRole('link',{name:'Student demo'}).click();
-  await expect(page.locator('select option')).toHaveCount(25);
-  await page.getByLabel('Event',{exact:true}).fill('Science Forum');
-  await page.getByLabel('Host institution').fill('Demo College');
-  await page.getByLabel('Venue').fill('Demo Hall');
+  await page.getByRole('button',{name:'Student demo'}).click();
+  await expect(page).toHaveURL(/\/$/);
+  await page.locator('a[href="/od"]:visible').first().click();
+  await page.getByPlaceholder('Search students by name or roll no...').fill('DEMO');
+  await expect(page.getByText(/DEMO025/).first()).toBeVisible();
+  await page.getByPlaceholder('e.g. Smart India Hackathon Finals').fill('Science Forum');
+  await page.getByPlaceholder('e.g. PSG Tech').fill('Demo College');
+  await page.getByPlaceholder('e.g. Coimbatore').fill('Demo Hall');
   const day=new Date(Date.now()+5*86400000).toISOString().slice(0,10);
-  await page.getByLabel('First day').fill(day);
-  await page.getByLabel('Last day').fill(day);
+  await page.locator('input[type=date]').first().fill(day);
+  await page.locator('input[type=date]').last().fill(day);
   const {jsPDF}=await import('jspdf');
   const doc=new jsPDF();doc.text('Fictional invitation',20,20);
   await page.locator('input[type=file]').setInputFiles({name:'invitation.pdf',mimeType:'application/pdf',buffer:Buffer.from(doc.output('arraybuffer'))});
-  await page.getByText('Submit to advisor').click();
+  await page.getByText('Send OD Request to Teacher').click();
   await expect(page.getByText('Pending advisor',{exact:true})).toBeVisible();
-  await page.getByRole('link',{name:'ADVISOR',exact:true}).click();
+  await page.getByRole('button',{name:'Logout'}).click();
+  await page.getByRole('button',{name:'Advisor demo'}).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.locator('a[href="/od"]:visible').first().click();
   await page.getByText('Approve and forward').click();
-  await page.getByRole('link',{name:'HOD',exact:true}).click();
+  await page.getByRole('button',{name:'Logout'}).click();
+  await page.getByRole('button',{name:'HOD demo'}).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.locator('a[href="/od"]:visible').first().click();
   await page.getByRole('button',{name:'Approve',exact:true}).click();
   for(const [label,ext] of [['Download OD letter (PDF)','.pdf'],['Download approved OD attendance report','.csv']]){
     const pending=page.waitForEvent('download');
@@ -40,7 +49,7 @@ for (const theme of ['light', 'dark']) {
       const heading = page.locator('.auth-07-card-title');
       await expect(heading).toBeVisible();
       for (const name of ['Student demo','Advisor demo','HOD demo']) {
-        await expect(page.getByRole('link', { name })).toBeVisible();
+        await expect(page.getByRole('button', { name })).toBeVisible();
       }
       const logo = page.locator('.auth-07-mobile-logo:visible, .login-hero-image.active:visible').first();
       const a = await logo.boundingBox();

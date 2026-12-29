@@ -1,11 +1,40 @@
 import axios from 'axios';
 
+import { roster as demoStudents, demoOD } from './demo';
+
 const client = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 60000,
 });
 
 client.interceptors.request.use((config) => {
+  if (sessionStorage.getItem('SIET_demo_role')) {
+    config.adapter = async () => {
+      const path = String(config.url || '');
+      const od = demoOD(config);
+      if (od !== undefined) return { data: od, status: 200, headers: {}, config };
+      if ((config.method || 'get').toLowerCase() !== 'get') {
+        const error = new Error('Demo mode is read-only.');
+        error.response = { status: 403, data: { error: 'Demo mode is read-only.' } };
+        throw error;
+      }
+      let data = { data: [], students: [], stats: {}, unread_count: 0 };
+      if (path === '/leaderboard/stats') data = { totalStudents: demoStudents.length, totalAchievements: 0, totalHackathonWins: 0, totalInternships: 0 };
+      else if (path === '/users') {
+        const params = config.params || {};
+        const list = demoStudents.filter(s => (!params.class || s.class === params.class) && (!params.batch || s.batch === params.batch) && (s.name+' '+s.roll_no).toLowerCase().includes((params.search || '').toLowerCase()));
+        const limit = params.limit || 25, offset = ((params.page || 1)-1)*limit;
+        data = { students: list.slice(offset,offset+limit), total: list.length };
+      }
+      else if (path.startsWith('/leaderboard?') || path === '/admin/students' || path.startsWith('/users?') || path === '/users') data = demoStudents;
+      else if (path === '/leaderboard/top' || path === '/admin/faculty' || path === '/achievements/recent/approved') data = [];
+      else if (path === '/admin/overview-stats') data = { totalStudents: demoStudents.length, totalAchievements: 0, avgScore: 0, topStudents: demoStudents };
+      else if (path.startsWith('/users/')) data = demoStudents.find((student) => path.endsWith(student.id)) || null;
+      else if (path.startsWith('/teams') || path.startsWith('/achievements/user/')) data = [];
+      return { data, status: 200, statusText: 'OK', headers: {}, config };
+    };
+    return config;
+  }
   const token = localStorage.getItem('SIET_token');
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;

@@ -6,7 +6,7 @@ import SwitchMode from '../components/ui/switch-mode';
 import { Eye, EyeOff, Lock, User, ArrowRight, AlertCircle } from 'lucide-react';
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, enterDemo } = useAuth();
   const { theme } = useTheme();
   const navigate = useNavigate();
 
@@ -99,7 +99,7 @@ export default function Login() {
               )}
 
               <nav aria-label="Fictional OD demo" style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:20}}>
-                {['Student','Advisor','HOD'].map(role=><a className="btn btn-secondary" key={role} href={'/demo/od/'+role.toLowerCase()}>{role} demo</a>)}
+                {['Student','Advisor','HOD'].map(role=><button className="btn btn-secondary" type="button" key={role} onClick={() => { enterDemo(role.toLowerCase()); navigate(role === 'Student' ? '/' : '/admin', { replace: true }); }}>{role} demo</button>)}
               </nav>
               <form onSubmit={handleSubmit} className="auth-07-form">
                 <div className="auth-07-field">

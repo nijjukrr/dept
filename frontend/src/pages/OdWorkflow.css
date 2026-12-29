@@ -1,4 +1,3 @@
-.od-work{max-width:840px;margin:auto;padding:clamp(18px,5vw,44px);color:var(--color-text)}
-.od-work form,.od-work article{padding:22px;margin:18px 0;display:grid;gap:14px}
-.od-work label{display:grid;gap:5px}.od-work input,.od-work select,.od-work article button{padding:.65em;background:var(--bg-card);color:var(--color-text);border:1px solid var(--border);border-radius:8px}
-.od-work nav,.od-work article div,.od-demo-links{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.od-work nav [aria-current]{font-weight:bold;text-decoration:underline}.od-work button{cursor:pointer}
+.od-reviews { margin-bottom: 24px; }
+.od-reviews article { padding: 20px; margin: 12px 0; }
+.od-reviews article div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }

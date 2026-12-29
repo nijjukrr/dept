@@ -5,6 +5,7 @@ import {
   Bell, CheckCheck, Send, Search, Building2, MapPin, Calendar,
   Shield, AlertCircle, UserCheck
 } from 'lucide-react';
+import OdReviews from './OdWorkflow';
 import client from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -61,7 +62,10 @@ export default function OdSection() {
   const [endDate, setEndDate] = useState('');
   const [remarks, setRemarks] = useState('');
   const [selectedMembers, setSelectedMembers] = useState([]);
+  const [proof,setProof] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const individual = isStudent && selectedMembers.length === 1;
 
   // Admin / Advisor filters and remark state
   const [statusFilter, setStatusFilter] = useState(isFullAdmin ? 'hod_pending' : 'all');
@@ -110,6 +114,7 @@ export default function OdSection() {
   }, [isFullAdmin]);
 
   const loadDirectory = useCallback(async (q = '') => {
+    if (!q.trim()) { setDirectory([]); return; }
     try {
       const res = await client.get('/od/students', { params: q ? { search: q } : {} });
       setDirectory(res.data?.students || []);
@@ -180,6 +185,17 @@ export default function OdSection() {
     setSubmitting(true);
     try {
       const endpoint = isStudent ? '/od/requests' : '/od/advisor-apply';
+      if (individual) {
+        if (!proof || proof.size > 1048576 || await proof.slice(0,5).text() !== '%PDF-') throw Error('Attach a PDF invitation up to 1 MB.');
+        const encoded = await new Promise((resolve,reject) => {
+          const reader = new FileReader();
+          reader.onload=()=>resolve(reader.result.split(',')[1]); reader.onerror=reject; reader.readAsDataURL(proof);
+        });
+        await client.post('/od-applications', {event:eventName.trim(),institution:collegeName.trim(),venue:venue.trim(),
+          starts:startDate,ends:endDate || startDate,proof:encoded});
+        setProof(null); setEventName(''); setVenue(''); setCollegeName(''); setStartDate(''); setEndDate(''); setTeamName(''); setRemarks('');
+        showToast('OD request sent to your class advisor.'); switchTab('my_requests'); return;
+      }
       const res = await client.post(endpoint, {
         team_name: teamName.trim() || `${eventName.trim()} Team`,
         event_name: eventName.trim(),
@@ -207,7 +223,7 @@ export default function OdSection() {
         switchTab(isStudent ? 'my_requests' : 'requests');
       }
     } catch (err) {
-      showToast(err.response?.data?.error || 'Failed to submit OD request.', 'error');
+      showToast(err.response?.data?.error || err.message || 'Failed to submit OD request.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -302,17 +318,17 @@ export default function OdSection() {
   const tabs = isStudent
     ? [
         { id: 'request', label: 'Form Team & Request OD', icon: <Plus size={15} /> },
-        { id: 'my_requests', label: `My OD Requests (${requests.length})`, icon: <CalendarCheck size={15} /> },
+        { id: 'my_requests', label: 'My OD Requests', icon: <CalendarCheck size={15} /> },
         { id: 'notifications', label: `Notifications (${unreadCount})`, icon: <Bell size={15} /> },
       ]
     : isAdvisor
       ? [
-          { id: 'requests', label: `Class ODs (${requests.length})`, icon: <CalendarCheck size={15} /> },
+          { id: 'requests', label: 'Class ODs', icon: <CalendarCheck size={15} /> },
           { id: 'apply_od', label: 'Apply OD with Date', icon: <Plus size={15} /> },
           { id: 'notifications', label: `Notifications (${unreadCount})`, icon: <Bell size={15} /> },
         ]
       : [
-          { id: 'hod_review', label: `OD & HOD Reporting (${requests.length})`, icon: <Shield size={15} /> },
+          { id: 'hod_review', label: 'OD & HOD Reporting', icon: <Shield size={15} /> },
           { id: 'notifications', label: `Admin Notifications (${unreadCount})`, icon: <Bell size={15} /> },
         ];
 
@@ -413,10 +429,10 @@ export default function OdSection() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20 }}>
             <form onSubmit={handleSubmitOd} className="card" style={{ padding: 24 }}>
               <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--color-text)', marginBottom: 16 }}>
-                {isStudent ? 'New Team OD Request' : `Apply OD with Date (${user?.advising_class || 'Class'})`}
+                {isStudent ? 'New OD Request' : `Apply OD with Date (${user?.advising_class || 'Class'})`}
               </h2>
 
-              <div className="form-group">
+              {!individual && <div className="form-group">
                 <label className="form-label">Team Name</label>
                 <input
                   className="form-input"
@@ -424,7 +440,7 @@ export default function OdSection() {
                   value={teamName}
                   onChange={e => setTeamName(e.target.value)}
                 />
-              </div>
+              </div>}
 
               <div className="form-group">
                 <label className="form-label">Event / Hackathon / Workshop Name *</label>
@@ -482,14 +498,16 @@ export default function OdSection() {
               </div>
 
               <div className="form-group">
-                <label className="form-label">Purpose / Remarks</label>
+                {individual && <label className="form-label">Invitation or brochure (PDF, up to 1 MB)
+                  <input className="form-input" type="file" accept="application/pdf" required onChange={e=>setProof(e.target.files[0])} /></label>}
+                {!individual && <><label className="form-label">Purpose / Remarks</label>
                 <textarea
                   className="form-textarea"
                   rows={2}
                   placeholder="Additional notes for advisor / HOD..."
                   value={remarks}
                   onChange={e => setRemarks(e.target.value)}
-                />
+                /></>}
               </div>
 
               <div style={{ marginTop: 12, marginBottom: 16 }}>
@@ -598,6 +616,7 @@ export default function OdSection() {
         {/* OD REQUESTS / HOD REVIEW LIST */}
         {(activeTab === 'my_requests' || activeTab === 'requests' || activeTab === 'hod_review') && (
           <div>
+            <OdReviews user={user} />
             {(isFullAdmin || isAdvisor) && (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
                 {(isFullAdmin
@@ -636,7 +655,7 @@ export default function OdSection() {
             ) : filteredRequests.length === 0 ? (
               <div className="empty-state card" style={{ padding: 40 }}>
                 <CalendarCheck size={42} color="var(--color-green)" style={{ opacity: 0.6, marginBottom: 12 }} />
-                <h3>No OD requests found</h3>
+                <h3>No team OD requests found</h3>
                 <p style={{ color: 'var(--color-text-muted)' }}>
                   {isStudent ? 'Create a team OD request to send to your class advisor.' : 'No OD records match this filter.'}
                 </p>

@@ -28,7 +28,6 @@ const Updates = lazyWithPreload(() => import('./pages/Updates'));
 const Platforms = lazyWithPreload(() => import('./pages/Platforms'));
 const ThemeSettings = lazyWithPreload(() => import('./pages/ThemeSettings'));
 const OdSection = lazyWithPreload(() => import('./pages/OdSection'));
-const OdWorkflow = lazyWithPreload(() => import('./pages/OdWorkflow'));
 const PlacementPrep = lazyWithPreload(() => import('./pages/PlacementPrep'));
 
 const priorityPreloads = [Login, Leaderboard, Updates, OdSection, Platforms, PlacementPrep];
@@ -95,9 +94,9 @@ function AppContent() {
           <Route path="/" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
           <Route path="/updates" element={<StudentOnlyRoute><Updates /></StudentOnlyRoute>} />
-          <Route path="/demo/od/:role" element={<OdWorkflow demo />} />
-          <Route path="/od" element={<ProtectedRoute><OdWorkflow /></ProtectedRoute>} />
-          <Route path="/od/history" element={<ProtectedRoute><OdSection /></ProtectedRoute>} />
+          <Route path="/demo/od/:role" element={<Navigate to="/login" replace />} />
+          <Route path="/od" element={<ProtectedRoute><OdSection /></ProtectedRoute>} />
+          <Route path="/od/history" element={<Navigate to="/od" replace />} />
           <Route path="/leaderboard" element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
           <Route path="/competitive-leaderboard" element={<ProtectedRoute><Navigate to="/leaderboard?tab=competitive" replace /></ProtectedRoute>} />
           <Route path="/platforms" element={<ProtectedRoute><Platforms /></ProtectedRoute>} />
