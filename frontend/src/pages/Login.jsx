@@ -51,16 +51,10 @@ export default function Login() {
           {/* LEFT PANEL: Full Screen Cover Artwork Panel */}
           <div className="auth-07-left-panel">
             <div className="auth-07-panel-artwork-bg">
-              <img
-                src="/main.png"
-                alt="SIET Inceptron Dark Artwork"
-                className={`login-hero-image login-hero-image-dark ${theme === 'dark' ? 'active' : ''}`}
-              />
-              <img
-                src="/module.png"
-                alt="SIET Inceptron Light Artwork"
-                className={`login-hero-image login-hero-image-light ${theme === 'light' ? 'active' : ''}`}
-              />
+              <picture>
+                <source media="(min-width: 869px)" srcSet={theme === 'dark' ? '/main.png' : '/module.png'} />
+                <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="SIET Inceptron" className="login-hero-image active" />
+              </picture>
             </div>
           </div>
 
@@ -72,7 +66,7 @@ export default function Login() {
                 <img
                   src={theme === 'dark' ? '/dark.png?v=2' : '/inceptron-logo.png?v=2'}
                   alt="SIET Inceptron Logo"
-                  className="auth-07-mobile-logo"
+                  className="auth-07-mobile-logo" loading="lazy"
                 />
                 <span className="auth-07-mobile-brand">SIET INCEPTRON</span>
               </div>
@@ -488,7 +482,7 @@ export default function Login() {
 
         .auth-07-mobile-logo {
           height: 38px;
-          width: auto;
+          width: 38px;
           object-fit: contain;
         }
 

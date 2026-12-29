@@ -15,15 +15,16 @@ test('staff can publish a class event visible on student home',async ({page})=>{
 });
 
 test('temporary achievement and coding profile expire after five minutes',async ({page})=>{
-  await page.clock.install();
   await page.goto('/login');
   await page.getByRole('button',{name:'Student demo'}).click();
+  await expect(page.locator('.lp-hero')).toBeVisible();
   await page.locator('a.user-chip').first().click();
   await page.locator('#add-achievement-btn').click();
   await expect(page.getByText(/Temporary demo account/)).toBeVisible();
   await page.getByPlaceholder('e.g. Smart India Hackathon 2025 Winner').fill('Test certificate');
   await page.getByText('Select position').first().click();
   await page.getByText('Participated',{exact:true}).first().click();
+  await page.clock.install();
   await page.locator('#proof-file-input').setInputFiles({name:'demo.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 sample')});
   await expect(page.getByText('demo.pdf',{exact:false}).first()).toBeVisible();
   await page.getByRole('button',{name:'Add Achievement'}).click();
