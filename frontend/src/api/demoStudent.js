@@ -1,0 +1,84 @@
+const lifetime = 5 * 60 * 1000;
+const attachments = new Map();
+const achievements = new Map();
+const connections = new Map();
+const hosts = {
+  leetcode: 'leetcode.com', codeforces: 'codeforces.com',
+  geeksforgeeks: 'geeksforgeeks.org', hackerrank: 'hackerrank.com',
+};
+
+function expire() {
+  let changed = false;
+  for (const store of [attachments,achievements,connections]) {
+    for (const [key,value] of store) {
+      if (value.expires > Date.now()) continue;
+      store.delete(key);
+      if (store === attachments) URL.revokeObjectURL(key);
+      changed = true;
+    }
+  }
+  if (changed) window.dispatchEvent(new Event('demo-expired'));
+}
+
+function save(store,key,value,expires = Date.now()+lifetime) {
+  store.set(key,{value,expires});
+  setTimeout(expire,Math.max(0,expires-Date.now())+10);
+}
+
+document.addEventListener('visibilitychange',expire);
+
+function profileHandle(code,input) {
+  let handle = input.trim().replace(/^@/,'');
+  if (handle.includes('/')) {
+    const url = new URL(/^https?:/i.test(handle) ? handle : 'https://'+handle);
+    if (url.hostname.replace(/^www\./,'') !== hosts[code]) return '';
+    handle = url.pathname.split('/').filter(Boolean).pop() || '';
+  }
+  return /^[\w.-]{1,80}$/.test(handle) ? handle : '';
+}
+
+export function demoStudent(config) {
+  if (sessionStorage.getItem('SIET_demo_role') !== 'student') return;
+  expire();
+  const {url,method} = config;
+  const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+  if (url === '/uploads/proof' && method === 'post') {
+    const file = body.get('file');
+    if (!file || !['image/jpeg','image/png','application/pdf'].includes(file.type) || file.size>5242880)
+      throw Error('Choose a PDF, JPEG or PNG under 5 MB.');
+    const ref = URL.createObjectURL(file);
+    save(attachments,ref,true);
+    return {storage_ref:ref};
+  }
+  if (url === '/achievements' && method === 'post') {
+    const proof = body.proof_url || '';
+    if (proof && !attachments.has(proof) && !/^https?:\/\//i.test(proof)) throw Error('Attach your document again.');
+    const id = crypto.randomUUID();
+    const achievement = {...body,id,user_id:'sample-1',status:'pending',points:0,created_at:new Date().toISOString()};
+    save(achievements,id,achievement,attachments.get(proof)?.expires);
+    return {achievement};
+  }
+  if (url === '/achievements/user/sample-1') return [...achievements.values()].map(entry=>entry.value).reverse();
+  if (url.startsWith('/achievements/') && method === 'delete') {
+    const id = url.split('/').pop();
+    const ref = achievements.get(id)?.value.proof_url;
+    if (attachments.delete(ref)) URL.revokeObjectURL(ref);
+    achievements.delete(id);
+    return {success:true};
+  }
+  if (url === '/platforms') return {configured:true,platforms:Object.keys(hosts).map(code=>({code,connection:connections.get(code)?.value}))};
+  if (url === '/platforms/connect') {
+    const code = body.platformCode;
+    const handle = profileHandle(code,body.handle);
+    if (!handle || !Object.hasOwn(hosts,code)) throw Error('Enter a valid handle or matching profile URL.');
+    const connection = {handle,status:'connected',metrics:{}};
+    save(connections,code,connection);
+    return {connection};
+  }
+  if (url.startsWith('/platforms/') && method === 'delete') {
+    connections.delete(url.split('/').pop());
+    return {success:true};
+  }
+}
+
+export const hasProof = ref => attachments.has(ref);

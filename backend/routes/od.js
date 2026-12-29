@@ -196,17 +196,7 @@ router.post('/requests', authMiddleware, async (req, res) => {
     const { data, error } = await supabase.from('od_requests').insert(record).select().single();
     if (error) return res.status(500).json({ error: 'Failed to submit OD request' });
 
-    const recipientAdvisorIds = new Set(advisors.map(a => a.user_id).filter(Boolean));
-    for (const recId of recipientAdvisorIds) {
-      await createNotification({
-        recipientId: recId,
-        title: `New Student OD Request (${studentClass})`,
-        message: `${record.submitted_by_name} submitted OD for team "${record.team_name}" — ${record.event_name} (${start_date} to ${end_date}).`,
-        type: 'od_student_request',
-        relatedId: record.id,
-      });
-    }
-
+    await notifySubmission(req.user,record.event_name,record.id);
     res.status(201).json({ success: true, data });
   } catch (err) {
     res.status(500).json({ error: 'Failed to submit OD request' });
@@ -440,4 +430,14 @@ router.patch('/:id/hod-decision', authMiddleware, hodMiddleware, async (req, res
   }
 });
 
+async function notifySubmission(user,event,id) {
+  const notice = {title:'New OD request',message:user.name+' · '+user.class+' · '+event,
+    type:'od_student_request',relatedId:id};
+  const {data,error} = await supabase.from('faculty').select('user_id,is_hod')
+    .eq('advising_class',user.class).eq('advising_batch',user.batch);
+  if (error) console.error('Unable to load assigned advisors',error.code);
+  const advisors = (data || []).filter(person=>!person.is_hod);
+  await Promise.all([notifyAllAdmins(notice),...advisors.map(person=>createNotification({...notice,recipientId:person.user_id}))]);
+}
+router.notifySubmission = notifySubmission;
 module.exports = router;

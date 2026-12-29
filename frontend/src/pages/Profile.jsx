@@ -1,3 +1,4 @@
+import { hasProof } from '../api/demoStudent';
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import client from '../api/client';
@@ -53,6 +54,7 @@ export default function Profile() {
       setUser(userRes.data);
       setAchievements(achRes.data || []);
       setTeams(teamRes.data || []);
+      setLoading(false);
 
       if (userRes.data?.roll_no) {
         try {
@@ -118,6 +120,20 @@ export default function Profile() {
     };
   }, [id, authUser?.id]);
 
+  const temporary = sessionStorage.getItem('SIET_demo_role') === 'student';
+  useEffect(() => {
+    if (!temporary) return;
+    function refreshExpired() {
+      client.get('/achievements/user/'+id).then(res=>setAchievements(res.data));
+      if (form.proof_url?.startsWith('blob:') && !hasProof(form.proof_url)) {
+        setUploadedFileName('');
+        setForm(prev=>({...prev,proof_url:''}));
+      }
+    }
+    window.addEventListener('demo-expired',refreshExpired);
+    return ()=>window.removeEventListener('demo-expired',refreshExpired);
+  },[temporary,id,form.proof_url]);
+
   const handleFileUpload = async (file) => {
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
@@ -177,14 +193,16 @@ export default function Profile() {
     };
 
     const submittedForm = { ...form };
+    setUploadedFileName('');
     setShowAddModal(false);
     setForm({ type: 'hackathon', title: '', description: '', position: '', duration: '', proof_url: '' });
     setAchievements(prev => [optimisticAch, ...prev]);
-    showToast(<span>Achievement submitted for Admin Approval! <Hourglass size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /></span>);
+    if (!temporary) showToast(<span>Achievement submitted for Admin Approval! <Hourglass size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /></span>);
 
     try {
       const res = await client.post('/achievements', submittedForm);
       const resData = res.data || {};
+      if (temporary) showToast('Achievement saved temporarily in this demo.');
       const newAch = resData.achievement || resData;
       const score = resData.score;
       const achievement_count = resData.achievement_count;
@@ -601,7 +619,7 @@ export default function Profile() {
             <form onSubmit={addAchievement} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="alert alert-info" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, background: 'rgba(34, 197, 94, 0.08)', borderColor: 'rgba(34, 197, 94, 0.25)', color: 'var(--color-text)' }}>
                 <Shield size={18} style={{ flexShrink: 0, marginTop: 1, color: 'var(--color-green)' }} />
-                <span><strong>Admin Approval Required:</strong> Your submission will go to the Department Administrator / Class Advisor for inspection. Attach your proof document/link below so it can be verified and added to your achievements.</span>
+                {temporary ? <strong>Temporary demo account. Your document and achievement clear after 5 minutes or when this page reloads. Use a sample file.</strong> : <span><strong>Admin Approval Required:</strong> Your submission will go to the Department Administrator / Class Advisor for inspection. Attach your proof document/link below so it can be verified and added to your achievements.</span>}
               </div>
 
               <div className="form-group">

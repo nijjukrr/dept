@@ -27,7 +27,9 @@ router.post('/', async (req,res) => {
   const ahead = (Date.parse(starts)-Date.parse(new Date().toISOString().slice(0,10)))/day;
   if (![event,institution,venue].every(s=>typeof s==='string' && s.trim().length>=3 && s.length<=150 && /\p{L}.{0,}\p{L}/u.test(s)) || !date(starts) || !date(ends) || ahead<2 || ahead>365 || ends<starts || Date.parse(ends)-Date.parse(starts)>6*day) return res.status(400).json({error:'Check event details and dates (2–365 days ahead, up to seven days).'});
   if(typeof proof!=='string' || proof.length>1398104 || !Buffer.from(proof,'base64').subarray(0,5).equals(Buffer.from('%PDF-'))) return res.status(400).json({error:'Attach a PDF invitation up to 1 MB.'});
-  return respond(res,await supabase.from('od_applications').insert({student_id:u.id,student_name:u.name,roll_no:u.roll_no,section:u.class,batch:u.batch,event:event.trim(),institution:institution.trim(),venue:venue.trim(),starts,ends,proof}).select(fields).single());
+  const result = await supabase.from('od_applications').insert({student_id:u.id,student_name:u.name,roll_no:u.roll_no,section:u.class,batch:u.batch,event:event.trim(),institution:institution.trim(),venue:venue.trim(),starts,ends,proof}).select(fields).single();
+  if (result.data) await require('./od').notifySubmission(u,result.data.event,result.data.id);
+  return respond(res,result);
 });
 router.patch('/:id', async (req,res) => {
   const u=req.user, hod=u.role==='admin'||u.is_hod, status=req.body.status;

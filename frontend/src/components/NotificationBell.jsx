@@ -28,7 +28,8 @@ export default function NotificationBell() {
   useEffect(() => {
     fetchNotifications();
     const timer = setInterval(fetchNotifications, 12000);
-    return () => clearInterval(timer);
+    window.addEventListener('inbox-change',fetchNotifications);
+    return () => {clearInterval(timer); window.removeEventListener('inbox-change',fetchNotifications);};
   }, [fetchNotifications]);
 
   useEffect(() => {

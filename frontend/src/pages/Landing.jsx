@@ -1,14 +1,16 @@
+import { useTheme } from '../contexts/ThemeContext';
+import Hero360 from '../components/Hero360';
 import { showPlacementPrep } from '../features';
 import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import client from '../api/client';
 import ScoreBadge from '../components/ScoreBadge';
 import { useAuth } from '../contexts/AuthContext';
-import { useTheme } from '../contexts/ThemeContext';
+
 import AchieversCarousel from '../components/ui/achievers-carousel';
 import MarqueeSection from '../components/ui/marquee-section';
 import LearnersPhotoMarquee from '../components/ui/LearnersPhotoMarquee';
-import Hero360 from '../components/Hero360';
+import { CampusPosts } from './Publish';
 import { Users, Award, Trophy, Briefcase, Star, Zap, BookOpen, Rocket, Medal, Target, CalendarCheck, ArrowUpRight, Code2 } from 'lucide-react';
 
 const RANK_ICONS = [
@@ -56,7 +58,10 @@ function AchievementCarousel({ topStudents }) {
 
 export default function Landing() {
   const { user } = useAuth();
-  const { theme } = useTheme();
+  const {theme} = useTheme();
+  const [rotate,setRotate] = useState(false);
+  const student = user.role === 'student';
+  const hod = user.role === 'admin' || user.is_hod;
   const [stats, setStats] = useState({ totalStudents: 0, totalAchievements: 0, totalHackathonWins: 0, totalInternships: 0 });
   const [topStudents, setTopStudents] = useState([]);
 
@@ -78,22 +83,16 @@ export default function Landing() {
         <div className="container">
           <div className="lp-hero-inner animate-fadeInUp">
             <div className="lp-hero-logo-col">
-              <Hero360 theme={theme} />
+              {rotate ? <Hero360 theme={theme}/> :
+                <button type="button" aria-label="Rotate Inceptron logo" onClick={()=>setRotate(true)}
+                  style={{border:0,background:'transparent',cursor:'pointer',width:'100%'}}>
+                  <img src={`/hero-frames/${theme}/frame-000.webp`} alt="SIET Inceptron" style={{width:'100%',maxHeight:'320px',objectFit:'contain'}}/>
+                </button>}
             </div>
             <div className="lp-hero-text">
-              <span className="master-hero-index">THE CSE EXPERIENCE / 2025—2029</span>
-              <div className="lp-pill">
-                <span className="lp-pill-dot" />
-                Sri Shakthi Institute of Engineering and Technology, Coimbatore
-              </div>
-              <h1 className="lp-h1">
-                Your work.<br />
-                <span className="lp-h1-accent">Your momentum.</span>
-              </h1>
-              <p className="lp-sub">
-                Track hackathons, internships, projects and courses. Climb the leaderboard.
-                Form your team. Build your career at <strong>SIET</strong>.
-              </p>
+              <span className="master-hero-index">SIET · COMPUTER SCIENCE &amp; ENGINEERING</span>
+              <h1 className="lp-h1">{student ? 'Student home' : hod ? 'Department home' : 'Class '+user.advising_class}</h1>
+              <p className="lp-sub">{student ? 'Check your OD requests, semester dates and campus events.' : 'Review OD requests, publish events and manage semester dates.'}</p>
               <div className="lp-ctas">
                 {user?.role === 'student' ? (
                   <>
@@ -103,7 +102,8 @@ export default function Landing() {
                   </>
                 ) : (
                   <>
-                    <Link to="/admin" className="btn btn-primary btn-lg">Dashboard</Link>
+                    <Link to="/od" className="btn btn-primary btn-lg">Review OD requests</Link>
+                    <Link to="/admin" className="btn btn-secondary btn-lg">Dashboard</Link>
                     {showPlacementPrep && <Link to="/placement-prep" className="btn btn-ghost btn-lg">Prep Tracker</Link>}
                   </>
                 )}
@@ -113,19 +113,21 @@ export default function Landing() {
         </div>
       </section>
 
+      <CampusPosts />
       <section className="master-action-section" aria-label="Quick access">
         <div className="container">
-          <div className="master-section-heading"><div><span className="master-eyebrow">START HERE</span><h2>Where to next?</h2></div><p>Everything you need to make progress, one move at a time.</p></div>
+          <div className="master-section-heading"><h2>Quick access</h2></div>
           <div className="master-action-grid">
             {[
-              { to: '/od', icon: CalendarCheck, number: '01', title: 'Plan an OD', detail: 'Build your team and send your request.', className: 'master-action-od' },
+              { to: '/od', icon: CalendarCheck, number: '01', title: student ? 'Plan an OD' : 'Review OD requests', detail: student ? 'Build your team and send your request.' : 'Check proof and record decisions.', className: 'master-action-od' },
               { to: '/timeline', icon: CalendarCheck, number: 'timeline', title: 'Semester Timeline', detail: user?.role === 'student' ? 'See class dates, assessments and exams.' : 'Review and publish assessment dates.', className: 'master-action-prep' },
               { to: '/placement-prep', icon: Target, number: '02', title: 'Get placement ready', detail: 'Practice with a plan that moves with you.', className: 'master-action-prep' },
+              ...(!student ? [{ to: '/publish', icon: Zap, number: 'publish', title: 'Publish an event', detail: 'Share a campus notice or invitation.', className: 'master-action-rank' }] : []),
               { to: '/leaderboard?tab=cgpa', icon: Trophy, number: '03', title: 'See the leaderboard', detail: 'Explore the people and progress around you.', className: 'master-action-rank' },
               { to: user?.role === 'student' ? '/platforms' : '/students', icon: Code2, number: '04', title: user?.role === 'student' ? 'Connect your coding' : 'Explore students', detail: user?.role === 'student' ? 'Bring your profiles together.' : 'Find and support your students.', className: 'master-action-code' },
-            ].filter(item => showPlacementPrep || item.to !== '/placement-prep').map(({ to, icon: Icon, number, title, detail, className }, index) => (
+            ].filter(item => showPlacementPrep || item.to !== '/placement-prep').map(({ to, icon: Icon, number, title, detail, className }) => (
               <Link to={to} className={`master-action-card ${className}`} key={number}>
-                <div className="master-action-top"><span>{String(index + 1).padStart(2, '0')} / EXPLORE</span><ArrowUpRight size={21} /></div>
+                <div className="master-action-top"><span aria-hidden="true" /><ArrowUpRight size={21} /></div>
                 <div><Icon size={30} strokeWidth={1.8} /><h3>{title}</h3><p>{detail}</p></div>
               </Link>
             ))}

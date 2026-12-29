@@ -62,6 +62,7 @@ export default function Navbar() {
   const navLinks = [
     { to: '/', label: 'Home', shortLabel: 'Home', icon: <Home size={16} /> },
     ...(isStudent ? [{ to: '/updates', label: 'Updates', shortLabel: 'Updates', icon: <Zap size={16} /> }] : []),
+    ...(isStaff ? [{ to: '/publish', label: 'Publish', shortLabel: 'Publish', icon: <Zap size={16} /> }] : []),
     { to: '/timeline', label: 'Semester Timeline', shortLabel: 'Timeline', icon: <CalendarCheck size={16} /> },
     { to: '/od', label: isStaff ? 'OD & Reporting' : 'OD Section', shortLabel: 'OD', icon: <CalendarCheck size={16} /> },
     { to: '/leaderboard', label: 'Leaderboard', shortLabel: 'Leaderboard', icon: <Trophy size={16} /> },
@@ -122,7 +123,7 @@ export default function Navbar() {
           {user && <NotificationBell />}
           {user && (
             <div className="user-menu" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Link to={`/profile/${user.id}`} className="user-chip" title={user.advising_class ? `${user.name} (${user.advising_class})` : user.name}>
+              <Link to={isStaff ? '/admin' : `/profile/${user.id}`} className="user-chip" title={user.advising_class ? `${user.name} (${user.advising_class})` : user.name}>
                 <div className="user-avatar-sm">{user.name?.[0] || '?'}</div>
                 <span className="user-name">{user.name?.split(' ')[0] || 'User'}</span>
               </Link>

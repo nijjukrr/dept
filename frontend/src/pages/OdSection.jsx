@@ -12,7 +12,7 @@ import { useAuth } from '../contexts/AuthContext';
 const HOD_BADGE = {
   pending: { label: 'Pending HOD Review', cls: 'badge-gold' },
   meet: { label: 'Meet HOD Required', cls: 'badge-red' },
-  no: { label: 'No (Cleared)', cls: 'badge-green' },
+  no: { label: 'Cleared', cls: 'badge-green' },
 };
 
 const STATUS_BADGE = {
@@ -32,7 +32,9 @@ export default function OdSection() {
   const isAdvisor = Boolean(user && user.role === 'faculty' && !isFullAdmin);
   const isStudent = user?.role === 'student';
 
-  const tabFromUrl = searchParams.get('tab');
+  const requested = searchParams.get('tab');
+  const allowed = isStudent ? ['request','my_requests'] : [isFullAdmin ? 'hod_review' : 'requests'];
+  const tabFromUrl = allowed.includes(requested) || requested === 'notifications' ? requested : null;
   const defaultTab = tabFromUrl || (isFullAdmin ? 'hod_review' : isAdvisor ? 'requests' : 'request');
   const [activeTab, setActiveTab] = useState(defaultTab);
 
@@ -49,7 +51,7 @@ export default function OdSection() {
   }, [tabFromUrl, isFullAdmin, isAdvisor, isStudent]);
 
   const [requests, setRequests] = useState([]);
-  const [stats, setStats] = useState({});
+
   const [loading, setLoading] = useState(true);
 
   const [notifications, setNotifications] = useState([]);
@@ -84,17 +86,9 @@ export default function OdSection() {
 
 
   // Admin / Advisor filters and remark state
-  const [statusFilter, setStatusFilter] = useState(isFullAdmin ? 'hod_pending' : 'all');
-  const hasPickedFilterRef = useRef(false);
   const [actionRemarks, setActionRemarks] = useState({});
   const [decisionLoadingId, setDecisionLoadingId] = useState(null);
   const [toast, setToast] = useState(null);
-
-  useEffect(() => {
-    hasPickedFilterRef.current = false;
-    if (isFullAdmin) setStatusFilter('hod_pending');
-    else setStatusFilter('all');
-  }, [isFullAdmin]);
 
   const showToast = (msg, type = 'success') => {
     setToast({ msg, type });
@@ -114,14 +108,11 @@ export default function OdSection() {
         client.get('/notifications'),
       ]);
       const list = odRes.data?.data || [];
-      const nextStats = odRes.data?.stats || {};
+
       setRequests(list);
-      setStats(nextStats);
+
       setNotifications(notifRes.data?.data || []);
       setUnreadCount(notifRes.data?.unread_count || 0);
-      if (isFullAdmin && !hasPickedFilterRef.current && (nextStats.hod_pending || 0) === 0 && list.length > 0) {
-        setStatusFilter('all');
-      }
     } catch (err) {
       showToast(err.response?.data?.error || 'Failed to load OD records.', 'error');
     } finally {
@@ -141,7 +132,13 @@ export default function OdSection() {
 
   useEffect(() => {
     loadOdData();
-    loadDirectory('');
+    const refresh = () => client.get('/notifications').then(({data})=>{
+      setNotifications(data.data || []);
+      setUnreadCount(data.unread_count || 0);
+    }).catch(()=>{});
+    window.addEventListener('inbox-change',refresh);
+    const timer = setInterval(refresh,15000);
+    return ()=>{clearInterval(timer); window.removeEventListener('inbox-change',refresh);};
   }, [loadOdData, loadDirectory]);
 
   useEffect(() => {
@@ -200,7 +197,7 @@ export default function OdSection() {
 
     setSubmitting(true);
     try {
-      const endpoint = isStudent ? '/od/requests' : '/od/advisor-apply';
+      const endpoint = '/od/requests';
       if (individual || demo) {
         if (!proof || proof.size > 1048576 || await proof.slice(0,5).text() !== '%PDF-') throw Error('Attach a PDF invitation up to 1 MB.');
         const encoded = await new Promise((resolve,reject) => {
@@ -283,8 +280,8 @@ export default function OdSection() {
         setRequests(prev => prev.map(r => r.id === reqItem.id ? res.data.data : r));
       }
       showToast(decision === 'no'
-        ? 'Marked as No — moved to "No (Cleared)" & notified Class Advisor.'
-        : 'Marked as Meet — moved to "Meet HOD" & notified Class Advisor.'
+        ? 'Request cleared and advisor notified.'
+        : 'Meeting requested and advisor notified.'
       );
       await loadOdData();
     } catch (err) {
@@ -324,14 +321,6 @@ export default function OdSection() {
     }
   };
 
-  const filteredRequests = requests.filter(r => {
-    if (statusFilter === 'all') return true;
-    if (statusFilter === 'hod_pending') return r.status === 'approved_by_advisor' && (!r.hod_status || r.hod_status === 'pending');
-    if (statusFilter === 'meet') return r.hod_status === 'meet';
-    if (statusFilter === 'no') return r.hod_status === 'no';
-    return r.status === statusFilter;
-  });
-
   const tabs = isStudent
     ? [
         { id: 'request', label: 'Form Team & Request OD', icon: <Plus size={15} /> },
@@ -341,7 +330,6 @@ export default function OdSection() {
     : isAdvisor
       ? [
           { id: 'requests', label: 'Class ODs', icon: <CalendarCheck size={15} /> },
-          { id: 'apply_od', label: 'Apply OD with Date', icon: <Plus size={15} /> },
           { id: 'notifications', label: `Notifications (${unreadCount})`, icon: <Bell size={15} /> },
         ]
       : [
@@ -374,8 +362,8 @@ export default function OdSection() {
             </h1>
             <p className="section-subtitle" style={{ marginTop: 6 }}>
               {isStudent && 'Form your student team and submit On-Duty requests to your class advisor.'}
-              {isAdvisor && `Allotted Class: ${user?.advising_class || 'CSE'} (${user?.advising_batch || '2025-2029'}) — Approve student ODs or apply OD with dates for HOD review.`}
-              {isFullAdmin && 'Review forwarded teacher ODs, read notifications, and mark post-event HOD status (Meet / No).'}
+              {isAdvisor && 'Review proof and forward eligible requests to the HOD.'}
+              {isFullAdmin && 'Review forwarded requests and download approved attendance.'}
             </p>
           </div>
           {isAdvisor && user?.advising_class && (
@@ -383,47 +371,6 @@ export default function OdSection() {
               {user.advising_class} · {user.advising_batch || '2025-2029'}
             </span>
           )}
-        </div>
-
-        {user?.is_demo && (
-          <div className="card animate-fadeInUp" style={{
-            padding: '12px 16px',
-            marginBottom: 18,
-            borderLeft: '4px solid #f59e0b',
-            background: 'rgba(245, 158, 11, 0.08)',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            fontSize: 13,
-            color: 'var(--color-text)',
-          }}>
-            <AlertCircle size={17} color="#f59e0b" style={{ flexShrink: 0 }} />
-            <span>
-              <strong>Read-only Demo Session:</strong> Sign in with your real HOD, Advisor, or Student account to submit ODs, approve requests, or mark <strong>Meet / No</strong> decisions.
-            </span>
-          </div>
-        )}
-
-        {/* Summary Stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 14, marginBottom: 24 }}>
-          <div className="card" style={{ padding: '14px 18px' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>Total ODs</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--color-text)', marginTop: 4 }}>{stats.total || 0}</div>
-          </div>
-          <div className="card" style={{ padding: '14px 18px' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>Pending Teacher</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--color-text)', marginTop: 4 }}>{stats.pending_advisor || 0}</div>
-          </div>
-          <div className="card" style={{ padding: '14px 18px' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>Sent to Admin</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--color-green)', marginTop: 4 }}>{stats.approved_by_advisor || 0}</div>
-          </div>
-          <div className="card" style={{ padding: '14px 18px' }}>
-            <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>HOD: Meet / No</div>
-            <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--color-text)', marginTop: 4 }}>
-              {stats.hod_meet || 0} / {stats.hod_no || 0}
-            </div>
-          </div>
         </div>
 
         {/* Tabs */}
@@ -442,11 +389,11 @@ export default function OdSection() {
         </div>
 
         {/* STUDENT FORM TEAM / ADVISOR APPLY OD FORM */}
-        {(activeTab === 'request' || activeTab === 'apply_od') && (
+        {isStudent && activeTab === 'request' && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20 }}>
             <form onSubmit={handleSubmitOd} className="card" style={{ padding: 24 }}>
               <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--color-text)', marginBottom: 16 }}>
-                {isStudent ? 'New OD Request' : `Apply OD with Date (${user?.advising_class || 'Class'})`}
+                New OD Request
               </h2>
 
               {!individual && <div className="form-group">
@@ -657,52 +604,10 @@ export default function OdSection() {
         {(activeTab === 'my_requests' || activeTab === 'requests' || activeTab === 'hod_review') && (
           <div>
             <OdReviews user={user} />
-            {(isFullAdmin || isAdvisor) && (
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-                {(isFullAdmin
-                  ? [
-                      { id: 'hod_pending', label: `Pending HOD Review (${stats.hod_pending || 0})` },
-                      { id: 'meet', label: `Meet HOD (${stats.hod_meet || 0})` },
-                      { id: 'no', label: `No (Cleared) (${stats.hod_no || 0})` },
-                      { id: 'pending_advisor', label: `Pending Teacher (${stats.pending_advisor || 0})` },
-                      { id: 'all', label: `All (${requests.length})` },
-                    ]
-                  : [
-                      { id: 'all', label: `All (${requests.length})` },
-                      { id: 'pending_advisor', label: `Pending My Approval (${stats.pending_advisor || 0})` },
-                      { id: 'hod_pending', label: `With HOD (${stats.hod_pending || 0})` },
-                      { id: 'meet', label: `Meet HOD (${stats.hod_meet || 0})` },
-                      { id: 'no', label: `No (Cleared) (${stats.hod_no || 0})` },
-                    ]
-                ).map(f => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    className={`btn btn-sm ${statusFilter === f.id ? 'btn-primary' : 'btn-secondary'}`}
-                    onClick={() => {
-                      hasPickedFilterRef.current = true;
-                      setStatusFilter(f.id);
-                    }}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {loading ? (
-              <div className="loading-screen"><div className="spinner" /></div>
-            ) : filteredRequests.length === 0 ? (
-              <div className="empty-state card" style={{ padding: 40 }}>
-                <CalendarCheck size={42} color="var(--color-green)" style={{ opacity: 0.6, marginBottom: 12 }} />
-                <h3>No team OD requests found</h3>
-                <p style={{ color: 'var(--color-text-muted)' }}>
-                  {isStudent ? 'Create a team OD request to send to your class advisor.' : 'No OD records match this filter.'}
-                </p>
-              </div>
-            ) : (
+            {!loading && requests.length > 0 && <details className="od-history">
+              <summary>Team requests ({requests.length})</summary>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                {filteredRequests.map(reqItem => {
+                {requests.map(reqItem => {
                   const sBadge = STATUS_BADGE[reqItem.status] || { label: reqItem.status, cls: 'badge-gold' };
                   const hBadge = HOD_BADGE[reqItem.hod_status] || HOD_BADGE.pending;
                   return (
@@ -764,7 +669,7 @@ export default function OdSection() {
                       )}
 
                       {/* Advisor / HOD Approval Controls for Pending Teacher ODs */}
-                      {(isAdvisor || isFullAdmin) && reqItem.status === 'pending_advisor' && (
+                      {isAdvisor && reqItem.status === 'pending_advisor' && (
                         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', paddingTop: 12, borderTop: '1px solid var(--border)' }}>
                           <input
                             className="form-input"
@@ -810,10 +715,10 @@ export default function OdSection() {
                               className="btn btn-sm btn-primary"
                               disabled={decisionLoadingId === reqItem.id}
                               onClick={() => handleHodDecision(reqItem, 'no')}
-                              title="Already met HOD after event — mark as No & notify teacher"
+                              title="Clear this request"
                               style={{ gap: 6 }}
                             >
-                              <UserCheck size={14} /> {decisionLoadingId === reqItem.id ? 'Updating…' : 'No'}
+                              <UserCheck size={14} /> {decisionLoadingId === reqItem.id ? 'Updating…' : 'Clear request'}
                             </button>
                           )}
                           {reqItem.hod_status !== 'meet' && (
@@ -822,10 +727,10 @@ export default function OdSection() {
                               className="btn btn-sm btn-danger"
                               disabled={decisionLoadingId === reqItem.id}
                               onClick={() => handleHodDecision(reqItem, 'meet')}
-                              title="Did not meet HOD — mark as Meet & notify teacher"
+                              title="Request a meeting"
                               style={{ gap: 6 }}
                             >
-                              <AlertCircle size={14} /> {decisionLoadingId === reqItem.id ? 'Updating…' : 'Meet'}
+                              <AlertCircle size={14} /> {decisionLoadingId === reqItem.id ? 'Updating…' : 'Request meeting'}
                             </button>
                           )}
                           {(reqItem.hod_status === 'meet' || reqItem.hod_status === 'no') && (
@@ -839,11 +744,10 @@ export default function OdSection() {
                   );
                 })}
               </div>
-            )}
+            </details>}
           </div>
         )}
 
-        {/* NOTIFICATIONS TAB */}
         {activeTab === 'notifications' && (
           <div className="card" style={{ padding: 24 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 16 }}>
@@ -896,14 +800,14 @@ export default function OdSection() {
                         {new Date(n.created_at).toLocaleString()}
                       </div>
                     </div>
-                    {isFullAdmin && (n.related_id || n.od_request_id) && (
+                    {!isStudent && (n.related_id || n.od_request_id) && (
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"
                         onClick={(e) => {
                           e.stopPropagation();
                           if (!n.is_read) handleMarkRead(n.id);
-                          switchTab('hod_review');
+                          switchTab(isAdvisor ? 'requests' : 'hod_review');
                         }}
                       >
                         Review OD

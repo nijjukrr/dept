@@ -1,3 +1,4 @@
+import { notifyReviewers } from './demoNotifications';
 export const roster = ['Ari','Bea','Cleo','Dara','Eli'].flatMap(first =>
   ['Aster','Brook','Cloud','Dale','Elm'].map(last => first + ' ' + last)
 ).map((name,index) => ({
@@ -25,18 +26,18 @@ export function demoOD(config) {
   if (config.method === 'get' && row && file === 'proof') {
     return new Blob([Uint8Array.from(atob(row.proof), c => c.charCodeAt(0))], {type:'application/pdf'});
   }
-  if (config.method === 'post' && ['student','advisor'].includes(role)) {
+  if (config.method === 'post' && role === 'student') {
     const day = 86400000, today = Date.parse(new Date().toISOString().slice(0,10));
     const start = Date.parse(body.starts), end = Date.parse(body.ends);
     if (![body.event,body.institution,body.venue].every(s => s?.length >= 3 && /\p{L}.*\p{L}/u.test(s)) ||
         start < today+2*day || start > today+365*day || end < start || end-start > 6*day)
       throw Error('Enter the event, host and venue. Apply 2–365 days ahead for up to seven days.');
     if (visible.some(r => r.event === body.event && r.starts === body.starts)) throw Error('This request already exists.');
-    const lead = role === 'student' ? student : roster.find(s=>s.user_id === body.members?.[0]?.user_id);
-    if (!lead) throw Error('Select a student for this request.');
+    const lead = student;
     const next = {...body,id:crypto.randomUUID(),student_name:lead.name,roll_no:lead.roll_no,
-      section:student.class,batch:student.batch,status:role === 'advisor' ? 'Pending HOD' : 'Pending advisor'};
+      section:student.class,batch:student.batch,status:'Pending advisor'};
     sessionStorage.setItem(store,JSON.stringify([next,...rows]));
+    notifyReviewers(next);
     return next;
   }
   if (config.method === 'patch' && row) {

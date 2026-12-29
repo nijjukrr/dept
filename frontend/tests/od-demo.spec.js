@@ -34,12 +34,18 @@ for (const team of [false,true]) test((team ? 'team' : 'individual') + ' student
   await expect(page.getByText('Pending advisor',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Logout'}).click();
   await page.getByRole('button',{name:'Advisor demo'}).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await page.getByRole('button',{name:'Notifications',exact:true}).first().click();
+  await expect(page.getByText('New OD request',{exact:true}).first()).toBeVisible();
+  await page.getByRole('button',{name:'Notifications',exact:true}).first().click();
+  await expect(page).toHaveURL(/\/$/);
   await page.locator('a[href="/od"]:visible').first().click();
   await page.getByText('Approve and forward').click();
   await page.getByRole('button',{name:'Logout'}).click();
   await page.getByRole('button',{name:'HOD demo'}).click();
-  await expect(page).toHaveURL(/\/admin$/);
+  await page.getByRole('button',{name:'Notifications',exact:true}).first().click();
+  await expect(page.getByText('New OD request',{exact:true}).first()).toBeVisible();
+  await page.getByRole('button',{name:'Notifications',exact:true}).first().click();
+  await expect(page).toHaveURL(/\/$/);
   await page.locator('a[href="/od"]:visible').first().click();
   await page.getByRole('button',{name:'Approve',exact:true}).click();
   for(const [label,ext] of [['Download OD letter (PDF)','.pdf'],['Download approved OD attendance report','.csv']]){

@@ -99,7 +99,7 @@ export default function Login() {
               )}
 
               <nav aria-label="Fictional OD demo" style={{display:'flex',flexWrap:'wrap',gap:8,marginBottom:20}}>
-                {['Student','Advisor','HOD'].map(role=><button className="btn btn-secondary" type="button" key={role} onClick={() => { enterDemo(role.toLowerCase()); navigate(role === 'Student' ? '/' : '/admin', { replace: true }); }}>{role} demo</button>)}
+                {['Student','Advisor','HOD'].map(role=><button className="btn btn-secondary" type="button" key={role} onClick={() => { enterDemo(role.toLowerCase()); navigate('/', { replace: true }); }}>{role} demo</button>)}
               </nav>
               <form onSubmit={handleSubmit} className="auth-07-form">
                 <div className="auth-07-field">

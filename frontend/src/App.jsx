@@ -32,22 +32,7 @@ const ThemeSettings = lazyWithPreload(() => import('./pages/ThemeSettings'));
 const OdSection = lazyWithPreload(() => import('./pages/OdSection'));
 const PlacementPrep = lazyWithPreload(() => import('./pages/PlacementPrep'));
 
-const priorityPreloads = [Login, Leaderboard, Updates, OdSection, Platforms];
-if (showPlacementPrep) priorityPreloads.push(PlacementPrep);
-const backgroundPreloads = [Landing, Profile, Students, Teams, Admin, Approvals, EditProfile, ThemeSettings];
-
-function preloadRoutes(routes) {
-  routes.forEach((route) => {
-    if (route?.preload) route.preload();
-  });
-}
-
-preloadRoutes(priorityPreloads);
-
-if (typeof window !== 'undefined') {
-  const schedule = window.requestIdleCallback || ((cb) => window.setTimeout(cb, 1500));
-  schedule(() => preloadRoutes(backgroundPreloads));
-}
+const Publish = lazyWithPreload(() => import('./pages/Publish'));
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -110,6 +95,7 @@ function AppContent() {
           <Route path="/profile/:id" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/edit-profile" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
           <Route path="/theme" element={<ProtectedRoute><ThemeSettings /></ProtectedRoute>} />
+          <Route path="/publish" element={<StaffOnlyRoute><Publish /></StaffOnlyRoute>} />
           <Route path="/admin" element={<StaffOnlyRoute><Admin /></StaffOnlyRoute>} />
           <Route path="/approvals" element={<StaffOnlyRoute><Navigate to="/admin?tab=approvals" replace /></StaffOnlyRoute>} />
           <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />

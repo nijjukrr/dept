@@ -1,3 +1,5 @@
+import { demoStudent } from './demoStudent';
+import { demoNotifications } from './demoNotifications';
 import axios from 'axios';
 import { demoUpdates } from './demoUpdates';
 
@@ -16,6 +18,18 @@ client.interceptors.request.use((config) => {
     }
     config.adapter = async () => {
       const path = String(config.url || '');
+      if (path === '/campus-events') {
+        const key = 'demo-campus-events';
+        const posts = JSON.parse(sessionStorage.getItem(key) || '[]');
+        const role = sessionStorage.getItem('SIET_demo_role');
+        if (config.method === 'get') return {data:posts,status:200,headers:{},config};
+        if (config.method === 'post' && ['advisor','hod'].includes(role)) {
+          const post = {...JSON.parse(config.data),id:crypto.randomUUID(),scope:role==='hod'?'Department':'Class'};
+          sessionStorage.setItem(key,JSON.stringify([post,...posts]));
+          return {data:post,status:201,headers:{},config};
+        }
+        throw Error('Staff access required.');
+      }
       if (path === '/timeline') {
         const role = sessionStorage.getItem('SIET_demo_role');
         const key = 'inceptron-demo-schedules';
@@ -29,7 +43,7 @@ client.interceptors.request.use((config) => {
         }
         throw Error('Staff access required.');
       }
-      const od = demoUpdates(config) ?? demoOD(config);
+      const od = demoStudent(config) ?? demoNotifications(config) ?? demoUpdates(config) ?? demoOD(config);
       if (od !== undefined) return { data: od, status: 200, headers: {}, config };
       if ((config.method || 'get').toLowerCase() !== 'get') {
         const error = new Error('This action is available with a college account. You can submit and review OD requests in this demo.');

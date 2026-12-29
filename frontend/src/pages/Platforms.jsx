@@ -221,6 +221,13 @@ function DifficultyBarChart({ platforms }) {
 export default function Platforms() {
   const { user } = useAuth();
   const { requestUndoableDelete } = useUndoableDelete();
+  const temporary = sessionStorage.getItem('SIET_demo_role') === 'student';
+  useEffect(()=>{
+    if (!temporary) return;
+    const refresh = () => client.get('/platforms').then(res=>setPlatforms(res.data.platforms));
+    window.addEventListener('demo-expired',refresh);
+    return ()=>window.removeEventListener('demo-expired',refresh);
+  },[temporary]);
   const isLocalPortal = user?.id === 'local-portal';
   const isNonStudent = Boolean(user && !isLocalPortal && (user.is_admin || user.role === 'admin' || user.role === 'faculty'));
 
@@ -305,7 +312,7 @@ export default function Platforms() {
       setLoading(false);
 
       // Auto-sync stale platforms
-      if (!isNonStudent && !autoSyncRan.current) {
+      if (!temporary && !isNonStudent && !autoSyncRan.current) {
         autoSyncRan.current = true;
 
         const staleCodes = fetchedPlatforms.filter(p => {
@@ -410,10 +417,10 @@ export default function Platforms() {
           geeksforgeeks: 'GeeksforGeeks',
           hackerrank: 'HackerRank'
         };
-        showToast(`Successfully connected ${platformNames[connectPlatformCode] || connectPlatformCode} handle @${resData.connection.handle}! 🎉`);
+        showToast(temporary ? 'Demo profile linked for 5 minutes.' : `Successfully connected ${platformNames[connectPlatformCode] || connectPlatformCode} handle @${resData.connection.handle}! 🎉`);
       }
     } catch (err) {
-      const msg = err.response?.data?.error || `Failed to connect ${connectPlatformCode} handle.`;
+      const msg = err.response?.data?.error || err.message || `Failed to connect ${connectPlatformCode} handle.`;
       setConnectError(msg);
       showToast(msg, 'error');
     } finally {
@@ -807,12 +814,12 @@ export default function Platforms() {
 
                   {!isNonStudent && (
                     <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', paddingTop: 10, borderTop: '1px solid var(--color-border)' }}>
-                      <RunActionButton
+                      {!temporary && <RunActionButton
                         onStart={() => handleSync('codeforces')}
                         disabled={syncingMap.codeforces}
                         idleText="Sync"
                         doneText="Synced"
-                      />
+                      />}
                       <button
                         type="button"
                         className="btn btn-ghost btn-xs"
@@ -953,12 +960,12 @@ export default function Platforms() {
 
                   {!isNonStudent && (
                     <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', paddingTop: 10, borderTop: '1px solid var(--color-border)' }}>
-                      <RunActionButton
+                      {!temporary && <RunActionButton
                         onStart={() => handleSync('leetcode')}
                         disabled={syncingMap.leetcode}
                         idleText="Sync"
                         doneText="Synced"
-                      />
+                      />}
                       <button
                         type="button"
                         className="btn btn-ghost btn-xs"
@@ -1099,12 +1106,12 @@ export default function Platforms() {
 
                   {!isNonStudent && (
                     <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', paddingTop: 10, borderTop: '1px solid var(--color-border)' }}>
-                      <RunActionButton
+                      {!temporary && <RunActionButton
                         onStart={() => handleSync('geeksforgeeks')}
                         disabled={syncingMap.geeksforgeeks}
                         idleText="Sync"
                         doneText="Synced"
-                      />
+                      />}
                       <button
                         type="button"
                         className="btn btn-ghost btn-xs"
@@ -1248,12 +1255,12 @@ export default function Platforms() {
 
                   {!isNonStudent && (
                     <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', paddingTop: 10, borderTop: '1px solid var(--color-border)' }}>
-                      <RunActionButton
+                      {!temporary && <RunActionButton
                         onStart={() => handleSync('hackerrank')}
                         disabled={syncingMap.hackerrank}
                         idleText="Sync"
                         doneText="Synced"
-                      />
+                      />}
                       <button
                         type="button"
                         className="btn btn-ghost btn-xs"
@@ -1378,6 +1385,7 @@ export default function Platforms() {
               </div>
             )}
 
+            {temporary && <p role="note" className="card" style={{padding:14,marginBottom:14}}>Temporary demo account. Your profile link clears after 5 minutes or on reload. Live stats and verification require a college account.</p>}
             <form onSubmit={handleConnectSubmit}>
               <div className="form-group" style={{ marginBottom: 16 }}>
                 <label className="form-label" style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>

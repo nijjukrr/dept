@@ -43,17 +43,41 @@ export default function OdReviews({user}) {
     const blob=(await client.get(endpoint+'/'+row.id+'/proof',{responseType:'blob'})).data;
     saveFile(blob,'invitation.pdf');
   });}
-  const visible=rows;
-  const approved=rows.filter(r=>r.status==='Approved');
-  if (!rows.length && !error) return null;
-  return <section className="od-reviews"><h2>{demo ? 'OD requests' : 'Individual OD requests'}</h2>
+  const [filter,setFilter] = useState('All');
+  const [search,setSearch] = useState('');
+  const waiting = role === 'advisor' ? ['Pending advisor'] : role === 'hod' ? ['Pending HOD','Meet HOD'] : ['Pending advisor','Pending HOD','Meet HOD'];
+  const groups = {
+    All: rows,
+    [role === 'student' ? 'In review' : 'Needs my review']: rows.filter(r=>waiting.includes(r.status)),
+    Approved: rows.filter(r=>r.status==='Approved')
+  };
+  const visible = (groups[filter] || rows).filter(r=>
+    [r.student_name,r.event,r.roll_no,r.team_name,r.section].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+  const date = value => new Date(value).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+  return <section className="od-reviews">
+    <div className="od-counts">
+      {Object.entries(groups).map(([key,items])=><button key={key} aria-pressed={key===filter} onClick={()=>setFilter(key)}>
+        <span>{key}</span><strong>{items.length}</strong>
+      </button>)}
+    </div>
+    <div className="od-tools">
+      <input className="form-input" type="search" placeholder="Search by event, student or roll number" value={search} onChange={e=>setSearch(e.target.value)}/>
+      {role!=='student' && groups.Approved.length>0 && <button className="btn btn-secondary" onClick={()=>report(groups.Approved)}>Download approved OD attendance report</button>}
+    </div>
     {error && <p role="alert">{error}</p>}
-    {role!=='student' && <button className="btn btn-secondary" disabled={!approved.length} onClick={()=>report(approved)}>Download approved OD attendance report</button>}
-    {!visible.length && <p>No applications yet.</p>}
-    {visible.map(r=><article className="card" key={r.id}><strong>{r.event}</strong>{r.team_name && <p>{r.team_name}</p>}{r.members?.length > 1 && <p>{r.members.map(m=>m.name).join(', ')}</p>}{r.remarks && <p>{r.remarks}</p>}<p>{r.student_name} · {r.roll_no} · {r.section}</p><p>{r.institution} · {r.venue} · {r.starts} to {r.ends}</p><b>{r.status}</b><div>
+    {!visible.length && !error && <p className="card od-empty">{rows.length ? 'No requests match this view.' : 'No OD applications yet.'}</p>}
+    {visible.map(r=><article className="card" key={r.id}>
+      <header><h3>{r.event}</h3><b className="badge badge-green">{r.status}</b></header>
+      <p>{r.student_name} · {r.roll_no} · {r.section}</p>
+      <p>{r.institution} · {r.venue}</p>
+      <time>{date(r.starts)}{r.ends !== r.starts && ' – '+date(r.ends)}</time>
+      {r.team_name && <p>{r.team_name}</p>}
+      {r.members?.length > 1 && <p>{r.members.map(m=>m.name).join(', ')}</p>}
+      {r.remarks && <p>{r.remarks}</p>}
+      <div>
       <button className="btn btn-secondary btn-sm" disabled={busy} onClick={()=>proof(r)}>Download proof</button>
-      {role==='advisor'&&r.status==='Pending advisor'&&<><button className="btn btn-secondary btn-sm" disabled={busy} onClick={()=>decide(r,'Pending HOD')}>Approve and forward</button><button className="btn btn-secondary btn-sm" disabled={busy} onClick={()=>decide(r,'Rejected')}>Reject</button></>}
-      {role==='hod'&&['Pending HOD','Meet HOD'].includes(r.status)&&['Approved','Rejected',...(r.status==='Pending HOD'?['Meet HOD']:[])].map(s=><button className="btn btn-secondary btn-sm" disabled={busy} key={s} onClick={()=>decide(r,s)}>{s==='Approved'?'Approve':s==='Rejected'?'Reject':s}</button>)}
+      {role==='advisor'&&r.status==='Pending advisor'&&<><button className="btn btn-primary btn-sm" disabled={busy} onClick={()=>decide(r,'Pending HOD')}>Approve and forward</button><button className="btn btn-secondary btn-sm" disabled={busy} onClick={()=>decide(r,'Rejected')}>Reject</button></>}
+      {role==='hod'&&['Pending HOD','Meet HOD'].includes(r.status)&&['Approved','Rejected',...(r.status==='Pending HOD'?['Meet HOD']:[])].map(s=><button className={s==='Approved'?'btn btn-primary btn-sm':'btn btn-secondary btn-sm'} disabled={busy} key={s} onClick={()=>decide(r,s)}>{s==='Approved'?'Approve':s==='Rejected'?'Reject':s}</button>)}
       {r.status==='Approved'&&<button className="btn btn-secondary btn-sm" onClick={()=>action(()=>letter(r,demo))}>Download OD letter (PDF)</button>}
     </div></article>)}
   </section>;
