@@ -20,7 +20,15 @@ for (const team of [false,true]) test((team ? 'team' : 'individual') + ' student
   await page.locator('input[type=date]').last().fill(day);
   const {jsPDF}=await import('jspdf');
   const doc=new jsPDF();doc.text('Fictional invitation',20,20);
-  if (team) await page.getByRole('button',{name:'Use sample invitation'}).click();
+  if (team) {
+    await page.locator('input[type=date]').last().fill(new Date(Date.parse(day)+8*86400000).toISOString().slice(0,10));
+    await expect(page.getByRole('alert')).toContainText('seven days maximum');
+    await page.locator('input[type=date]').last().fill(day);
+    await page.locator('input[type=file]').setInputFiles({name:'original.pdf',mimeType:'application/pdf',buffer:Buffer.from(doc.output('arraybuffer'))});
+    await page.getByRole('button',{name:'Use sample invitation'}).click();
+    await expect(page.getByRole('status').filter({hasText:'Attached: sample-invitation.pdf'})).toBeVisible();
+    expect(await page.locator('input[type=file]').evaluate(input=>input.files[0].name)).toBe('sample-invitation.pdf');
+  }
   else await page.locator('input[type=file]').setInputFiles({name:'invitation.pdf',mimeType:'application/pdf',buffer:Buffer.from(doc.output('arraybuffer'))});
   await page.getByText('Send OD Request to Teacher').click();
   await expect(page.getByText('Pending advisor',{exact:true})).toBeVisible();

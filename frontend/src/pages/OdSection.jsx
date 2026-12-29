@@ -21,6 +21,10 @@ const STATUS_BADGE = {
   rejected_by_advisor: { label: 'Rejected by Teacher', cls: 'badge-red' },
 };
 
+function offsetDate(day, offset) {
+  return new Date(Date.parse(day) + offset * 86400000).toISOString().slice(0, 10);
+}
+
 export default function OdSection() {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -63,11 +67,21 @@ export default function OdSection() {
   const [remarks, setRemarks] = useState('');
   const [selectedMembers, setSelectedMembers] = useState([]);
   const [preparingProof,setPreparingProof] = useState(false);
+  const fileInput = useRef(null);
   const [proof,setProof] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const demo = Boolean(sessionStorage.getItem('SIET_demo_role'));
   const individual = isStudent && selectedMembers.length === 1;
+  const limitedDates = individual || demo;
+  const today = new Date().toISOString().slice(0,10);
+  const earliest = offsetDate(today, 2);
+  const latest = offsetDate(today, 365);
+  const lastDay = startDate ? offsetDate(startDate, 6) : undefined;
+  const dateError = !limitedDates ? '' :
+    startDate && (startDate < earliest || startDate > latest) ? 'Choose a start date between ' + earliest + ' and ' + latest + '.' :
+    startDate && endDate && (endDate < startDate || endDate > lastDay) ? 'Choose an end date between ' + startDate + ' and ' + lastDay + ' (seven days maximum).' : '';
+
 
   // Admin / Advisor filters and remark state
   const [statusFilter, setStatusFilter] = useState(isFullAdmin ? 'hod_pending' : 'all');
@@ -483,6 +497,9 @@ export default function OdSection() {
                   <input
                     type="date"
                     className="form-input"
+                    min={limitedDates ? earliest : undefined}
+                    max={limitedDates ? latest : undefined}
+                    aria-describedby="od-date-help"
                     value={startDate}
                     onChange={e => setStartDate(e.target.value)}
                     required
@@ -495,21 +512,31 @@ export default function OdSection() {
                     className="form-input"
                     value={endDate}
                     min={startDate}
+                    max={limitedDates ? lastDay : undefined}
+                    aria-describedby="od-date-help"
                     onChange={e => setEndDate(e.target.value)}
                   />
                 </div>
               </div>
 
+              {limitedDates && <p id="od-date-help" role={dateError ? 'alert' : undefined}>
+                {dateError || 'Apply 2–365 days in advance. Each OD can cover up to seven days.'}
+              </p>}
               <div className="form-group">
                 {(individual || demo) && <label className="form-label">Invitation or brochure (PDF, up to 1 MB)
-                  <input className="form-input" type="file" accept="application/pdf" required={!proof} onChange={e=>setProof(e.target.files[0])} /></label>}
+                  <input className="form-input" type="file" ref={fileInput} disabled={preparingProof} accept="application/pdf" required={!proof} onChange={e=>setProof(e.target.files[0])} /></label>}
                 {demo && <button type="button" className="btn btn-secondary btn-sm" disabled={preparingProof} onClick={async () => {
                   setPreparingProof(true);
                   try {
                   const {jsPDF} = await import('jspdf');
                   const pdf = new jsPDF();
                   pdf.text('Sample invitation for an on-duty application',20,25);
-                  setProof(new File([pdf.output('arraybuffer')],'sample-invitation.pdf',{type:'application/pdf'}));
+                  const sample = new File([pdf.output('arraybuffer')],'sample-invitation.pdf',{type:'application/pdf'});
+                  const selection = new DataTransfer();
+                  selection.items.add(sample);
+                  if (!fileInput.current) return;
+                  fileInput.current.files = selection.files;
+                  setProof(sample);
                   } catch { showToast('Could not prepare the sample. Try again or attach a PDF.','error'); } finally { setPreparingProof(false); }
                 }}>Use sample invitation</button>}
                 {demo && proof && <p role="status">Attached: {proof.name}</p>}
