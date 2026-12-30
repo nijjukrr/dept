@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 test.use({ viewport: { width: 1440, height: 1020 }, actionTimeout: 12000 });
 const btn = (page, name) => page.getByRole('button', { name, exact: true }).first();
@@ -11,6 +12,127 @@ async function login(page, role) {
   await expect(page.locator('.lp-hero')).toBeVisible();
 }
 const open = (page) => page.locator('.lp-ctas a[href="/attendance"]').click();
+async function download(page, label) {
+  const ready = page.waitForEvent('download', { timeout: 15000 });
+  await btn(page, label).click();
+  const file = await ready;
+  expect(await file.failure()).toBeNull();
+  return readFile(await file.path());
+}
+
+async function pdfText(bytes) {
+  const { getDocument } = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const task = getDocument({ data: new Uint8Array(bytes), useSystemFonts: true });
+  try {
+    const doc = await task.promise;
+    const pages = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const content = await (await doc.getPage(i)).getTextContent();
+      pages.push(content.items.map(item => item.str).join(' '));
+    }
+    return pages.join(' ');
+  } finally {
+    await task.destroy();
+  }
+}
+
+test('approved team OD credits both members and matches the student letter and HOD downloads', async ({ page }) => {
+  const failures = [];
+  page.on('pageerror', error => failures.push(error.message));
+  page.on('request', req => {
+    if (new URL(req.url()).pathname.startsWith('/api/')) failures.push(new URL(req.url()).pathname);
+  });
+  const click = name => btn(page, name).click();
+  async function notification(title) {
+    await click('Notifications');
+    await page.getByText(title, { exact: true }).first().click();
+  }
+  await login(page, 'Student');
+  await page.locator('.lp-ctas a[href="/od"]').click();
+  await page.getByPlaceholder('Search students by name or roll no...').fill('DEMO002');
+  await click('+ Add');
+  await page.getByPlaceholder('e.g. Smart India Hackathon Finals').fill('Campus Tech Forum');
+  await page.getByPlaceholder('e.g. PSG Tech').fill('Example Institute');
+  await page.getByPlaceholder('e.g. Coimbatore').fill('Auditorium');
+  for (const field of await page.locator('input[type=date]').all()) await field.fill('2027-01-19');
+  await click('Use sample invitation');
+  await page.getByText('Send OD Request to Teacher').click();
+  await expect(page.getByText('Pending advisor', { exact: true })).toBeVisible();
+
+  await login(page, 'Advisor');
+  await notification('New OD request');
+  const proof = await download(page, 'Download proof');
+  expect(proof.subarray(0, 5).toString()).toBe('%PDF-');
+  await click('Approve and forward');
+  await expect(page.getByText('Pending HOD', { exact: true })).toBeVisible();
+  await login(page, 'HOD');
+  await notification('OD ready for review');
+  expect((await download(page, 'Download proof')).equals(proof)).toBe(true);
+  await click('Approve');
+  const approved = (await download(page, 'Download approved OD attendance report')).toString();
+  expect(approved.split('\r\n')).toHaveLength(3);
+  await login(page, 'Student');
+  await notification('OD · Approved');
+  const letter = await pdfText(await download(page, 'Download OD letter (PDF)'));
+  for (const text of ['DEMO001', 'DEMO002', 'Campus Tech Forum', '2027-01-19']) {
+    expect(approved).toContain(text);
+    expect(letter).toContain(text);
+  }
+
+  await page.clock.setFixedTime(new Date('2027-01-19T04:00:00Z'));
+  await login(page, 'Advisor');
+  await open(page);
+  for (const name of ['Ari Aster', 'Ari Brook']) {
+    await expect(page.getByLabel('Select ' + name)).toBeDisabled();
+    await expect(page.locator('.att-row').filter({ hasText: name })).toContainText('Approved OD');
+  }
+  await page.getByLabel('Select Ari Cloud').check();
+  await click('Mark as Absent (1)');
+  await click('Mark remaining present');
+  await expect(page.locator('.att-metrics strong')).toHaveText(['22', '1', '2']);
+  await click('Review attendance');
+  await click('Confirm submission');
+  await expect(page.getByText('Attendance submitted.')).toBeVisible();
+  await login(page, 'Student');
+  await open(page);
+  await expect(page.locator('.att-ring')).toHaveText('100%');
+  await expect(page.locator('.att-duo .att-metrics strong')).toHaveText(['0', '0', '1', '13 left']);
+  await click('Notifications');
+  await expect(page.getByText('Marked absent', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button').filter({hasText: 'OD · Approved'}).first()).toContainText('Seen');
+  await click('Notifications');
+
+  await login(page, 'HOD');
+  await open(page);
+  await page.getByLabel('Report type').selectOption('Daily');
+  await page.getByLabel('File format').selectOption('csv');
+  const report = () => download(page, 'Download Attendance Report');
+  const rows = (await report()).toString().split('\r\n').slice(7);
+  expect(rows).toHaveLength(25);
+  expect(rows.filter(row => row.includes('"Approved OD"'))).toHaveLength(2);
+  expect(rows.filter(row => row.includes('"Absent"'))).toHaveLength(1);
+  expect(rows.filter(row => row.includes('"Present"'))).toHaveLength(22);
+  await click('Absent today');
+  await expect(page.locator('.att-wide tbody tr')).toHaveCount(1);
+  await expect(page.locator('.att-wide tbody tr')).toContainText('DEMO003');
+  await expect(page.getByLabel('Report type')).toHaveValue('Daily');
+  await expect(page.getByLabel('File format')).toHaveValue('csv');
+  expect((await report()).toString().split('\r\n').slice(7)).toEqual([rows[2]]);
+  await page.getByLabel('File format').selectOption('pdf');
+  const pdf = await pdfText(await report());
+  expect(pdf).toContain('DEMO003');
+  expect(pdf).not.toContain('DEMO001');
+  await page.getByLabel('File format').selectOption('xlsx');
+  const { default: Excel } = await import('exceljs');
+  const book = new Excel.Workbook();
+  await book.xlsx.load(await report());
+  const sheet = book.worksheets[0];
+  expect(sheet.rowCount).toBe(8);
+  expect(sheet.getCell('B8').value).toBe('DEMO003');
+  expect(sheet.getCell('H8').value).toBe(1);
+  expect(sheet.getCell('M8').value).toBe('Absent');
+  expect(failures).toEqual([]);
+});
 async function shot(page, file) {
   if (process.env.ATT_SHOTS) {
     await page.evaluate(() => document.fonts.ready);

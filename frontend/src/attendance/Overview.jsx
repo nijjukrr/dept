@@ -3,9 +3,7 @@ import { Wait, Metrics, Select, Trend } from './common';
 import { api, useLoad, quick, risks, reports, rate, dateText, kinds, today, working } from './data';
 import History from './History';
 
-function Download({ filters, individual }) {
-  const [report, choose] = useState(individual ? 'Individual' : 'Semester'),
-    [format, type] = useState('pdf');
+function Download({ filters, report, setReport, format, setFormat }) {
   const [busy, lock] = useState(false),
     [error, fail] = useState('');
   async function download() {
@@ -26,19 +24,19 @@ function Download({ filters, individual }) {
   }
   return (
     <div className="att-line">
-      {!individual && (
+      {report !== 'Individual' && (
         <Select
           label="Report type"
           value={report}
           options={reports.filter((r) => r !== 'Individual')}
-          onChange={choose}
+          onChange={setReport}
         />
       )}
       <Select
         label="File format"
         options={['pdf', 'csv', 'xlsx'].map((f) => [f, f.toUpperCase()])}
         value={format}
-        onChange={type}
+        onChange={setFormat}
       />
       <button className="btn btn-primary" onClick={download} disabled={busy}>
         {busy ? 'Generating…' : 'Download Attendance Report'}
@@ -47,7 +45,7 @@ function Download({ filters, individual }) {
     </div>
   );
 }
-export default function Overview({ term, head, section, date, revision, open }) {
+export default function Overview({ term, head, section, date, revision, open, exportOptions }) {
   const [filters, set] = useState({ page: 1, quick: quick[0] });
   const [detail, show] = useState('');
   const params = { ...filters, term: term.id, date, section: section || undefined };
@@ -267,7 +265,7 @@ export default function Overview({ term, head, section, date, revision, open }) 
                   Daily, weekly and monthly reports use the date selected above, within the filters. Use View
                   details for individual exports.
                 </p>
-                <Download filters={params} />
+                <Download filters={params} {...exportOptions} />
               </>
             )}
           </section>
@@ -348,7 +346,14 @@ export default function Overview({ term, head, section, date, revision, open }) 
               <button className="btn btn-secondary" onClick={() => show('')}>
                 Close details
               </button>
-              {head && <Download individual filters={{ ...params, student: detail }} />}
+              {head && (
+                <Download
+                  filters={{ ...params, student: detail }}
+                  report="Individual"
+                  format={exportOptions.format}
+                  setFormat={exportOptions.setFormat}
+                />
+              )}
               <History student={detail} term={term} revision={revision} />
             </dialog>
           )}

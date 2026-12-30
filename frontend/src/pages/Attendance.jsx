@@ -20,6 +20,9 @@ function Workspace({ link }) {
   const [revision, bump] = useState(0),
     [message, notify] = useState('');
   const [id, choose] = useState(link);
+  // Filters and section changes remount the report controls while results load.
+  const [report, setReport] = useState('Semester');
+  const [format, setFormat] = useState('pdf');
   const [selectedDate, change] = useState(null),
     [section, pick] = useState(''),
     [view, tab] = useState('');
@@ -153,7 +156,11 @@ function Workspace({ link }) {
           (student ? (
             <History term={term} student={user.id} revision={revision} />
           ) : active === 'Analytics' ? (
-            <Overview key={term.id + current} {...props} />
+            <Overview
+              key={term.id + current}
+              {...props}
+              exportOptions={{ report, setReport, format, setFormat }}
+            />
           ) : active === 'Daily register' ? (
             current && date ? (
               <Register key={term.id + current + date} {...props} />
