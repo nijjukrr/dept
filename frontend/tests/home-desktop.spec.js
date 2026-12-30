@@ -4,7 +4,7 @@ test.use({viewport:{width:1440,height:900}, reducedMotion:'no-preference'});
 
 test('home uses role headings and the cube rotates without interaction',async ({page})=>{
   await page.goto('/login');
-  for (const [role,heading] of [['Advisor','Teaching touches eternity'],['HOD','Guiding growth. Building leaders.'],['Student','Student Portal']]) {
+  for (const [role,heading] of [['Advisor','Teaching touches eternity'],['HOD','Guiding growth. Building leaders.'],['Student','Stay curious. Keep building.']]) {
     await page.getByRole('button',{name:role+' demo'}).click();
     await expect(page.locator('.lp-h1')).toHaveText(heading);
     if (role !== 'Student') await page.getByRole('button',{name:'Logout'}).click();

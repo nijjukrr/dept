@@ -86,7 +86,7 @@ export default function Landing() {
             </div>
             <div className="lp-hero-text">
               <span className="master-hero-index">SIET · COMPUTER SCIENCE &amp; ENGINEERING</span>
-              <h1 className="lp-h1">{student ? 'Student Portal' : hod ? 'Guiding growth. Building leaders.' : 'Teaching touches eternity'}</h1>
+              <h1 className="lp-h1">{student ? 'Stay curious. Keep building.' : hod ? 'Guiding growth. Building leaders.' : 'Teaching touches eternity'}</h1>
               <p className="lp-sub">{student ? 'Check your OD requests, semester dates and campus events.' : 'Review OD requests, verify achievements and manage semester dates.'}</p>
               <div className="lp-ctas">
                 {user?.role === 'student' ? (
