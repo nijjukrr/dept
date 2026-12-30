@@ -2,6 +2,31 @@ import {test,expect} from '@playwright/test';
 
 test.use({viewport:{width:1440,height:900}, reducedMotion:'no-preference'});
 
+test('all dashboard shortcuts form two equal rows without clipped labels', async ({page}) => {
+  await page.goto('/login');
+  for (const role of ['HOD', 'Advisor', 'Student']) {
+    await page.getByRole('button', {name: role + ' demo'}).click();
+    const shortcuts = page.locator('.lp-ctas a');
+    await expect(shortcuts).toHaveCount(4);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [1440, 1088, 900]) {
+      await page.setViewportSize({width, height: 900});
+      const boxes = await shortcuts.evaluateAll(links => links.map(link => ({
+        x: link.offsetLeft, y: link.offsetTop, w: link.offsetWidth, h: link.offsetHeight,
+        clipped: link.scrollWidth > link.clientWidth || link.scrollHeight > link.clientHeight,
+      })));
+      const [a, b, c, d] = boxes;
+      expect(boxes.every(box => Math.abs(box.w - a.w) <= 1 && box.h === a.h && !box.clipped)).toBe(true);
+      expect([a.x, b.x]).toEqual([c.x, d.x]);
+      expect([a.y, c.y]).toEqual([b.y, d.y]);
+      expect(b.x).toBeGreaterThan(a.x + a.w);
+      expect(c.y).toBeGreaterThan(a.y + a.h);
+    }
+    await page.setViewportSize({width:1440, height:900});
+    await page.getByRole('button', {name:'Logout'}).click();
+  }
+});
+
 test('home uses role headings and the cube rotates without interaction',async ({page})=>{
   await page.goto('/login');
   for (const [role,heading] of [['Advisor','Teaching touches eternity'],['HOD','Guiding growth. Building leaders.'],['Student','Stay curious. Keep building.']]) {

@@ -12,7 +12,7 @@ import AchieversCarousel from '../components/ui/achievers-carousel';
 import MarqueeSection from '../components/ui/marquee-section';
 import LearnersPhotoMarquee from '../components/ui/LearnersPhotoMarquee';
 import { CampusPosts } from '../components/CampusPosts';
-import { Users, Award, Trophy, Briefcase, Star, Zap, BookOpen, Rocket, Medal, CalendarCheck, ArrowUpRight, GraduationCap, FileSpreadsheet } from 'lucide-react';
+import { Users, Award, Trophy, Briefcase, Star, Zap, BookOpen, Rocket, Medal, CalendarCheck, ArrowUpRight, GraduationCap, FileSpreadsheet, ClipboardCheck, CalendarDays } from 'lucide-react';
 
 const RANK_ICONS = [
   <Medal size={18} color="#B45309" strokeWidth={2.5} style={{ display: 'inline' }} />,
@@ -93,16 +93,21 @@ export default function Landing() {
                 <AttendanceLink user={user} />
                 {user?.role === 'student' ? (
                   <>
-                    {showPlacementPrep && <Link to="/placement-prep" className="btn btn-primary btn-lg">Placement Prep</Link>}
-                    <Link to="/od" className="btn btn-primary btn-lg">OD Section</Link>
-                    <Link to="/updates?tab=internships" className="btn btn-primary btn-lg">Internships</Link>
-                    <Link to="/timeline" className="btn btn-primary btn-lg">Timeline</Link>
+                    {showPlacementPrep && <Link to="/placement-prep" className="btn btn-primary btn-lg"><Rocket size={17} aria-hidden="true" /> Placement Prep</Link>}
+                    <Link to="/od" className="btn btn-primary btn-lg"><ClipboardCheck size={17} aria-hidden="true" /> OD Section</Link>
+                    <Link to="/updates?tab=internships" className="btn btn-primary btn-lg"><Briefcase size={17} aria-hidden="true" /> Internships</Link>
+                    <Link to="/timeline" className="btn btn-primary btn-lg"><CalendarDays size={17} aria-hidden="true" /> Timeline</Link>
                   </>
                 ) : (
                   <>
-                    <Link to="/od" className="btn btn-primary btn-lg">{hod ? 'OD decisions' : 'Review OD requests'}</Link>
-                    <Link to="/timeline" className="btn btn-primary btn-lg">Publish semester plan</Link>
+                    <Link to="/od" className="btn btn-primary btn-lg">
+                      <ClipboardCheck size={17} aria-hidden="true" /> {hod ? 'OD decisions' : 'Review OD requests'}
+                    </Link>
+                    <Link to="/timeline" className="btn btn-primary btn-lg">
+                      <CalendarDays size={17} aria-hidden="true" /> Publish semester plan
+                    </Link>
                     <Link to={hod ? '/admin?tab=faculty' : '/admin?tab=approvals'} className="btn btn-primary btn-lg">
+                      {hod ? <Users size={17} aria-hidden="true" /> : <Award size={17} aria-hidden="true" />}
                       {hod ? 'Manage teachers' : 'Verify achievements'}
                     </Link>
                   </>
@@ -315,7 +320,6 @@ export default function Landing() {
         @media (max-width: 768px) {
           .lp-hero-inner { display: flex; flex-direction: column; text-align: center; gap: 32px; }
           .lp-hero-logo-col { flex: 0 0 180px; margin-left: 0; justify-content: center; }
-          .lp-ctas { justify-content: center; }
         }
 
 
@@ -349,7 +353,6 @@ export default function Landing() {
           max-width: 520px; line-height: 1.7; margin-bottom: 36px;
         }
         .lp-sub strong { color: var(--color-text); }
-        .lp-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
 
         /* Hero ranking card */
         .lp-hero-card {
