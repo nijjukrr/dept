@@ -77,6 +77,32 @@ export async function demoStudent(config) {
       return {achievement,userId:'sample-1',score:(student?.score||0)+(verified?achievement.points:0),achievement_count:approved.length+Number(verified)};
     }
   }
+  if (url.split('?')[0]==='/platforms/leaderboard') {
+    const filter = new URLSearchParams(url.split('?')[1]);
+    const leaderboard = roster.filter(s=>['class','batch'].every(k=>
+      !filter.get(k) || filter.get(k)==='all' || filter.get(k)===s[k]
+    )).map(s=>{
+      const row = {userId:s.id, name:s.name, rollNo:s.roll_no, class:s.class, batch:s.batch,
+        totalScore:0,totalProblems:0,easySolved:0,mediumSolved:0,hardSolved:0,
+        easyPoints:0,mediumPoints:0,hardPoints:0,platformBreakdown:{}};
+      if (s.id===student?.id) {
+        for (const [code,{value}] of connections) {
+          if (value.status!=='connected') continue;
+          const {metrics,score} = value;
+          const solved = metrics.totalSolved ?? metrics.solvedProblems ??
+            (score.easySolved+score.mediumSolved+score.hardSolved);
+          row.platformBreakdown[code] = {...score,metrics,solvedProblems:solved,
+            connected:true,status:value.status,handle:role==='student'?value.handle:undefined};
+          row.totalProblems += Number(solved);
+          for (const key of ['easySolved','mediumSolved','hardSolved','easyPoints','mediumPoints','hardPoints','totalScore']) {
+            row[key] += score[key];
+          }
+        }
+      }
+      return row;
+    }).sort((a,b)=>b.totalScore-a.totalScore || b.totalProblems-a.totalProblems);
+    return {leaderboard:leaderboard.map((row,i)=>({...row,rank:i+1}))};
+  }
   if (role!=='student') return;
   if (url==='/users/sample-1' && method==='put' && student) {
     for (const key of ['bio','linkedin','github','instagram','twitter','portfolio','phone','phone_public','dob_public']) {
@@ -124,9 +150,9 @@ export async function demoStudent(config) {
         body:JSON.stringify({code,handle}), signal:AbortSignal.timeout(15000),
       });
       if (response.ok) {
-        const {metrics} = await response.json();
-        if (metrics && Object.values(metrics).some(v=>v!=null)) {
-          Object.assign(connection,{metrics,status:'connected',lastSyncedAt:new Date().toISOString()});
+        const {metrics,score} = await response.json();
+        if (score && metrics && Object.values(metrics).some(v=>v!=null)) {
+          Object.assign(connection,{metrics,score,competitiveContribution:score.totalScore,status:'connected',lastSyncedAt:new Date().toISOString()});
         }
       }
     } catch {

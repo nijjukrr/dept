@@ -26,8 +26,29 @@ export async function demoAdmin({url,method,data,params={}}) {
     if (role==='student' && roll!=='DEMO001') return {};
     return readGrades().get(roll)||{};
   }
+  if (method==='get' && url.split('?')[0]==='/academics/leaderboard') {
+    const filter = new URLSearchParams(url.split('?')[1]);
+    const records = readGrades();
+    const semester = Number(filter.get('semester'));
+    const rows = roster.flatMap(student => {
+      const grade = records.get(student.roll_no)?.semesterSummaries.find(g => !semester || g.semester === semester);
+      if (!grade || ['batch','class'].some(k => filter.has(k) && filter.get(k)!==student[k])) return [];
+      return [{...student,...grade}];
+    }).sort((a,b) => b.cgpa-a.cgpa || b.sgpa-a.sgpa || a.roll_no.localeCompare(b.roll_no));
+    const counts = new Map();
+    rows.forEach((row,i) => {
+      row.batch_rank = i+1;
+      row.class_rank = (counts.get(row.class)||0)+1;
+      counts.set(row.class,row.class_rank);
+    });
+    const search = (filter.get('search')||'').toLowerCase();
+    const matched = rows.filter(r => (r.name+' '+r.roll_no).toLowerCase().includes(search));
+    const start = (Number(filter.get('page')||1)-1)*50;
+    return {students:matched.slice(start,start+50),total:matched.length,totalPages:Math.max(1,Math.ceil(matched.length/50))};
+  }
   if (!['hod','advisor'].includes(role)) return;
   if (url==='/academics/upload-marksheet' && method==='post') {
+    if (role !== 'advisor') throw Error('Only class advisors can upload marksheets.');
     const {readMarks}=await import('./demoMarks');
     const rows=await readMarks(data);
     const records=readGrades();

@@ -5,7 +5,7 @@ const fields = 'id,student_name,roll_no,section,batch,event,institution,venue,st
 router.use(authMiddleware);
 function scope(query, user) {
   if (user.role === 'student') return query.or('student_id.eq.'+user.id+',member_ids.cs.{'+user.id+'}');
-  if (user.role === 'admin' || user.is_hod) return query;
+  if (user.role === 'admin' || user.is_hod) return query.not('advisor_id','is',null).neq('status','Pending advisor');
   return query.eq('section', user.advising_class || '').eq('batch', user.advising_batch || '');
 }
 function respond(res, result) {
@@ -77,6 +77,12 @@ router.patch('/:id', async (req,res) => {
   const before = hod ? (status==='Meet HOD'?['Pending HOD']:['Pending HOD','Meet HOD']) : ['Pending advisor'];
   const result=await scope(supabase.from('od_applications').update({status,[hod?'hod_id':'advisor_id']:u.id}).eq('id',req.params.id).in('status',before),u).select(fields).maybeSingle();
   if (!result.error && !result.data) return res.status(409).json({error:'Request is outside your scope or already reviewed.'});
+  if (result.data && status==='Pending HOD') {
+    await require('./od').notifyAllAdmins({
+      title:'OD ready for review', type:'od_update', relatedId:result.data.id,
+      message:[result.data.student_name,result.data.section,result.data.event].join(' | ')
+    });
+  }
   return respond(res,result);
 });
 module.exports=router;

@@ -20,7 +20,10 @@ export function demoOD(config) {
   const rows = JSON.parse(sessionStorage.getItem(store) || '[]');
   const role = sessionStorage.getItem('SIET_demo_role');
   const student = demoLead;
-  const visible = rows.filter(r => role !== 'student' || r.roll_no === student.roll_no);
+  const visible = rows.filter(r => {
+    if (role === 'hod') return r.status !== 'Pending advisor' && (r.status !== 'Rejected' || r.forwarded);
+    return role !== 'student' || r.roll_no === student.roll_no;
+  });
   const [, , id, file] = path.split('/');
   const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
   if (config.method === 'get' && !id) return visible;
@@ -47,7 +50,7 @@ export function demoOD(config) {
     const next = {...body,id:crypto.randomUUID(),student_name:lead.name,roll_no:lead.roll_no,
       section:student.class,batch:student.batch,status:'Pending advisor'};
     sessionStorage.setItem(store,JSON.stringify([next,...rows]));
-    notify(['advisor','hod'],'New OD request',next.student_name+' · '+next.event,next.id);
+    notify(['advisor'],'New OD request',next.student_name+' · '+next.event,next.id);
     return next;
   }
   if (config.method === 'patch' && row) {
@@ -72,6 +75,7 @@ export function demoOD(config) {
     const allowed = role === 'advisor' && row.status === 'Pending advisor' ? ['Pending HOD','Rejected'] :
       role === 'hod' && ['Pending HOD','Meet HOD'].includes(row.status) ? ['Approved','Rejected','Meet HOD'] : [];
     if (!allowed.includes(body.status)) throw Error('Decision unavailable for this request.');
+    if (body.status === 'Pending HOD') row.forwarded = true;
     row.status = body.status;
     notify(['student','advisor'],row.status==='Pending HOD'?'Advisor approved · awaiting HOD':'OD · '+row.status,
       message+(row.status==='Approved'?' · Meet the HOD on the next weekday after your event.':''),id);

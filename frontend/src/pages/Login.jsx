@@ -212,6 +212,13 @@ export default function Login() {
           transition: background-color 750ms cubic-bezier(0.22, 1, 0.36, 1), color 550ms ease;
         }
 
+        [data-theme="dark"] .login-experience :is(.login-stage,.auth-07-container,.auth-07-form-wrapper) {
+          background: #071018;
+          color-scheme: dark;
+        }
+        .login-experience .auth-07-form-wrapper {
+          padding-top: max(72px, 4vw);
+        }
         .login-top-controls {
           position: fixed;
           top: 20px;
@@ -225,7 +232,7 @@ export default function Login() {
         .login-stage {
           position: relative;
           width: 100vw;
-          height: 100vh;
+          min-height: 100vh;
         }
 
         .auth-07-first-time {

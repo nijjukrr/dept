@@ -83,7 +83,7 @@ export default function Admin() {
     { id: 'overview', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><BarChart2 size={16} /> Overview</span> },
     { id: 'students', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Users size={16} /> Students</span> },
     { id: 'manage', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Settings size={16} /> Manage</span> },
-    { id: 'marksheets', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><FileSpreadsheet size={16} /> Marksheets</span> },
+    ...(isFacultyRole ? [{ id: 'marksheets', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><FileSpreadsheet size={16} /> Marksheets</span> }] : []),
     ...(isFullAdmin ? [{ id: 'faculty', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><GraduationCap size={16} /> Teachers</span> }] : []),
     ...(isFullAdmin ? [{ id: 'platforms', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><Code size={16} /> Platform Verification</span> }] : []),
     ...(isFacultyRole ? [{ id: 'approvals', l: <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><CheckCircle size={16} /> Approvals</span> }] : []),
@@ -92,7 +92,7 @@ export default function Admin() {
   useEffect(() => {
     if (tabFromUrl && tabs.some(t => t.id === tabFromUrl)) {
       setTab(tabFromUrl);
-    } else if (tabFromUrl === 'approvals' && !isFacultyRole) {
+    } else if (tabFromUrl === 'marksheets' || tabFromUrl === 'approvals') {
       setTab('overview');
     }
   }, [tabFromUrl, isFacultyRole]);
@@ -521,14 +521,14 @@ export default function Admin() {
                         <Trash2 size={14} /> Delete ({selectedIds.size})
                       </button>
                     )}
-                    <button
+                    {isFacultyRole && <button
                       className="btn btn-secondary btn-sm"
                       onClick={() => setShowMarksheetModal(true)}
                       style={{ display: 'flex', alignItems: 'center', gap: 6, borderColor: 'rgba(16, 185, 129, 0.4)', color: 'var(--accent-text, #10b981)' }}
                       title="Upload Excel, CSV, or PDF marksheets to auto-update student marks & standing arrears"
                     >
                       <FileSpreadsheet size={14} /> Update Marksheet
-                    </button>
+                    </button>}
                     {isFullAdmin ? (
                       <>
                         <button className="btn btn-secondary btn-sm" onClick={() => setShowImportModal(true)} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -687,7 +687,7 @@ export default function Admin() {
             )}
 
             {/* ── MARKSHEETS UPLOAD & MARKS MANAGEMENT ── */}
-            {tab === 'marksheets' && (
+            {isFacultyRole && tab === 'marksheets' && (
               <div className="animate-fadeIn marksheet-panel" inert={showMarksheetModal ? "" : undefined}>
                 <div className="card marksheet-bar">
                   <div>
@@ -701,9 +701,9 @@ export default function Admin() {
                 {demoMarks ? (
                   <div className="card marksheet-bar marksheet-example">
                     <div>
-                      <h3>Sample marksheet � Semester 4</h3>
-                      <p>April 2027 � 5 fictional students � SGPA and CGPA</p>
-                      <p>Choose the sample, then select <strong>Process &amp; Update Marks</strong>. Check Ari Aster�s profile in the Student demo in this tab.</p>
+                      <h3>Sample marksheet &middot; Semester 4</h3>
+                      <p>April 2027 &middot; 5 fictional students &middot; SGPA and CGPA</p>
+                      <p>Choose the sample, then select <strong>Process &amp; Update Marks</strong>. Check Ari Aster&apos;s profile in the Student demo in this tab.</p>
                     </div>
                     <div className="marksheet-actions">
                       <button className="btn btn-secondary" onClick={() => setShowMarksheetModal('sample')}>Use sample marksheet</button>
@@ -1041,7 +1041,7 @@ export default function Admin() {
       )}
 
       {/* ── Marksheet Upload Modal ── */}
-      {showMarksheetModal && (
+      {isFacultyRole && showMarksheetModal && (
         <MarksheetUploadModal
           useSample={demoMarks && showMarksheetModal === 'sample'}
           onClose={() => setShowMarksheetModal(false)}

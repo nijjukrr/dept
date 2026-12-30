@@ -29,7 +29,7 @@ export default function CommandPalette() {
       base.push(
         {label:'Publish semester plan',detail:'Upload assessment dates',to:'/timeline',icon:CalendarCheck},
         {label:'Students',detail:'Student directory',to:'/students',icon:Users},
-        {label:'Marksheets',detail:'Upload grades',to:'/admin?tab=marksheets',icon:CalendarCheck},
+        ...(user?.role==='faculty' && !user.is_hod ? [{label:'Marksheets',detail:'Upload grades',to:'/admin?tab=marksheets',icon:CalendarCheck}] : []),
         user?.role==='admin' || user?.is_hod
           ? {label:'Manage teachers',detail:'Department staff',to:'/admin?tab=faculty',icon:Users}
           : {label:'Verify achievements',detail:'Review student proof',to:'/admin?tab=approvals',icon:Trophy}

@@ -173,8 +173,13 @@ test('HOD home shortcut manages a demo teacher', async ({page}) => {
   await expect(row).toHaveCount(0);
 });
 
-test('HOD can process and re-upload the sample marksheet from the home shortcut', async ({page}) => {
+test('Advisor can process and re-upload the sample marksheet from the home shortcut', async ({page}) => {
   await enter(page, 'HOD');
+  await expect(page.locator('a[href="/admin?tab=marksheets"]')).toHaveCount(0);
+  await page.goto('/admin?tab=marksheets');
+  await expect(page.getByText('Teachers',{exact:true})).toBeVisible();
+  await expect(page.getByText(/Upload Marksheet|^Marksheets$/)).toHaveCount(0);
+  await enter(page, 'Advisor');
   await page.locator('a[href="/admin?tab=marksheets"]:visible').first().click();
   await expect(page.getByRole('button',{name:'Upload Marksheet',exact:true})).toBeVisible();
   await expect(page.locator('.admin-header a[href="/od"]')).toHaveCount(0);
@@ -198,4 +203,8 @@ test('HOD can process and re-upload the sample marksheet from the home shortcut'
   await page.locator('a.user-chip').first().click();
   await expect(page.getByText('SGPA: 8.00')).toBeVisible();
   await expect(page.getByText('Use sample marksheet')).toHaveCount(0);
+  await nav(page,'leaderboard');
+  await click(page,'Academic CGPA Leaderboard');
+  await expect(page.getByText('8.30',{exact:true}).first()).toBeVisible();
+  await expect(page.getByText('7.90',{exact:true}).first()).toBeVisible();
 });

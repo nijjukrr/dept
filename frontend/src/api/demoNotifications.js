@@ -1,7 +1,7 @@
 export function demoNotifications(config) {
   const role = sessionStorage.getItem('SIET_demo_role');
   const key = 'demo-inbox-'+role;
-  const entries = JSON.parse(sessionStorage.getItem(key) || '[]').filter(n=>!n.expires || n.expires>Date.now());
+  const entries = JSON.parse(sessionStorage.getItem(key) || '[]').filter(n=>(!n.expires || n.expires>Date.now()) && !(role==='hod' && n.title==='New OD request'));
   if (config.url === '/notifications' && config.method === 'get') {
     return {success:true,data:entries,unread_count:entries.filter(n=>!n.is_read).length};
   }

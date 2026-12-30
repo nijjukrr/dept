@@ -26,8 +26,10 @@ test('home uses role headings and the cube rotates without interaction',async ({
 });
 
 test('public demo counts display without issuing college points', async ({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('theme','dark'));
   await page.route('**/public/platform-stats',route=>route.fulfill({json:{metrics:{
     easySolved:46,mediumSolved:37,hardSolved:4,totalSolved:87
+  },score:{easySolved:46,mediumSolved:37,hardSolved:4,easyPoints:460,mediumPoints:740,hardPoints:120,totalScore:1320
   }}}));
   await page.goto('/login');
   await page.getByRole('button',{name:'Student demo'}).click();
@@ -36,7 +38,22 @@ test('public demo counts display without issuing college points', async ({page})
   await page.locator('form input').first().fill('samplehandle');
   await page.getByRole('button',{name:'Connect Account'}).click();
   await expect(page.getByText('87 solved',{exact:true})).toBeVisible();
-  await expect(page.getByText('Score contribution',{exact:true})).toHaveCount(0);
+  await expect(page.getByText('1320 PTS',{exact:true})).toBeVisible();
+  await page.locator('nav a[href="/leaderboard"]').first().click();
+  await page.getByRole('button',{name:'Competitive Coding Leaderboard'}).click();
+  await expect(page.getByText('1320 pts',{exact:true}).first()).toBeVisible();
+  await expect(page.getByText('87 problems',{exact:true})).toBeVisible();
+  await page.locator('nav a[href="/platforms"]').first().click();
+  const disconnect = page.getByRole('button',{name:'Disconnect',exact:true});
+  await disconnect.first().click();
+  await expect(disconnect).toHaveCount(2);
+  await disconnect.last().click();
+  await expect(page.getByRole('button',{name:'Connect LeetCode'}).first()).toBeVisible();
+  await page.getByRole('button',{name:'Logout'}).click();
+  await expect(page.getByText(/scheduled for deletion/i)).toHaveCount(0);
+  await page.setViewportSize({width:810,height:850});
+  await expect(page.locator('.auth-07-form-wrapper')).toHaveCSS('background-color','rgb(7, 16, 24)');
+  await expect(page.locator('.auth-07-container')).toHaveCSS('background-color','rgb(7, 16, 24)');
 });
 
 for (const theme of ['light', 'dark']) {

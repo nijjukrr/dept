@@ -118,10 +118,7 @@ router.get('/', authMiddleware, async (req, res) => {
         (scope.advisingClass && r.student_class === scope.advisingClass)
       );
     } else {
-      // Master Admin / HOD sees teacher-approved / teacher-applied ODs (or all if requested)
-      filtered = req.query.include_pending === 'true'
-        ? all
-        : all.filter(r => r.status === 'approved_by_advisor');
+      filtered = all.filter(r => r.status === 'approved_by_advisor');
     }
 
     const normalized = filtered.map(r => (
@@ -270,8 +267,8 @@ router.post('/advisor-apply', authMiddleware, async (req, res) => {
 // ─── PATCH /api/od/:id/advisor-decision — Teacher approves or rejects student OD ──
 router.patch('/:id/advisor-decision', authMiddleware, async (req, res) => {
   try {
-    if (!['faculty', 'admin'].includes(req.user.role)) {
-      return res.status(403).json({ error: 'Only teachers or admin can review OD requests.' });
+    if (req.user.role !== 'faculty' || req.user.is_hod) {
+      return res.status(403).json({ error: 'Only class advisors can forward OD requests.' });
     }
 
     const { id } = req.params;
@@ -292,7 +289,7 @@ router.patch('/:id/advisor-decision', authMiddleware, async (req, res) => {
 
     if (req.user.role === 'faculty' && !req.user.is_hod) {
       const scope = await getAdminScope(req.user.id, req.user.role);
-      if (scope.advisingClass && existing.student_class !== scope.advisingClass && existing.advisor_id !== req.user.id) {
+      if ((!scope.advisingClass || existing.student_class !== scope.advisingClass) && existing.advisor_id !== req.user.id) {
         return res.status(403).json({ error: 'You can only review OD requests for your allotted class.' });
       }
     }
@@ -371,9 +368,11 @@ router.patch('/:id/hod-decision', authMiddleware, hodMiddleware, async (req, res
       return res.status(404).json({ error: 'OD record not found.' });
     }
 
+    if (existing.status !== 'approved_by_advisor') {
+      return res.status(409).json({ error: 'Advisor approval is required before HOD review.' });
+    }
     const nowIso = new Date().toISOString();
     const updatePayload = {
-      status: existing.status === 'pending_advisor' ? 'approved_by_advisor' : existing.status,
       hod_status: decision,
       hod_remarks: (remarks || '').trim(),
       hod_updated_at: nowIso,
@@ -383,6 +382,7 @@ router.patch('/:id/hod-decision', authMiddleware, hodMiddleware, async (req, res
     let { data: updated, error: uErr } = await supabase
       .from('od_requests')
       .update(updatePayload)
+      .eq('status', 'approved_by_advisor')
       .eq('id', id)
       .select()
       .single();
@@ -392,6 +392,7 @@ router.patch('/:id/hod-decision', authMiddleware, hodMiddleware, async (req, res
       const retry = await supabase
         .from('od_requests')
         .update(fallbackPayload)
+        .eq('status', 'approved_by_advisor')
         .eq('id', id)
         .select()
         .single();
@@ -441,7 +442,8 @@ async function notifySubmission(user,event,id) {
     .eq('advising_class',user.class).eq('advising_batch',user.batch);
   if (error) console.error('Unable to load assigned advisors',error.code);
   const advisors = (data || []).filter(person=>!person.is_hod);
-  await Promise.all([notifyAllAdmins(notice),...advisors.map(person=>createNotification({...notice,recipientId:person.user_id}))]);
+  await Promise.all(advisors.map(person=>createNotification({...notice,recipientId:person.user_id})));
 }
 router.notifySubmission = notifySubmission;
+router.notifyAllAdmins = notifyAllAdmins;
 module.exports = router;

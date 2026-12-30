@@ -75,7 +75,7 @@ export default function OdReviews({user}) {
   return <section className="od-reviews">
     <div className="od-counts">
       {Object.entries(groups).map(([key,items])=><button key={key} aria-pressed={key===filter} onClick={()=>setFilter(key)}>
-        <span>{key==='Approved' ? 'Approved by HOD' : key}</span><strong>{items.length}</strong>
+        <span>{role!=='hod' && key==='Approved' ? 'Approved by HOD' : key}</span><strong>{items.length}</strong>
       </button>)}
     </div>
     <div className="od-tools">
@@ -92,7 +92,7 @@ export default function OdReviews({user}) {
     {error && <p role="alert">{error}</p>}
     {!visible.length && !error && <p className="card od-empty">{rows.length ? 'No requests match this view.' : 'No OD applications yet.'}</p>}
     {visible.map(r=><article className="card" key={r.id}>
-      <header><h3>{r.event}</h3><b className="badge badge-green">{r.status==='Approved' ? 'Approved by HOD' : r.status}</b></header>
+      <header><h3>{r.event}</h3><b className="badge badge-green">{role!=='hod' && r.status==='Approved' ? 'Approved by HOD' : r.status}</b></header>
       <p>{r.student_name} · {r.roll_no} · {r.section}</p>
       <p>{r.institution} · {r.venue}</p>
       <time>{date(r.starts)}{r.ends !== r.starts && ' – '+date(r.ends)}</time>

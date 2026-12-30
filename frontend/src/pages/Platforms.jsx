@@ -24,7 +24,7 @@ function ScoreContributionChart({ platforms }) {
   const connectedList = platformConfigs.map(cfg => {
     const p = (platforms || []).find(item => item.code === cfg.code);
     const conn = p?.connection;
-    const isConnected = Boolean(conn);
+    const isConnected = Boolean(conn && conn.status !== 'sync_error');
     const isVerified = Boolean(conn?.ownershipVerified ?? conn?.ownership_verified);
 
     // Consume canonical score computed by backend (NO React arithmetic formulas)
@@ -547,6 +547,18 @@ export default function Platforms() {
     const existingConn = targetPlatform?.connection;
     setShowDisconnectModal(false);
 
+    if (temporary) {
+      setDisconnecting(true);
+      try {
+        await client.delete('/platforms/'+pCode);
+        await fetchPlatformsState();
+      } catch {
+        showToast('Could not disconnect. Try again.', 'error');
+      } finally {
+        setDisconnecting(false);
+      }
+      return;
+    }
     requestUndoableDelete({
       id: pCode,
       type: 'Platform Connection',
@@ -1357,7 +1369,7 @@ export default function Platforms() {
 
           {/* RIGHT SECTION: 2 VISUAL CHARTS (SCORE CONTRIBUTION + BAR CHART SIDEBAR) */}
           <div style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 20, minWidth: 300 }} className="animate-fadeInUp delay-2">
-            {!temporary && <ScoreContributionChart platforms={platforms} />}
+            <ScoreContributionChart platforms={platforms} />
             <DifficultyBarChart platforms={platforms} />
           </div>
 
@@ -1389,7 +1401,7 @@ export default function Platforms() {
               </div>
             )}
 
-            {temporary && <p role="note" className="card" style={{padding:14,marginBottom:14}}>Temporary demo account. Your profile link clears after 5 minutes or on reload. We request public stats from the selected platform. Demo links earn no college points.</p>}
+            {temporary && <p role="note" className="card" style={{padding:14,marginBottom:14}}>Temporary demo account. Your profile link clears after 5 minutes or on reload. We request public stats from the selected platform. Scores count only in this demo. Easy, medium and hard problems earn 10, 20 and 30 points each.</p>}
             <form onSubmit={handleConnectSubmit}>
               <div className="form-group" style={{ marginBottom: 16 }}>
                 <label className="form-label" style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>

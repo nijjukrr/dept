@@ -33,6 +33,13 @@ for (const team of [false,true]) test((team ? 'team' : 'individual') + ' student
   await page.getByText('Send OD Request to Teacher').click();
   await expect(page.getByText('Pending advisor',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Logout'}).click();
+  await page.getByRole('button',{name:'HOD demo'}).click();
+  await page.locator('nav a[href="/od"]').first().click();
+  await expect(page.getByText('No OD applications yet.')).toBeVisible();
+  await page.getByRole('button',{name:'Notifications',exact:true}).first().click();
+  await expect(page.getByText('New OD request',{exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Notifications',exact:true}).first().click();
+  await page.getByRole('button',{name:'Logout'}).click();
   await page.getByRole('button',{name:'Advisor demo'}).click();
   await page.getByRole('button',{name:'Notifications',exact:true}).first().click();
   await expect(page.getByText('New OD request',{exact:true}).first()).toBeVisible();
@@ -43,13 +50,13 @@ for (const team of [false,true]) test((team ? 'team' : 'individual') + ' student
   await page.getByRole('button',{name:'Logout'}).click();
   await page.getByRole('button',{name:'HOD demo'}).click();
   await page.getByRole('button',{name:'Notifications',exact:true}).first().click();
-  await expect(page.getByText('New OD request',{exact:true}).first()).toBeVisible();
+  await expect(page.getByText('OD ready for review',{exact:true}).first()).toBeVisible();
   await page.getByRole('button',{name:'Notifications',exact:true}).first().click();
   await expect(page).toHaveURL(/\/$/);
   await page.locator('a[href="/od"]:visible').first().click();
   await page.getByRole('button',{name:'Approve',exact:true}).click();
-  await page.getByRole('button',{name:/Approved by HOD/}).click();
-  await expect(page.locator('.od-reviews article .badge')).toHaveText('Approved by HOD');
+  await page.getByRole('button',{name:/^Approved/}).click();
+  await expect(page.locator('.od-reviews article .badge')).toHaveText('Approved');
   for(const [label,ext] of [['Download OD letter (PDF)','.pdf'],['Download approved OD attendance report','.csv']]){
     const pending=page.waitForEvent('download');
     await page.getByText(label,{exact:true}).click();

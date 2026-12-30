@@ -1,11 +1,15 @@
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
 import TimeUndoAction from '../components/ui/time-undo-action';
 
+import { useAuth } from './AuthContext';
+
 const UNDO_DELETE_DELAY_MS = 7000;
 
 const UndoDeleteContext = createContext();
 
 export const UndoDeleteProvider = ({ children }) => {
+  const {user} = useAuth();
+
   const [pendingDelete, setPendingDelete] = useState(null);
   const timerRef = useRef(null);
   const pendingDeleteRef = useRef(null);
@@ -103,19 +107,20 @@ export const UndoDeleteProvider = ({ children }) => {
     setPendingDelete(null);
   };
 
-  // Clean up timer on unmount
+  // Never run a previous account's pending action with the next login.
   useEffect(() => {
+    setPendingDelete(null);
     return () => {
       if (timerRef.current) {
         clearTimeout(timerRef.current);
       }
     };
-  }, []);
+  }, [user?.id]);
 
   return (
     <UndoDeleteContext.Provider value={{ requestUndoableDelete, handleUndo, pendingDelete }}>
       {children}
-      {pendingDelete && (
+      {user && pendingDelete && (
         <TimeUndoAction
           label={pendingDelete.label}
           initialSeconds={Math.ceil(pendingDelete.durationMs / 1000)}

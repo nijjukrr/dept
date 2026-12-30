@@ -34,6 +34,7 @@ export default function CompetitiveLeaderboard({ embedded = false }) {
   const [modalVerifyFeedback, setModalVerifyFeedback] = useState(null);
   const [copiedToken, setCopiedToken] = useState(false);
 
+  const demo = Boolean(sessionStorage.getItem('SIET_demo_role'));
   const isNonStudent = Boolean(user && (user.is_admin || user.role === 'admin' || user.role === 'faculty'));
   const autoSyncRan = useState(() => ({ current: false }))[0];
 
@@ -44,7 +45,7 @@ export default function CompetitiveLeaderboard({ embedded = false }) {
       setLeaderboard(res.data?.leaderboard || []);
 
       // Auto-sync stale platforms for student when visiting leaderboard
-      if (user && !isNonStudent && !autoSyncRan.current) {
+      if (!demo && user && !isNonStudent && !autoSyncRan.current) {
         autoSyncRan.current = true;
         try {
           const syncRes = await client.post('/platforms/sync-stale');
@@ -67,7 +68,11 @@ export default function CompetitiveLeaderboard({ embedded = false }) {
 
   useEffect(() => {
     fetchLeaderboard();
-  }, [batchFilter, classFilter]);
+    if (!demo) return;
+    const refresh = () => { setSelectedStudent(null); fetchLeaderboard(); };
+    window.addEventListener('demo-expired',refresh);
+    return () => window.removeEventListener('demo-expired',refresh);
+  }, [batchFilter, classFilter, demo]);
 
   // Sync action inside student details modal
   const handleModalSync = async (platformCode) => {
@@ -228,6 +233,7 @@ export default function CompetitiveLeaderboard({ embedded = false }) {
 
   const content = (
     <>
+      {demo && <p className="section-subtitle" style={{marginBottom:16}}>Temporary demo scores from public profiles. These points do not affect college rankings.</p>}
       {!embedded && (
         <div className="animate-fadeInUp" style={{ marginBottom: 28 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 6 }}>
@@ -311,10 +317,10 @@ export default function CompetitiveLeaderboard({ embedded = false }) {
                 <Trophy size={24} />
               </div>
               <h3 style={{ fontSize: 16, fontWeight: 800, color: 'var(--color-text)', margin: '0 0 4px 0' }}>
-                No verified competitive scores yet
+                No competitive scores yet
               </h3>
               <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: 0, maxWidth: 460, marginLeft: 'auto', marginRight: 'auto' }}>
-                Connect and verify a programming profile on Codeforces or LeetCode to claim your spot on the podium!
+                {demo ? 'Scores appear after a student connects a profile with public difficulty counts.' : 'Connect a programming profile to see your score.'}
               </p>
             </div>
           ) : (
@@ -404,7 +410,7 @@ export default function CompetitiveLeaderboard({ embedded = false }) {
                               border: `1px solid ${isConn && isVer ? `${p.activeColor}35` : 'var(--color-border)'}`,
                               opacity: isConn ? 1 : 0.45
                             }}
-                            title={`${p.name}: ${isConn ? (isVer ? 'Verified' : 'Unverified') : 'Not Connected'}`}
+                            title={`${p.name}: ${isConn ? (demo ? 'Demo score' : isVer ? 'Verified' : 'Unverified') : 'Not Connected'}`}
                           >
                             {p.short}
                           </span>
@@ -572,7 +578,7 @@ export default function CompetitiveLeaderboard({ embedded = false }) {
                                     border: `1px solid ${isConn && isVer ? `${p.activeColor}35` : 'var(--color-border)'}`,
                                     opacity: isConn ? 1 : 0.4
                                   }}
-                                  title={`${p.name}: ${isConn ? (isVer ? 'Verified' : 'Unverified (0 pts)') : 'Not Connected'}`}
+                                  title={`${p.name}: ${isConn ? (demo ? 'Demo score' : isVer ? 'Verified' : 'Unverified (0 pts)') : 'Not Connected'}`}
                                 >
                                   {p.short}
                                 </span>
@@ -621,7 +627,7 @@ export default function CompetitiveLeaderboard({ embedded = false }) {
                         <td style={{ padding: '12px 14px', textAlign: 'right' }}>
                           {hasNoVerifiedPlatform ? (
                             <span style={{ fontSize: 11, color: 'var(--color-text-muted)', background: 'var(--bg-hover)', padding: '4px 10px', borderRadius: 6, border: '1px solid var(--color-border)', fontWeight: 600 }}>
-                              Unconnected (0 pts)
+                              0 pts
                             </span>
                           ) : (
                             <span style={{ fontWeight: 900, fontSize: 16, color: 'var(--color-primary)' }}>
@@ -733,7 +739,7 @@ export default function CompetitiveLeaderboard({ embedded = false }) {
                           </span>
                         )}
 
-                        {isOwnRowSelected && isConn && (
+                        {!demo && isOwnRowSelected && isConn && (
                           <RunActionButton
                             onStart={() => handleModalSync('codeforces')}
                             disabled={modalSyncingMap.codeforces}
@@ -793,7 +799,7 @@ export default function CompetitiveLeaderboard({ embedded = false }) {
                           </span>
                         )}
 
-                        {isOwnRowSelected && isConn && (
+                        {!demo && isOwnRowSelected && isConn && (
                           <RunActionButton
                             onStart={() => handleModalSync('leetcode')}
                             disabled={modalSyncingMap.leetcode}
@@ -854,7 +860,7 @@ export default function CompetitiveLeaderboard({ embedded = false }) {
                           </span>
                         )}
 
-                        {isOwnRowSelected && isConn && (
+                        {!demo && isOwnRowSelected && isConn && (
                           <RunActionButton
                             onStart={() => handleModalSync('geeksforgeeks')}
                             disabled={modalSyncingMap.geeksforgeeks}
@@ -915,7 +921,7 @@ export default function CompetitiveLeaderboard({ embedded = false }) {
                           </span>
                         )}
 
-                        {isOwnRowSelected && isConn && (
+                        {!demo && isOwnRowSelected && isConn && (
                           <RunActionButton
                             onStart={() => handleModalSync('hackerrank')}
                             disabled={modalSyncingMap.hackerrank}

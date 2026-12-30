@@ -202,7 +202,12 @@ const marksheetUpload = multer({
   limits: { fileSize: 40 * 1024 * 1024 }
 });
 
-router.post('/upload-marksheet', authMiddleware, adminMiddleware, marksheetUpload.single('file'), async (req, res) => {
+router.post('/upload-marksheet', authMiddleware, adminMiddleware, (req, res, next) => {
+  if (req.user.role !== 'faculty' || req.user.is_hod) {
+    return res.status(403).json({ error: 'Only class advisors can upload marksheets.' });
+  }
+  next();
+}, marksheetUpload.single('file'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No marksheet file uploaded. Please select an Excel (.xlsx, .xls), CSV, or PDF file.' });
   }

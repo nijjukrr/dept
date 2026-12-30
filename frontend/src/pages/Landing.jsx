@@ -118,7 +118,7 @@ export default function Landing() {
           <div className="master-action-grid">
             {[
               { to: '/timeline', icon: CalendarCheck, number: 'timeline', title: 'Semester plan', detail: hod ? 'Upload and publish the department schedule.' : 'Upload and publish your class schedule.', className: 'master-action-prep' },
-              { to: '/admin?tab=marksheets', icon: FileSpreadsheet, number: 'marks', title: 'Marksheets', detail: 'Upload results and check student grades.', className: 'master-action-od' },
+              ...(hod ? [] : [{ to: '/admin?tab=marksheets', icon: FileSpreadsheet, number: 'marks', title: 'Marksheets', detail: 'Upload results and check student grades.', className: 'master-action-od' }]),
               { to: '/students', icon: Users, number: 'students', title: hod ? 'Department students' : 'Class students', detail: 'Find student profiles and academic records.', className: 'master-action-code' },
               { to: '/leaderboard?tab=cgpa', icon: GraduationCap, number: 'grades', title: 'Academic rankings', detail: 'Compare semester results and cumulative grades.', className: 'master-action-rank' },
             ].map(({ to, icon: Icon, number, title, detail, className }) => (

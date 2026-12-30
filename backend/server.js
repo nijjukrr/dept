@@ -99,7 +99,8 @@ app.post('/api/public/platform-stats', require('express-rate-limit').rateLimit({
     const result = await lookup(handle);
     if (!result.found) return res.sendStatus(result.isOutage ? 503 : 404);
     const metrics = Object.fromEntries(publicFields.map(key=>[key,result.metrics[key]]));
-    return res.json({metrics});
+    const score = require('./services/competitiveScoreService').calculatePlatformScore(metrics);
+    return res.json({metrics,score});
   } catch {
     return res.sendStatus(503);
   }

@@ -19,7 +19,7 @@ export default function CgpaLeaderboard() {
   const [error, setError] = useState(null);
   const [batchFilter, setBatchFilter] = useState('2025-2029');
   const [classFilter, setClassFilter] = useState('all');
-  const [semesterFilter, setSemesterFilter] = useState('Semester 2');
+  const [semesterFilter, setSemesterFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);

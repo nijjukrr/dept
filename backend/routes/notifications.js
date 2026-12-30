@@ -16,7 +16,9 @@ router.get('/', authMiddleware, async (req, res) => {
       return res.status(500).json({ error: 'Failed to load notifications' });
     }
 
-    const list = data || [];
+    const list = req.user.role === 'admin' || req.user.is_hod
+      ? (data || []).filter(n => n.type !== 'od_student_request')
+      : data || [];
     const unreadCount = list.filter(n => !n.is_read).length;
 
     res.json({

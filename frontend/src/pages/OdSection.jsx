@@ -118,7 +118,7 @@ export default function OdSection() {
     setLoading(true);
     try {
       const [odRes, notifRes] = await Promise.all([
-        client.get('/od', isFullAdmin ? { params: { include_pending: 'true' } } : {}),
+        client.get('/od'),
         client.get('/notifications'),
       ]);
       const list = odRes.data?.data || [];
