@@ -1,5 +1,5 @@
 import { showPlacementPrep } from './features';
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
@@ -16,7 +16,8 @@ const Profile = lazy(() => import('./pages/Profile'));
 const Leaderboard = lazy(() => import('./pages/Leaderboard'));
 const CompetitiveLeaderboard = lazy(() => import('./pages/CompetitiveLeaderboard'));
 const Teams = lazy(() => import('./pages/Teams'));
-const Admin = lazy(() => import('./pages/Admin'));
+const loadAdmin = () => import('./pages/Admin');
+const Admin = lazy(loadAdmin);
 const Approvals = lazy(() => import('./pages/Approvals'));
 const Students = lazy(() => import('./pages/Students'));
 const EditProfile = lazy(() => import('./pages/EditProfile'));
@@ -54,6 +55,12 @@ function StudentOnlyRoute({ children }) {
 function AppContent() {
   const { user, loading } = useAuth();
   const location = useLocation();
+  useEffect(() => {
+    if (user?.role === 'admin' || user?.role === 'faculty') {
+      // Warm the dashboard bundle without fetching student or staff records.
+      loadAdmin().catch(() => {});
+    }
+  }, [user?.role]);
   const isAuthPage = location.pathname === '/login' || location.pathname === '/change-password';
 
   if (loading) {
@@ -67,7 +74,7 @@ function AppContent() {
   return (
     <>
       {user && !isAuthPage && <Navbar />}
-      <Suspense fallback={<div className="loading-screen"><div className="spinner" />{location.pathname === '/admin' && <span role="status" style={{marginLeft:12}}>Loading dashboard…</span>}</div>}>
+      <Suspense fallback={<div className="loading-screen"><div className="spinner" />{location.pathname === '/admin' && <span role="status" style={{marginLeft:12}}>Loading dashboard...</span>}</div>}>
         <Routes>
           <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
           <Route path="/change-password" element={user ? (user.must_change_password ? <ChangePassword /> : <Navigate to="/" replace />) : <Navigate to="/login" replace />} />
