@@ -8,10 +8,11 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 
 import Publish from './pages/Publish';
+import Landing from './pages/Landing';
+import OdSection from './pages/OdSection';
 import Login from './pages/Login';
 const ChangePassword = lazy(() => import('./pages/ChangePassword'));
 const ActivateAccount = lazy(() => import('./pages/ActivateAccount'));
-const Landing = lazy(() => import('./pages/Landing'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Leaderboard = lazy(() => import('./pages/Leaderboard'));
 const CompetitiveLeaderboard = lazy(() => import('./pages/CompetitiveLeaderboard'));
@@ -24,7 +25,6 @@ const Timeline = lazy(() => import('./pages/Timeline'));
 const Updates = lazy(() => import('./pages/Updates'));
 const Platforms = lazy(() => import('./pages/Platforms'));
 const ThemeSettings = lazy(() => import('./pages/ThemeSettings'));
-const OdSection = lazy(() => import('./pages/OdSection'));
 const PlacementPrep = lazy(() => import('./pages/PlacementPrep'));
 
 
