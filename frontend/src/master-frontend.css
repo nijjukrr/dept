@@ -173,16 +173,19 @@ body { background: var(--master-paper); }
 }
 .lp .lp-h1-accent { color: var(--accent-text); }
 .lp .lp-hero-logo-col { overflow: visible; }
-.lp .hero-360-container { overflow: visible; background: transparent; }
-.lp .hero-360-fallback,
-.lp .hero-360-canvas {
-  -webkit-mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 55%, transparent 100%);
-  mask-image: radial-gradient(ellipse 52% 52% at 50% 50%, #000 55%, transparent 100%);
+.lp .hero-360-container { background: transparent; }
+.lp .hero-360-canvas { transform: translateZ(0); }
+/* Keep the feathered edge on a static layer so video frames can composite directly. */
+.lp .hero-360-container::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 52% 52% at center, transparent 55%, var(--bg-primary) 100%);
 }
-[data-theme='light'] .lp .hero-360-fallback,
-[data-theme='light'] .lp .hero-360-canvas { filter: brightness(1.025); mix-blend-mode: multiply; }
-[data-theme='dark'] .lp .hero-360-fallback,
-[data-theme='dark'] .lp .hero-360-canvas { mix-blend-mode: screen; }
+[data-theme='light'] .lp .hero-360-container::after {
+  background: radial-gradient(ellipse 52% 52% at center, transparent 55%, white 100%);
+}
 .student-photo { overflow: hidden; border-radius: 50%; flex-shrink: 0; }
 .student-photo img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
 .student-photo > span { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }

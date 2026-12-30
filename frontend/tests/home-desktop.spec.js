@@ -15,10 +15,8 @@ test('home uses role headings and the cube rotates without interaction',async ({
   }
   const cube = page.locator('.hero-360-canvas');
   await expect(cube).toHaveCSS('opacity','1');
-  await expect(cube).not.toHaveCSS('mask-image','none');
-  const frame = () => cube.evaluate(c=>c.toDataURL().length);
-  const first = await frame();
-  await expect.poll(frame).not.toBe(first);
+  await expect(cube).toBeVisible();
+  await expect.poll(() => cube.evaluate(video => video.currentTime)).toBeGreaterThan(0.3);
   await page.locator('.lp-ctas a[href="/timeline"]').click();
   await expect(page.getByText('Sample schedule')).toBeVisible();
   await expect(page.locator('.semester-sheet li.current')).toHaveCount(1);
@@ -40,3 +38,49 @@ test('public demo counts display without issuing college points', async ({page})
   await expect(page.getByText('87 solved',{exact:true})).toBeVisible();
   await expect(page.getByText('Score contribution',{exact:true})).toHaveCount(0);
 });
+
+for (const theme of ['light', 'dark']) {
+  test('cube loops through hover and resumes after drag in ' + theme, async ({ page }) => {
+    await page.addInitScript(t => localStorage.setItem('theme', t), theme);
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Student demo' }).click();
+    const cube = page.locator('video.hero-360-canvas');
+    await expect(cube).toHaveAttribute('src', '/hero-frames/' + theme + '-loop.mp4');
+    await expect.poll(() => cube.evaluate(v => v.currentTime)).toBeGreaterThan(0.25);
+    await cube.hover();
+    const box = await cube.boundingBox();
+    await page.mouse.move(box.x + box.width * 0.75, box.y + box.height / 2, { steps: 10 });
+    const stats = await cube.evaluate(async v => {
+      const start = v.getVideoPlaybackQuality();
+      const duration = v.duration;
+      let previous, maxGap = 0, displayed = 0, looped = false;
+      let lastTime = v.currentTime;
+      function sample(now, frame) {
+        if (previous) maxGap = Math.max(maxGap, now - previous);
+        previous = now;
+        if (frame.mediaTime < lastTime - 1) looped = true;
+        lastTime = frame.mediaTime;
+        displayed++;
+        id = v.requestVideoFrameCallback(sample);
+      }
+      let id = v.requestVideoFrameCallback(sample);
+      await new Promise(resolve => setTimeout(resolve, (duration + 0.5) * 1000));
+      v.cancelVideoFrameCallback(id);
+      const end = v.getVideoPlaybackQuality();
+      return { maxGap, displayed, looped, frames: end.totalVideoFrames - start.totalVideoFrames,
+        dropped: end.droppedVideoFrames - start.droppedVideoFrames, duration };
+    });
+    console.log(theme, stats);
+    expect(stats.looped).toBe(true);
+    expect(stats.maxGap).toBeLessThan(200);
+    expect(stats.frames - stats.dropped).toBeGreaterThan(24 * stats.duration);
+    expect(stats.frames).toBeGreaterThan(50 * stats.duration);
+    await page.mouse.down();
+    await expect.poll(() => cube.evaluate(v => v.paused)).toBe(true);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.up();
+    await expect.poll(() => cube.evaluate(v => v.paused)).toBe(false);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await expect.poll(() => cube.evaluate(v => v.paused)).toBe(true);
+  });
+}
