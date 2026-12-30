@@ -37,12 +37,23 @@ test('advisor drafts and submits, student reads alert, head reviews correction a
   await page.getByLabel('Select Ari Aster').check();
   await btn(page, 'Mark as Absent (1)').click();
   await page.getByLabel('Reason for Ari Aster').fill('Family event');
+  await page.getByLabel('Status for Ari Brook').selectOption('leave');
+  await page.getByLabel('Status for Ari Cloud').selectOption('medical');
+  await page.getByLabel('Status for Ari Dale').selectOption('medical');
   await btn(page, 'Save draft').click();
   await expect(page.getByText(/Draft saved/)).toBeVisible();
   await btn(page, 'Mark remaining present').click();
+  const counts = { Present: '21', 'Medical leave': '2', 'Approved leave': '1' };
+  for (const [label, value] of Object.entries(counts)) {
+    const card = page.locator('.att-metrics .card').filter({ hasText: label });
+    await expect(card.locator('strong')).toHaveText(value);
+  }
   await shot(page, 'teacher');
   await btn(page, 'Review attendance').click();
-  await expect(page.locator('dialog')).toContainText('24');
+  for (const [label, value] of Object.entries(counts)) {
+    const row = page.locator('dialog .att-line').filter({ hasText: label });
+    await expect(row.locator('b')).toHaveText(value);
+  }
   await btn(page, 'Confirm submission').click();
   await expect(page.getByText('Attendance submitted.')).toBeVisible();
   await page.getByLabel('Correction reason').fill('Late arrival confirmed');

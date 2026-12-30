@@ -60,7 +60,8 @@ function Sheet({ term, section, date, rows, sheet, eligible, calendar, head, ref
     Present: count('present'),
     Absent: count('absent'),
     'Approved OD': count('od'),
-    Leave: count('leave') + count('medical'),
+    [labels.medical]: count('medical'),
+    [labels.leave]: count('leave'),
     Pending: count('pending'),
   };
   async function save(action) {
