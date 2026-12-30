@@ -53,7 +53,7 @@ export default function Login() {
             <div className="auth-07-panel-artwork-bg">
               <picture>
                 <source media="(min-width: 869px)" srcSet={theme === 'dark' ? '/main.png' : '/module.png'} />
-                <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="SIET Inceptron" className="login-hero-image active" />
+                <img src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="SIET Inceptron" loading="lazy" decoding="async" fetchPriority="low" className="login-hero-image active" />
               </picture>
             </div>
           </div>

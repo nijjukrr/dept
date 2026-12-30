@@ -7,32 +7,26 @@ import { UndoDeleteProvider } from './contexts/UndoDeleteContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 
-function lazyWithPreload(factory) {
-  const Component = lazy(factory);
-  Component.preload = factory;
-  return Component;
-}
+import Publish from './pages/Publish';
+import Login from './pages/Login';
+const ChangePassword = lazy(() => import('./pages/ChangePassword'));
+const ActivateAccount = lazy(() => import('./pages/ActivateAccount'));
+const Landing = lazy(() => import('./pages/Landing'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Leaderboard = lazy(() => import('./pages/Leaderboard'));
+const CompetitiveLeaderboard = lazy(() => import('./pages/CompetitiveLeaderboard'));
+const Teams = lazy(() => import('./pages/Teams'));
+const Admin = lazy(() => import('./pages/Admin'));
+const Approvals = lazy(() => import('./pages/Approvals'));
+const Students = lazy(() => import('./pages/Students'));
+const EditProfile = lazy(() => import('./pages/EditProfile'));
+const Timeline = lazy(() => import('./pages/Timeline'));
+const Updates = lazy(() => import('./pages/Updates'));
+const Platforms = lazy(() => import('./pages/Platforms'));
+const ThemeSettings = lazy(() => import('./pages/ThemeSettings'));
+const OdSection = lazy(() => import('./pages/OdSection'));
+const PlacementPrep = lazy(() => import('./pages/PlacementPrep'));
 
-const Login = lazyWithPreload(() => import('./pages/Login'));
-const ChangePassword = lazyWithPreload(() => import('./pages/ChangePassword'));
-const ActivateAccount = lazyWithPreload(() => import('./pages/ActivateAccount'));
-const Landing = lazyWithPreload(() => import('./pages/Landing'));
-const Profile = lazyWithPreload(() => import('./pages/Profile'));
-const Leaderboard = lazyWithPreload(() => import('./pages/Leaderboard'));
-const CompetitiveLeaderboard = lazyWithPreload(() => import('./pages/CompetitiveLeaderboard'));
-const Teams = lazyWithPreload(() => import('./pages/Teams'));
-const Admin = lazyWithPreload(() => import('./pages/Admin'));
-const Approvals = lazyWithPreload(() => import('./pages/Approvals'));
-const Students = lazyWithPreload(() => import('./pages/Students'));
-const EditProfile = lazyWithPreload(() => import('./pages/EditProfile'));
-const Timeline = lazyWithPreload(() => import('./pages/Timeline'));
-const Updates = lazyWithPreload(() => import('./pages/Updates'));
-const Platforms = lazyWithPreload(() => import('./pages/Platforms'));
-const ThemeSettings = lazyWithPreload(() => import('./pages/ThemeSettings'));
-const OdSection = lazyWithPreload(() => import('./pages/OdSection'));
-const PlacementPrep = lazyWithPreload(() => import('./pages/PlacementPrep'));
-
-const Publish = lazyWithPreload(() => import('./pages/Publish'));
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
