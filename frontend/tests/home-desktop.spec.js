@@ -9,13 +9,17 @@ test('home uses role headings and the cube rotates without interaction',async ({
     await expect(page.locator('.lp-h1')).toHaveText(heading);
     if (role !== 'Student') await page.getByRole('button',{name:'Logout'}).click();
   }
+  await expect(page.locator('.master-action-section')).toHaveCount(0);
+  for (const path of ['od','timeline','leaderboard','platforms']) {
+    await expect(page.locator('nav a[href="/'+path+'"]').first()).toBeVisible();
+  }
   const cube = page.locator('.hero-360-canvas');
   await expect(cube).toHaveCSS('opacity','1');
   await expect(cube).not.toHaveCSS('mask-image','none');
   const frame = () => cube.evaluate(c=>c.toDataURL().length);
   const first = await frame();
   await expect.poll(frame).not.toBe(first);
-  await page.locator('.master-action-card[href="/timeline"]').click();
+  await page.locator('.lp-ctas a[href="/timeline"]').click();
   await expect(page.getByText('Sample schedule')).toBeVisible();
   await expect(page.locator('.semester-sheet li.current')).toHaveCount(1);
   await page.locator('a.user-chip').first().click();

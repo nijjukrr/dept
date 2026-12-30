@@ -21,7 +21,7 @@ test('staff reviews the scanned assessment schedule before students see it', asy
   await expect(page.getByText('Timeline published.')).toBeVisible();
   await page.getByRole('button',{name:'Logout'}).click();
   await page.getByRole('button',{name:'Student demo'}).click();
-  await page.locator('.master-action-card[href="/timeline"]').click();
+  await page.locator('.lp-ctas a[href="/timeline"]').click();
   await expect(page.locator('input[type=file]')).toHaveCount(0);
   await expect(page.getByText('Supplementary CIA',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Logout'}).click();

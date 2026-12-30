@@ -111,17 +111,17 @@ export default function Landing() {
       </section>
 
       <CampusPosts />
-      <section className="master-action-section" aria-label="Quick access">
+      {!student && <section className="master-action-section" aria-label="Quick access">
         <div className="container">
           <div className="master-section-heading"><h2>Quick access</h2></div>
           <div className="master-action-grid">
             {[
-              { to: '/od', icon: CalendarCheck, number: '01', title: student ? 'Plan an OD' : 'Review OD requests', detail: student ? 'Build your team and send your request.' : 'Check proof and record decisions.', className: 'master-action-od' },
-              { to: '/timeline', icon: CalendarCheck, number: 'timeline', title: 'Semester Timeline', detail: user?.role === 'student' ? 'See class dates, assessments and exams.' : 'Review and publish assessment dates.', className: 'master-action-prep' },
+              { to: '/od', icon: CalendarCheck, number: '01', title: 'Review OD requests', detail: 'Check proof and record decisions.', className: 'master-action-od' },
+              { to: '/timeline', icon: CalendarCheck, number: 'timeline', title: 'Semester Timeline', detail: 'Review and publish assessment dates.', className: 'master-action-prep' },
               { to: '/placement-prep', icon: Target, number: '02', title: 'Get placement ready', detail: 'Practice with a plan that moves with you.', className: 'master-action-prep' },
               ...(hod ? [{ to: '/publish', icon: Zap, number: 'publish', title: 'Publish an event', detail: 'Share a campus notice or invitation.', className: 'master-action-rank' }] : []),
               { to: '/leaderboard?tab=cgpa', icon: Trophy, number: '03', title: 'See the leaderboard', detail: 'Explore the people and progress around you.', className: 'master-action-rank' },
-              { to: user?.role === 'student' ? '/platforms' : '/students', icon: Code2, number: '04', title: user?.role === 'student' ? 'Connect your coding' : 'Explore students', detail: user?.role === 'student' ? 'Bring your profiles together.' : 'Find and support your students.', className: 'master-action-code' },
+              { to: '/students', icon: Code2, number: '04', title: 'Explore students', detail: 'Find and support your students.', className: 'master-action-code' },
             ].filter(item => showPlacementPrep || item.to !== '/placement-prep').map(({ to, icon: Icon, number, title, detail, className }) => (
               <Link to={to} className={`master-action-card ${className}`} key={number}>
                 <div className="master-action-top"><span aria-hidden="true" /><ArrowUpRight size={21} /></div>
@@ -130,7 +130,7 @@ export default function Landing() {
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* ── Stats Bar ─────────────────────────── */}
       <section className="lp-stats">
