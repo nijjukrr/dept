@@ -1,3 +1,4 @@
+import {samplePDFs} from '../api/samplePDFs';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
@@ -446,10 +447,8 @@ export default function OdSection() {
                 {demo && <button type="button" className="btn btn-secondary btn-sm" disabled={preparingProof} onClick={async () => {
                   setPreparingProof(true);
                   try {
-                  const {jsPDF} = await import('jspdf');
-                  const pdf = new jsPDF();
-                  pdf.text('Sample invitation for an on-duty application',20,25);
-                  const sample = new File([pdf.output('arraybuffer')],'sample-invitation.pdf',{type:'application/pdf'});
+                  const bytes=Uint8Array.from(atob(samplePDFs.invitation),c=>c.charCodeAt(0));
+                  const sample=new File([bytes],'sample-invitation.pdf',{type:'application/pdf'});
                   const selection = new DataTransfer();
                   selection.items.add(sample);
                   if (!fileInput.current) return;

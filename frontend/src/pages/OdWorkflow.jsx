@@ -1,3 +1,4 @@
+import {samplePDFs} from '../api/samplePDFs';
 import './OdWorkflow.css';
 import { useEffect, useState } from 'react';
 import client from '../api/client';
@@ -81,10 +82,7 @@ export default function OdReviews({user}) {
       <input className="form-input" type="search" placeholder="Search by event, student or roll number" value={search} onChange={e=>setSearch(e.target.value)}/>
       {demo && role==='hod' && !rows.some(r=>r.event==='Sample · Campus innovation day') &&
         <button className="btn btn-secondary" disabled={busy} onClick={()=>action(async()=>{
-          const {jsPDF}=await import('jspdf');
-          const pdf=new jsPDF();
-          pdf.text('Sample invitation - Campus innovation day',20,30);
-          const {data}=await client.post(endpoint+'/sample-completed',{proof:pdf.output('datauristring').split(',')[1]});
+          const {data}=await client.post(endpoint+'/sample-completed',{proof:samplePDFs.invitation});
           setRows(old=>[data,...old]);
           setFilter('All');
           setSearch('');

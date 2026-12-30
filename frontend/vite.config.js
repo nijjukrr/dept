@@ -1,8 +1,10 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import {buildSamples} from './buildSamples.js'
 
 export default defineConfig({
   plugins: [react()],
+  define: { __DEMO_PDFS__: JSON.stringify(buildSamples()) },
   build: {
     rollupOptions: {
       output: {

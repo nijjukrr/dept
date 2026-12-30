@@ -12,7 +12,6 @@ import './Navbar.css';
 
 const pages={
   '/admin':()=>import('../pages/Admin'),
-  '/timeline':()=>import('../pages/Timeline'),
   '/updates':()=>import('../pages/Updates'),
   '/students':()=>import('../pages/Students'),
   '/platforms':()=>import('../pages/Platforms'),

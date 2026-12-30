@@ -21,7 +21,7 @@ const Admin = lazy(() => import('./pages/Admin'));
 const Approvals = lazy(() => import('./pages/Approvals'));
 const Students = lazy(() => import('./pages/Students'));
 const EditProfile = lazy(() => import('./pages/EditProfile'));
-const Timeline = lazy(() => import('./pages/Timeline'));
+import Timeline from './pages/Timeline';
 const Updates = lazy(() => import('./pages/Updates'));
 const Platforms = lazy(() => import('./pages/Platforms'));
 const ThemeSettings = lazy(() => import('./pages/ThemeSettings'));
