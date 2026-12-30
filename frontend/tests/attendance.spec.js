@@ -43,13 +43,11 @@ test('advisor drafts and submits, student reads alert, head reviews correction a
   await btn(page, 'Save draft').click();
   await expect(page.getByText(/Draft saved/)).toBeVisible();
   await btn(page, 'Mark remaining present').click();
-  const counts = { Present: '21', 'Medical leave': '2', 'Approved leave': '1' };
-  for (const [label, value] of Object.entries(counts)) {
-    const card = page.locator('.att-metrics .card').filter({ hasText: label });
-    await expect(card.locator('strong')).toHaveText(value);
-  }
+  await expect(page.locator('.att-metrics .card span')).toHaveText(['Present', 'Absent', 'OD']);
+  await expect(page.locator('.att-metrics .card strong')).toHaveText(['21', '1', '0']);
   await shot(page, 'teacher');
   await btn(page, 'Review attendance').click();
+  const counts = { Present: '21', Absent: '1', OD: '0', 'Medical leave': '2', 'Approved leave': '1' };
   for (const [label, value] of Object.entries(counts)) {
     const row = page.locator('dialog .att-line').filter({ hasText: label });
     await expect(row.locator('b')).toHaveText(value);

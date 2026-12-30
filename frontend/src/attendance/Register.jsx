@@ -55,11 +55,14 @@ function Sheet({ term, section, date, rows, sheet, eligible, calendar, head, ref
     ask(false);
   }
   const count = (status) => entries.filter((e) => e.status === status).length;
-  const counts = {
-    'Total students': entries.length,
+  const summary = {
     Present: count('present'),
     Absent: count('absent'),
-    'Approved OD': count('od'),
+    OD: count('od'),
+  };
+  const counts = {
+    'Total students': entries.length,
+    ...summary,
     [labels.medical]: count('medical'),
     [labels.leave]: count('leave'),
     Pending: count('pending'),
@@ -112,7 +115,7 @@ function Sheet({ term, section, date, rows, sheet, eligible, calendar, head, ref
           preview the change.
         </p>
       )}
-      <Metrics values={counts} />
+      <Metrics values={summary} />
       <section className="card">
         <div className="att-line">
           <label style={{ flex: '1 1 280px' }}>
