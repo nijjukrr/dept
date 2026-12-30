@@ -762,7 +762,7 @@ export default function Platforms() {
                         </a>
                       </div>
                       {cfStatus !== 'sync_error' && <div style={{ fontSize: 10.5, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(16, 185, 129, 0.25)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700 }}>
-                        <CheckCircle2 size={11} /> Active
+                        <CheckCircle2 size={11} /> {temporary ? (cfConn.ownershipVerified ? 'Verified by HOD' : 'Pending HOD review') : 'Active'}
                       </div>}
                     </div>
 
@@ -916,7 +916,7 @@ export default function Platforms() {
                         </a>
                       </div>
                       {lcStatus !== 'sync_error' && <div style={{ fontSize: 10.5, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(16, 185, 129, 0.25)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700 }}>
-                        <CheckCircle2 size={11} /> Active
+                        <CheckCircle2 size={11} /> {temporary ? (lcConn.ownershipVerified ? 'Verified by HOD' : 'Pending HOD review') : 'Active'}
                       </div>}
                     </div>
 
@@ -1062,7 +1062,7 @@ export default function Platforms() {
                         </a>
                       </div>
                       {gfgStatus !== 'sync_error' && <div style={{ fontSize: 10.5, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(16, 185, 129, 0.25)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700 }}>
-                        <CheckCircle2 size={11} /> Active
+                        <CheckCircle2 size={11} /> {temporary ? (gfgConn.ownershipVerified ? 'Verified by HOD' : 'Pending HOD review') : 'Active'}
                       </div>}
                     </div>
 
@@ -1208,7 +1208,7 @@ export default function Platforms() {
                         </a>
                       </div>
                       {hrStatus !== 'sync_error' && <div style={{ fontSize: 10.5, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(16, 185, 129, 0.25)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700 }}>
-                        <CheckCircle2 size={11} /> Active
+                        <CheckCircle2 size={11} /> {temporary ? (hrConn.ownershipVerified ? 'Verified by HOD' : 'Pending HOD review') : 'Active'}
                       </div>}
                     </div>
 
@@ -1401,7 +1401,7 @@ export default function Platforms() {
               </div>
             )}
 
-            {temporary && <p role="note" className="card" style={{padding:14,marginBottom:14}}>Temporary demo account. Your profile link clears after 5 minutes or on reload. We request public stats from the selected platform. Scores count only in this demo. Easy, medium and hard problems earn 10, 20 and 30 points each.</p>}
+            {temporary && <p role="note" className="card" style={{padding:14,marginBottom:14}}>Temporary demo account. Your profile link clears after 5 minutes. Switch to HOD demo in this tab to review it under Platform Verification. We request public stats from the selected platform. Scores count only in this demo. Easy, medium and hard problems earn 10, 20 and 30 points each.</p>}
             <form onSubmit={handleConnectSubmit}>
               <div className="form-group" style={{ marginBottom: 16 }}>
                 <label className="form-label" style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>

@@ -3,7 +3,13 @@ import {roster} from './demo';
 const lifetime = 5 * 60 * 1000;
 const attachments = new Map();
 const achievements = new Map();
+const connectionKey = 'inceptron-demo-platforms-v1';
 const connections = new Map();
+
+function persistConnections() {
+  if (connections.size) sessionStorage.setItem(connectionKey, JSON.stringify([...connections]));
+  else sessionStorage.removeItem(connectionKey);
+}
 const hosts = {
   leetcode: 'leetcode.com', codeforces: 'codeforces.com',
   geeksforgeeks: 'geeksforgeeks.org', hackerrank: 'hackerrank.com',
@@ -20,6 +26,7 @@ function expire() {
     }
   }
   if (changed) {
+    persistConnections();
     window.dispatchEvent(new Event('demo-expired'));
     window.dispatchEvent(new Event('inbox-change'));
   }
@@ -27,9 +34,23 @@ function expire() {
 
 function save(store,key,value,expires = Date.now()+lifetime) {
   store.set(key,{value,expires});
+  if (store === connections) persistConnections();
   setTimeout(expire,Math.max(0,expires-Date.now())+10);
 }
 
+// Restore only this tab's demo links, without restarting the five-minute clock.
+if (sessionStorage.getItem(connectionKey)) {
+  try {
+    for (const [code, entry] of JSON.parse(sessionStorage.getItem(connectionKey))) {
+      if (Object.hasOwn(hosts,code) && entry.expires > Date.now()) {
+        save(connections,code,entry.value,entry.expires);
+      }
+    }
+  } catch {
+    connections.clear();
+  }
+  persistConnections();
+}
 document.addEventListener('visibilitychange',expire);
 
 function profileHandle(code,input) {
@@ -77,6 +98,22 @@ export async function demoStudent(config) {
       return {achievement,userId:'sample-1',score:(student?.score||0)+(verified?achievement.points:0),achievement_count:approved.length+Number(verified)};
     }
   }
+  if (url === '/platforms/admin/connections' && method === 'get' && role === 'hod') {
+    return {success:true, connections:student ? [...connections].map(([platformCode,{value}])=>({
+      userId:student.id, studentName:student.name, rollNo:student.roll_no,
+      class:student.class, batch:student.batch, platformCode, ...value
+    })) : []};
+  }
+  if (url === '/platforms/admin/verify' && method === 'post' && role === 'hod') {
+    const entry = connections.get(body.platformCode);
+    if (!student || body.userId !== student.id || !entry || typeof body.verified !== 'boolean') {
+      throw Error('This demo connection is no longer available.');
+    }
+    if (entry.value.status !== 'connected') throw Error('Reconnect the profile before verifying it.');
+    entry.value.ownershipVerified = body.verified;
+    persistConnections();
+    return {success:true};
+  }
   if (url.split('?')[0]==='/platforms/leaderboard') {
     const filter = new URLSearchParams(url.split('?')[1]);
     const leaderboard = roster.filter(s=>['class','batch'].every(k=>
@@ -92,7 +129,7 @@ export async function demoStudent(config) {
           const solved = metrics.totalSolved ?? metrics.solvedProblems ??
             (score.easySolved+score.mediumSolved+score.hardSolved);
           row.platformBreakdown[code] = {...score,metrics,solvedProblems:solved,
-            connected:true,status:value.status,handle:role==='student'?value.handle:undefined};
+            connected:true,ownershipVerified:Boolean(value.ownershipVerified),status:value.status,handle:role==='student'?value.handle:undefined};
           row.totalProblems += Number(solved);
           for (const key of ['easySolved','mediumSolved','hardSolved','easyPoints','mediumPoints','hardPoints','totalScore']) {
             row[key] += score[key];
@@ -163,6 +200,7 @@ export async function demoStudent(config) {
   }
   if (url.startsWith('/platforms/') && method === 'delete') {
     connections.delete(url.split('/').pop());
+    persistConnections();
     return {success:true};
   }
 }

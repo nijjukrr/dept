@@ -50,3 +50,45 @@ test('temporary achievement and coding profile expire after five minutes',async 
   await expect(page.locator('#add-achievement-btn')).toBeVisible();
   await expect(page.getByText('Test certificate',{exact:true})).toHaveCount(0);
 });
+
+test('HOD reviews a student demo profile in the same tab until expiry', async ({page}) => {
+  await page.clock.install();
+  await page.route('**/public/platform-stats', route => route.fulfill({json:{
+    metrics:{easySolved:4,mediumSolved:2,hardSolved:1,totalSolved:7},
+    score:{easySolved:4,mediumSolved:2,hardSolved:1,easyPoints:40,mediumPoints:40,hardPoints:30,totalScore:110}
+  }}));
+  const button = name => page.getByRole('button',{name,exact:true}).first();
+  const nav = path => page.locator('nav a[href="/'+path+'"]').first().click();
+  await page.goto('/login');
+  await button('Student demo').click();
+  await nav('platforms');
+  await button('Connect LeetCode').click();
+  await page.locator('form input').first().fill('demo_handle');
+  await button('Connect Account').click();
+  await expect(page.getByText('Pending HOD review',{exact:true})).toBeVisible();
+  await button('Logout').click();
+  await button('HOD demo').click();
+  await nav('admin');
+  await button('Platform Verification').click();
+  const row = page.locator('tr').filter({hasText:'@demo_handle'});
+  await expect(row).toContainText('110 pts');
+  await expect(row).toContainText('Pending verification');
+  await row.getByRole('button',{name:'Verify',exact:true}).click();
+  await expect(row).toContainText('Verified');
+  await page.reload();
+  await row.getByRole('button',{name:'Unverify'}).click();
+  await expect(row).toContainText('Pending verification');
+  await row.getByRole('button',{name:'Verify',exact:true}).click();
+  await expect(row).toContainText('Verified');
+  await button('Logout').click();
+  await button('Student demo').click();
+  await nav('platforms');
+  await expect(page.getByText('Verified by HOD',{exact:true})).toBeVisible();
+  await button('Logout').click();
+  await button('HOD demo').click();
+  await nav('admin');
+  await button('Platform Verification').click();
+  await expect(row).toBeVisible();
+  await page.clock.fastForward(301000);
+  await expect(row).toHaveCount(0);
+});

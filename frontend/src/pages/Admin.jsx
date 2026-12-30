@@ -92,7 +92,7 @@ export default function Admin() {
   useEffect(() => {
     if (tabFromUrl && tabs.some(t => t.id === tabFromUrl)) {
       setTab(tabFromUrl);
-    } else if (tabFromUrl === 'marksheets' || tabFromUrl === 'approvals') {
+    } else if (tabFromUrl === 'marksheets' || tabFromUrl === 'approvals' || tabFromUrl === 'platforms') {
       setTab('overview');
     }
   }, [tabFromUrl, isFacultyRole]);
@@ -203,7 +203,11 @@ export default function Admin() {
   useEffect(() => {
     if (tab === 'manage') loadManagedStudents();
     if (isFullAdmin && (tab === 'faculty' || tab === 'students')) loadFaculties();
-    if (tab === 'platforms') loadPlatformConnections();
+    if (tab === 'platforms' && isFullAdmin) {
+      loadPlatformConnections();
+      window.addEventListener('demo-expired',loadPlatformConnections);
+      return () => window.removeEventListener('demo-expired',loadPlatformConnections);
+    }
   }, [tab, isFullAdmin, loadManagedStudents, loadFaculties, loadPlatformConnections]);
 
   const totalScore = students.reduce((s, u) => s + u.score, 0);
@@ -340,7 +344,7 @@ export default function Admin() {
           ))}
         </div>
 
-        {loading && !['manage','faculty','marksheets'].includes(tab) ? (
+        {loading && !['manage','faculty','marksheets','platforms'].includes(tab) ? (
           <div className="card" style={{ padding: '24px' }}>
             <div className="skeleton skeleton-text-lg" style={{ width: '40%' }}></div>
             <div className="skeleton skeleton-text" style={{ width: '60%' }}></div>
@@ -801,7 +805,7 @@ export default function Admin() {
 
 
             {/* ── PLATFORM VERIFICATION ── */}
-            {tab === 'platforms' && (
+            {tab === 'platforms' && isFullAdmin && (
               <div className="animate-fadeIn">
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, marginBottom: 24 }}>
                   <div className="card" style={{ padding: '16px 20px', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 12 }}>
@@ -831,7 +835,7 @@ export default function Admin() {
                         <Code size={20} className="text-gradient" /> Platform Connection Verification
                       </h2>
                       <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '4px 0 0' }}>
-                        Review student programming platform handles, sync health, and competitive score metrics.
+                        {demoHod ? 'Demo verification lasts until the original five-minute connection expires. It does not verify ownership with the provider.' : 'Review student programming platform handles and sync health.'}
                       </p>
                     </div>
 
@@ -916,7 +920,10 @@ export default function Admin() {
                                   {conn.platformCode}
                                 </td>
                                 <td style={{ padding: '12px', fontWeight: 600, color: 'var(--color-blue, #60a5fa)' }}>
-                                  @{conn.handle}
+                                  <div>@{conn.handle}</div>
+                                  {demoHod && conn.score && <small style={{color:'var(--color-text-muted)'}}>
+                                    {conn.metrics.totalSolved ?? conn.metrics.solvedProblems ?? (conn.score.easySolved+conn.score.mediumSolved+conn.score.hardSolved)} solved &middot; {conn.score.totalScore} pts
+                                  </small>}
                                 </td>
                                 <td style={{ padding: '12px' }}>
                                   {conn.ownershipVerified ? (
@@ -925,7 +932,7 @@ export default function Admin() {
                                     </span>
                                   ) : (
                                     <span className="badge" style={{ fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 4, background: 'rgba(245, 158, 11, 0.15)', color: '#fbbf24', border: '1px solid rgba(245, 158, 11, 0.3)' }}>
-                                      Connected
+                                      {conn.status === 'sync_error' ? 'Sync failed' : 'Pending verification'}
                                     </span>
                                   )}
                                 </td>
@@ -933,27 +940,18 @@ export default function Admin() {
                                   {conn.lastSyncedAt ? new Date(conn.lastSyncedAt).toLocaleString() : 'Never'}
                                 </td>
                                 <td style={{ padding: '12px', textAlign: 'right' }}>
-                                  <SplitActions
-                                    primaryLabel={conn.ownershipVerified ? 'Verified' : 'Verify'}
-                                    primaryIcon={CheckCircle}
-                                    onPrimaryClick={() => handleAdminVerifyPlatform(conn.userId, conn.platformCode, !conn.ownershipVerified)}
-                                    dropdownActions={[
-                                      {
-                                        label: conn.ownershipVerified ? 'Unverify Connection' : 'Verify Handle',
-                                        icon: conn.ownershipVerified ? X : CheckCircle,
-                                        onClick: () => handleAdminVerifyPlatform(conn.userId, conn.platformCode, !conn.ownershipVerified),
-                                        destructive: conn.ownershipVerified
-                                      }
-                                    ]}
-                                    ariaLabel="More platform actions"
-                                  />
+                                  <button className="btn btn-secondary btn-sm"
+                                    disabled={demoHod && conn.status !== 'connected'}
+                                    onClick={() => handleAdminVerifyPlatform(conn.userId, conn.platformCode, !conn.ownershipVerified)}>
+                                    {conn.ownershipVerified ? 'Unverify' : 'Verify'}
+                                  </button>
                                 </td>
                               </tr>
                             ))}
                           {platformConnections.length === 0 && (
                             <tr>
                               <td colSpan={7} style={{ padding: 24, textAlign: 'center', color: '#94a3b8' }}>
-                                No platform connections found.
+                                {demoHod ? 'Connect a profile in Student demo, then return as HOD in this tab within five minutes.' : 'No platform connections found.'}
                               </td>
                             </tr>
                           )}
