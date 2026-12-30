@@ -1,4 +1,5 @@
 export default function ScoreBadge({ score, size = 'md' }) {
+  if (!(score > 0)) return null;
   const tier =
     score >= 300 ? { label: 'Platinum', key: 'platinum', icon: '💎' }
     : score >= 200 ? { label: 'Gold',    key: 'gold',     icon: '🏆' }

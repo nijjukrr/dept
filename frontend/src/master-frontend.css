@@ -306,3 +306,14 @@ body { background: var(--master-paper); }
   html { scroll-behavior: auto; }
   .master-action-card { transition: none; }
 }
+
+[data-theme="dark"] input[type="file"] { color-scheme: dark; }
+[data-theme="dark"] input[type="file"]::file-selector-button {
+  background: var(--accent-soft-2);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: 7px;
+  padding: 6px 12px;
+  margin-inline-end: 12px;
+  cursor: pointer;
+}

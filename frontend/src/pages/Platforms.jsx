@@ -156,7 +156,10 @@ function DifficultyBarChart({ platforms }) {
   const mediumSolved = (cfConn ? (cfMetrics.mediumSolved || 0) : 0) + (lcConn ? (lcMetrics.mediumSolved || 0) : 0);
   const hardSolved = (cfConn ? (cfMetrics.hardSolved || 0) : 0) + (lcConn ? (lcMetrics.hardSolved || 0) : 0);
 
-  const totalProblems = easySolved + mediumSolved + hardSolved;
+  const classified = easySolved + mediumSolved + hardSolved;
+  const gfgTotal = platforms.find(p=>p.code==='geeksforgeeks')?.connection?.metrics?.totalSolved;
+  const totals = [cfMetrics.solvedProblems ?? (cfMetrics.easySolved != null ? cfMetrics.easySolved+(cfMetrics.mediumSolved??0)+(cfMetrics.hardSolved??0) : null), lcMetrics.totalSolved, gfgTotal].filter(Number.isFinite);
+  const totalProblems = totals.reduce((sum,n)=>sum+n,0);
   const maxVal = Math.max(easySolved, mediumSolved, hardSolved, 1);
 
   const bars = [
@@ -167,16 +170,17 @@ function DifficultyBarChart({ platforms }) {
 
   return (
     <div className="card" style={{ padding: '20px', background: 'var(--color-card)', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-lg)' }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap:'wrap', gap:12, marginBottom: 16 }}>
         <h3 style={{ fontSize: 13, fontWeight: 800, margin: 0, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
           <BarChart2 size={16} style={{ color: '#10B981' }} /> Problem Solving Breakdown
         </h3>
         <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--color-text-muted)', background: 'var(--bg-hover)', padding: '2px 8px', borderRadius: 10 }}>
-          {totalProblems} solved
+          {totals.length ? totalProblems+' solved' : 'No data'}
         </span>
       </div>
 
-      {totalProblems === 0 ? (
+      {totalProblems > classified && <p>{totalProblems-classified} solved without a difficulty breakdown</p>}
+      {classified === 0 ? (
         <div style={{ padding: '24px 12px', textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 12.5, background: 'var(--bg-hover)', borderRadius: 'var(--radius-md)' }}>
           No difficulty metrics available yet.
         </div>
@@ -417,7 +421,7 @@ export default function Platforms() {
           geeksforgeeks: 'GeeksforGeeks',
           hackerrank: 'HackerRank'
         };
-        showToast(temporary ? 'Demo profile linked for 5 minutes.' : `Successfully connected ${platformNames[connectPlatformCode] || connectPlatformCode} handle @${resData.connection.handle}! 🎉`);
+        showToast(temporary ? (resData.connection.lastSyncedAt ? 'Public stats loaded for 5 minutes.' : 'Stats unavailable. Check the handle or reconnect later.') : `Successfully connected ${platformNames[connectPlatformCode] || connectPlatformCode} handle @${resData.connection.handle}! 🎉`);
       }
     } catch (err) {
       const msg = err.response?.data?.error || err.message || `Failed to connect ${connectPlatformCode} handle.`;
@@ -705,7 +709,7 @@ export default function Platforms() {
             {/* 1. CODEFORCES CARD */}
             <div className="card" style={{ padding: '22px', display: 'flex', flexDirection: 'column', position: 'relative', borderTop: '4px solid #3B82F6', borderRadius: 'var(--radius-lg)', background: 'var(--color-card)', borderLeft: '1px solid var(--color-border)', borderRight: '1px solid var(--color-border)', borderBottom: '1px solid var(--color-border)' }}>
 
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap:'wrap', gap:12, marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div style={{ width: 42, height: 42, borderRadius: 'var(--radius-md)', background: 'rgba(59, 130, 246, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, fontWeight: 900, color: '#3B82F6', border: '1px solid rgba(59, 130, 246, 0.25)' }}>
                     CF
@@ -725,7 +729,7 @@ export default function Platforms() {
                     </span>
                   ) : cfStatus === 'sync_error' ? (
                     <span className="badge" style={{ background: 'rgba(234, 179, 8, 0.15)', color: '#D97706', border: '1px solid rgba(234, 179, 8, 0.3)', fontSize: 10.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <AlertTriangle size={11} /> SYNC ERROR
+                      <AlertTriangle size={11} /> {temporary ? 'STATS UNAVAILABLE' : 'SYNC ERROR'}
                     </span>
                   ) : (
                     <span className="badge" style={{ background: 'rgba(34, 197, 94, 0.12)', color: '#10B981', border: '1px solid rgba(34, 197, 94, 0.25)', fontSize: 10.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -745,9 +749,9 @@ export default function Platforms() {
                           <ExternalLink size={13} />
                         </a>
                       </div>
-                      <div style={{ fontSize: 10.5, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(16, 185, 129, 0.25)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700 }}>
+                      {cfStatus !== 'sync_error' && <div style={{ fontSize: 10.5, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(16, 185, 129, 0.25)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700 }}>
                         <CheckCircle2 size={11} /> Active
-                      </div>
+                      </div>}
                     </div>
 
                     <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -859,7 +863,7 @@ export default function Platforms() {
             {/* 2. LEETCODE CARD */}
             <div className="card" style={{ padding: '22px', display: 'flex', flexDirection: 'column', position: 'relative', borderTop: '4px solid #FFA116', borderRadius: 'var(--radius-lg)', background: 'var(--color-card)', borderLeft: '1px solid var(--color-border)', borderRight: '1px solid var(--color-border)', borderBottom: '1px solid var(--color-border)' }}>
 
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap:'wrap', gap:12, marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div style={{ width: 42, height: 42, borderRadius: 'var(--radius-md)', background: 'rgba(255, 161, 22, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, border: '1px solid rgba(255, 161, 22, 0.25)' }}>
                     ⚡
@@ -879,7 +883,7 @@ export default function Platforms() {
                     </span>
                   ) : lcStatus === 'sync_error' ? (
                     <span className="badge" style={{ background: 'rgba(234, 179, 8, 0.15)', color: '#D97706', border: '1px solid rgba(234, 179, 8, 0.3)', fontSize: 10.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <AlertTriangle size={11} /> SYNC ERROR
+                      <AlertTriangle size={11} /> {temporary ? 'STATS UNAVAILABLE' : 'SYNC ERROR'}
                     </span>
                   ) : (
                     <span className="badge" style={{ background: 'rgba(34, 197, 94, 0.12)', color: '#10B981', border: '1px solid rgba(34, 197, 94, 0.25)', fontSize: 10.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -899,9 +903,9 @@ export default function Platforms() {
                           <ExternalLink size={13} />
                         </a>
                       </div>
-                      <div style={{ fontSize: 10.5, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(16, 185, 129, 0.25)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700 }}>
+                      {lcStatus !== 'sync_error' && <div style={{ fontSize: 10.5, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(16, 185, 129, 0.25)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700 }}>
                         <CheckCircle2 size={11} /> Active
-                      </div>
+                      </div>}
                     </div>
 
                     <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -1005,7 +1009,7 @@ export default function Platforms() {
             {/* 3. GEEKSFORGEEKS CARD */}
             <div className="card" style={{ padding: '22px', display: 'flex', flexDirection: 'column', position: 'relative', borderTop: '4px solid #2F8D46', borderRadius: 'var(--radius-lg)', background: 'var(--color-card)', borderLeft: '1px solid var(--color-border)', borderRight: '1px solid var(--color-border)', borderBottom: '1px solid var(--color-border)' }}>
 
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap:'wrap', gap:12, marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div style={{ width: 42, height: 42, borderRadius: 'var(--radius-md)', background: 'rgba(47, 141, 70, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, border: '1px solid rgba(47, 141, 70, 0.25)' }}>
                     🌿
@@ -1025,7 +1029,7 @@ export default function Platforms() {
                     </span>
                   ) : gfgStatus === 'sync_error' ? (
                     <span className="badge" style={{ background: 'rgba(234, 179, 8, 0.15)', color: '#D97706', border: '1px solid rgba(234, 179, 8, 0.3)', fontSize: 10.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <AlertTriangle size={11} /> SYNC ERROR
+                      <AlertTriangle size={11} /> {temporary ? 'STATS UNAVAILABLE' : 'SYNC ERROR'}
                     </span>
                   ) : (
                     <span className="badge" style={{ background: 'rgba(34, 197, 94, 0.12)', color: '#10B981', border: '1px solid rgba(34, 197, 94, 0.25)', fontSize: 10.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -1045,9 +1049,9 @@ export default function Platforms() {
                           <ExternalLink size={13} />
                         </a>
                       </div>
-                      <div style={{ fontSize: 10.5, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(16, 185, 129, 0.25)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700 }}>
+                      {gfgStatus !== 'sync_error' && <div style={{ fontSize: 10.5, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(16, 185, 129, 0.25)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700 }}>
                         <CheckCircle2 size={11} /> Active
-                      </div>
+                      </div>}
                     </div>
 
                     <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -1151,7 +1155,7 @@ export default function Platforms() {
             {/* 4. HACKERRANK CARD */}
             <div className="card" style={{ padding: '22px', display: 'flex', flexDirection: 'column', position: 'relative', borderTop: '4px solid #2EC866', borderRadius: 'var(--radius-lg)', background: 'var(--color-card)', borderLeft: '1px solid var(--color-border)', borderRight: '1px solid var(--color-border)', borderBottom: '1px solid var(--color-border)' }}>
 
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap:'wrap', gap:12, marginBottom: 16 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div style={{ width: 42, height: 42, borderRadius: 'var(--radius-md)', background: 'rgba(46, 200, 102, 0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20, border: '1px solid rgba(46, 200, 102, 0.25)' }}>
                     🏆
@@ -1171,7 +1175,7 @@ export default function Platforms() {
                     </span>
                   ) : hrStatus === 'sync_error' ? (
                     <span className="badge" style={{ background: 'rgba(234, 179, 8, 0.15)', color: '#D97706', border: '1px solid rgba(234, 179, 8, 0.3)', fontSize: 10.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <AlertTriangle size={11} /> SYNC ERROR
+                      <AlertTriangle size={11} /> {temporary ? 'STATS UNAVAILABLE' : 'SYNC ERROR'}
                     </span>
                   ) : (
                     <span className="badge" style={{ background: 'rgba(34, 197, 94, 0.12)', color: '#10B981', border: '1px solid rgba(34, 197, 94, 0.25)', fontSize: 10.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
@@ -1191,9 +1195,9 @@ export default function Platforms() {
                           <ExternalLink size={13} />
                         </a>
                       </div>
-                      <div style={{ fontSize: 10.5, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(16, 185, 129, 0.25)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700 }}>
+                      {hrStatus !== 'sync_error' && <div style={{ fontSize: 10.5, color: '#10B981', background: 'rgba(16, 185, 129, 0.1)', padding: '2px 8px', borderRadius: 10, border: '1px solid rgba(16, 185, 129, 0.25)', display: 'inline-flex', alignItems: 'center', gap: 3, fontWeight: 700 }}>
                         <CheckCircle2 size={11} /> Active
-                      </div>
+                      </div>}
                     </div>
 
                     <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 6, display: 'flex', flexDirection: 'column', gap: 2 }}>
@@ -1245,7 +1249,7 @@ export default function Platforms() {
                     </div>
                     <div style={{ background: 'var(--bg-hover)', padding: '8px 6px', borderRadius: 'var(--radius-sm)', textAlign: 'center' }}>
                       <div style={{ fontSize: 9.5, color: 'var(--color-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Badges</div>
-                      <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--color-text)', marginTop: 2 }}>{hrMetrics.badgesCount ?? (hrMetrics.badges?.length || 0)}</div>
+                      <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--color-text)', marginTop: 2 }}>{hrMetrics.badgesCount ?? (hrMetrics.badges?.length ?? '—')}</div>
                     </div>
                     <div style={{ background: 'var(--bg-hover)', padding: '8px 6px', borderRadius: 'var(--radius-sm)', textAlign: 'center' }}>
                       <div style={{ fontSize: 9.5, color: 'var(--color-text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Member Since</div>
@@ -1353,7 +1357,7 @@ export default function Platforms() {
 
           {/* RIGHT SECTION: 2 VISUAL CHARTS (SCORE CONTRIBUTION + BAR CHART SIDEBAR) */}
           <div style={{ flex: '1 1 320px', display: 'flex', flexDirection: 'column', gap: 20, minWidth: 300 }} className="animate-fadeInUp delay-2">
-            <ScoreContributionChart platforms={platforms} />
+            {!temporary && <ScoreContributionChart platforms={platforms} />}
             <DifficultyBarChart platforms={platforms} />
           </div>
 
@@ -1385,7 +1389,7 @@ export default function Platforms() {
               </div>
             )}
 
-            {temporary && <p role="note" className="card" style={{padding:14,marginBottom:14}}>Temporary demo account. Your profile link clears after 5 minutes or on reload. Live stats and verification require a college account.</p>}
+            {temporary && <p role="note" className="card" style={{padding:14,marginBottom:14}}>Temporary demo account. Your profile link clears after 5 minutes or on reload. We request public stats from the selected platform. Demo links earn no college points.</p>}
             <form onSubmit={handleConnectSubmit}>
               <div className="form-group" style={{ marginBottom: 16 }}>
                 <label className="form-label" style={{ fontWeight: 700, fontSize: 13, marginBottom: 6 }}>

@@ -37,7 +37,7 @@ function profileHandle(code,input) {
   return /^[\w.-]{1,80}$/.test(handle) ? handle : '';
 }
 
-export function demoStudent(config) {
+export async function demoStudent(config) {
   if (sessionStorage.getItem('SIET_demo_role') !== 'student') return;
   expire();
   const {url,method} = config;
@@ -71,7 +71,21 @@ export function demoStudent(config) {
     const code = body.platformCode;
     const handle = profileHandle(code,body.handle);
     if (!handle || !Object.hasOwn(hosts,code)) throw Error('Enter a valid handle or matching profile URL.');
-    const connection = {handle,status:'connected',metrics:{}};
+    const connection = {handle,status:'sync_error',metrics:{}};
+    try {
+      const response = await fetch(config.baseURL.replace(/\/$/,'')+'/public/platform-stats',{
+        method:'POST', headers:{'Content-Type':'application/json'}, credentials:'omit',
+        body:JSON.stringify({code,handle}), signal:AbortSignal.timeout(15000),
+      });
+      if (response.ok) {
+        const {metrics} = await response.json();
+        if (metrics && Object.values(metrics).some(v=>v!=null)) {
+          Object.assign(connection,{metrics,status:'connected',lastSyncedAt:new Date().toISOString()});
+        }
+      }
+    } catch {
+      // Keep the local handle available for removal when the provider is offline.
+    }
     save(connections,code,connection);
     return {connection};
   }

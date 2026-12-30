@@ -34,6 +34,18 @@ client.interceptors.request.use((config) => {
         const role = sessionStorage.getItem('SIET_demo_role');
         const key = 'inceptron-demo-schedules';
         const schedules = JSON.parse(sessionStorage.getItem(key) || '{}');
+        if (role === 'student' && !Object.keys(schedules).length) {
+          const today = new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
+          const date = offset => new Date(Date.parse(today)+offset*86400000).toISOString().slice(0,10);
+          schedules.sample = {
+            scope:'Sample schedule', title:'Semester IV',
+            events:[
+              ['Classes begin',-35], ['CIA I',-9,-5], ['CIA II',21,25],
+              ['Supplementary assessments',35,37], ['Practical exams',56,60],
+              ['End-semester exams',67,79]
+            ].map(([title,start,end])=>({title,start:date(start),end:end && date(end)}))
+          };
+        }
         if (config.method === 'get') return {data:Object.values(schedules),status:200,headers:{},config};
         if (config.method === 'put' && ['advisor','hod'].includes(role)) {
           const scope = role === 'hod' ? 'Department' : 'Class';
@@ -43,7 +55,7 @@ client.interceptors.request.use((config) => {
         }
         throw Error('Staff access required.');
       }
-      const od = demoStudent(config) ?? demoNotifications(config) ?? demoUpdates(config) ?? demoOD(config);
+      const od = (await demoStudent(config)) ?? demoNotifications(config) ?? demoUpdates(config) ?? demoOD(config);
       if (od !== undefined) return { data: od, status: 200, headers: {}, config };
       if ((config.method || 'get').toLowerCase() !== 'get') {
         const error = new Error('This action is available with a college account. You can submit and review OD requests in this demo.');

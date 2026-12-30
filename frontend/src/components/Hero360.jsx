@@ -166,13 +166,19 @@ export default function Hero360({ theme }) {
 
     const loadedImages = new Array(TOTAL_FRAMES);
 
-    for (let i = 0; i < TOTAL_FRAMES; i++) {
+    // Spread early frames across the turn and leave bandwidth for dashboard data.
+    const queue = Array.from({length:TOTAL_FRAMES},(_,i)=>i).sort((a,b)=>a%5-b%5);
+    const loadNext = () => {
+      if (isCancelled || !queue.length) return;
+      const i = queue.shift();
       const img = new Image();
       const numStr = String(i).padStart(3, '0');
+      img.fetchPriority = i === 0 ? "high" : "low";
       img.src = `/hero-frames/${themeKey}/frame-${numStr}.webp`;
 
       img.onload = () => {
         if (isCancelled) return;
+        loadNext();
         loadedImages[i] = img;
         loadedCountRef.current += 1;
 
@@ -185,11 +191,13 @@ export default function Hero360({ theme }) {
 
       img.onerror = () => {
         if (isCancelled) return;
+        loadNext();
         console.warn(`Failed to load hero frame frame-${numStr}.webp for theme ${themeKey}`);
       };
     }
 
     framesRef.current = loadedImages;
+    for (let worker=0; worker<5; worker++) loadNext();
 
     // Start auto-rotation animation loop immediately
     if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);

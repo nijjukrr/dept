@@ -95,7 +95,7 @@ async function fetchGFGUser(normalizedHandle) {
 
     const canonicalHandle = handleMatch && handleMatch[1] ? handleMatch[1] : normalizedHandle;
     const score = scoreMatch ? parseInt(scoreMatch[1], 10) : 0;
-    const totalSolved = problemsMatch ? parseInt(problemsMatch[1], 10) : 0;
+    const totalSolved = problemsMatch ? parseInt(problemsMatch[1], 10) : null;
     const instituteRank = rankMatch && rankMatch[1] ? rankMatch[1] : null;
     const streak = streakMatch ? parseInt(streakMatch[1], 10) : 0;
 

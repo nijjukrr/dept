@@ -77,7 +77,33 @@ const asRouter = (loadedModule) => {
 };
 
 app.use('/api/auth', asRouter(require('./routes/auth')));
-// Only external opportunity listings are shared with password-free sessions.
+// Password-free lookups use public providers only. Never read or write college profiles.
+const publicProfiles = new Map([
+  ['leetcode', require('./platforms/leetcodeAdapter').fetchLeetCodeUser],
+  ['geeksforgeeks', require('./platforms/geeksforgeeksAdapter').fetchGFGUser],
+  ['codeforces', require('./platforms/codeforcesAdapter').fetchCodeforcesUser],
+  ['hackerrank', require('./platforms/hackerRankAdapter').fetchHackerRankUser],
+]);
+const publicFields = ['totalSolved','easySolved','mediumSolved','hardSolved','solvedProblems',
+  'rating','maxRating','rank','score','instituteRank','streak','badgesCount','level','createdYear'];
+app.post('/api/public/platform-stats', require('express-rate-limit').rateLimit({
+  windowMs:60000, limit:12, standardHeaders:true, legacyHeaders:false,
+}), async (req,res) => {
+  res.set('Cache-Control','no-store');
+  const {code,handle} = req.body || {};
+  const lookup = publicProfiles.get(code);
+  if (!lookup || typeof handle !== 'string' || !/^[\w-][\w.-]{0,79}$/.test(handle)) {
+    return res.sendStatus(400);
+  }
+  try {
+    const result = await lookup(handle);
+    if (!result.found) return res.sendStatus(result.isOutage ? 503 : 404);
+    const metrics = Object.fromEntries(publicFields.map(key=>[key,result.metrics[key]]));
+    return res.json({metrics});
+  } catch {
+    return res.sendStatus(503);
+  }
+});
 app.get('/api/public/opportunities', async (req, res, next) => {
   try {
     const { getLiveData } = require('./services/liveData');

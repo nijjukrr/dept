@@ -59,7 +59,6 @@ function AchievementCarousel({ topStudents }) {
 export default function Landing() {
   const { user } = useAuth();
   const {theme} = useTheme();
-  const [rotate,setRotate] = useState(false);
   const student = user.role === 'student';
   const hod = user.role === 'admin' || user.is_hod;
   const [stats, setStats] = useState({ totalStudents: 0, totalAchievements: 0, totalHackathonWins: 0, totalInternships: 0 });
@@ -71,7 +70,7 @@ export default function Landing() {
       client.get('/leaderboard/top'),
     ]).then(([s, t]) => {
       setStats(s.data || { totalStudents: 0, totalAchievements: 0, totalHackathonWins: 0, totalInternships: 0 });
-      setTopStudents(Array.isArray(t.data) ? t.data : []);
+      setTopStudents(Array.isArray(t.data) ? t.data.filter(s => s.score > 0) : []);
     }).catch(() => {});
   }, []);
 
@@ -83,15 +82,11 @@ export default function Landing() {
         <div className="container">
           <div className="lp-hero-inner animate-fadeInUp">
             <div className="lp-hero-logo-col">
-              {rotate ? <Hero360 theme={theme}/> :
-                <button type="button" aria-label="Rotate Inceptron logo" onClick={()=>setRotate(true)}
-                  style={{border:0,background:'transparent',cursor:'pointer',width:'100%'}}>
-                  <img src={`/hero-frames/${theme}/frame-000.webp`} alt="SIET Inceptron" style={{width:'100%',maxHeight:'320px',objectFit:'contain'}}/>
-                </button>}
+              <Hero360 theme={theme}/>
             </div>
             <div className="lp-hero-text">
               <span className="master-hero-index">SIET · COMPUTER SCIENCE &amp; ENGINEERING</span>
-              <h1 className="lp-h1">{student ? 'Student home' : hod ? 'Department home' : 'Class '+user.advising_class}</h1>
+              <h1 className="lp-h1">{student ? 'Student Portal' : hod ? 'Guiding growth. Building leaders.' : 'Teaching touches eternity'}</h1>
               <p className="lp-sub">{student ? 'Check your OD requests, semester dates and campus events.' : 'Review OD requests, publish events and manage semester dates.'}</p>
               <div className="lp-ctas">
                 {user?.role === 'student' ? (

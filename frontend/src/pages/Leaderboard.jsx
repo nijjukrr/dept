@@ -223,7 +223,7 @@ export default function Leaderboard() {
           <>
             {/* Top 3 Podium */}
             {(() => {
-              const showPodium = !isFilterActive && top3.length === 3 && top3[0].score > 0;
+              const showPodium = !isFilterActive && top3.length === 3 && top3.every(s => s.score > 0);
               return (
                 <>
                 {showPodium && (
@@ -268,7 +268,7 @@ export default function Leaderboard() {
                     return (
                       <Link to={`/profile/${s.id}`} key={s.id} className="lb-row" style={{ animationDelay: `${idx * 0.03}s` }}>
                         <div className="lb-rank-container">
-                          <span className={`lb-rank ${displayRank <= 3 ? `rank-${displayRank}` : ''}`}>#{displayRank}</span>
+                          <span className={`lb-rank ${s.score > 0 && displayRank <= 3 ? `rank-${displayRank}` : ''}`}>{s.score > 0 ? '#'+displayRank : '—'}</span>
                         </div>
                         <div className="lb-student">
                           <StudentPhoto student={s} className="lb-ava" />
@@ -278,7 +278,7 @@ export default function Leaderboard() {
                           </div>
                         </div>
                         <span className="lb-cell"><span className="badge badge-violet">{s.class}</span></span>
-                        <span className="lb-cell" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{s.gold_wins || 0} <Medal size={14} color="#eab308" /></span>
+                        <span className="lb-cell" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{s.gold_wins || 0} {s.gold_wins > 0 && <Medal size={14} color="#eab308" />}</span>
                         <span className="lb-cell">{s.achievement_count}</span>
                         <span className="lb-score text-gradient">{s.score}</span>
                       </Link>
