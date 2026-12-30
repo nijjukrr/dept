@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { Link } from "react-router-dom";
 import { MapPin, Mail, Globe, Phone } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext";
 import { useAuth } from "../contexts/AuthContext";
@@ -17,14 +18,18 @@ const Footer = () => {
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: "smooth" });
 
   const quickLinks = [
-    user?.role === 'student'
-      ? { label: "Live Feed", href: "/updates" }
-      : { label: "OD Requests", href: "/od" },
-    { label: "Leaderboard", href: "/leaderboard" },
-    { label: "Teams", href: "/teams" },
-    { label: "My Profile", href: `/profile/${user?.id}` },
-    { label: "My Achievements", href: `/profile/${user?.id}` },
     { label: "Home", href: "/" },
+    { label: "OD Requests", href: "/od" },
+    { label: "Leaderboard", href: "/leaderboard" },
+    ...(user?.role === 'student' ? [
+      { label: "Live Feed", href: "/updates" },
+      { label: "Teams", href: "/teams" },
+      { label: "My Profile", href: '/profile/'+user.id },
+    ] : [
+      { label: "Semester plan", href: "/timeline" },
+      { label: "Students", href: "/students" },
+      { label: "Dashboard", href: "/admin" },
+    ]),
   ];
 
   const socialLinks = [
@@ -382,7 +387,7 @@ const Footer = () => {
             <ul className="footer-links">
               {quickLinks.map((l) => (
                 <li key={l.label}>
-                  <a href={l.href}>{l.label}</a>
+                  <Link to={l.href} onClick={scrollToTop}>{l.label}</Link>
                 </li>
               ))}
             </ul>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import client from '../api/client';
+import {useAuth} from '../contexts/AuthContext';
 import ScoreBadge from '../components/ScoreBadge';
 import CustomSelect from '../components/CustomSelect';
 import FilterModal from '../components/FilterModal';
@@ -14,6 +15,7 @@ const BATCH_OPTIONS = ['2026-2030', '2025-2029', '2024-2028', '2023-2027', '2022
 const CLASS_OPTIONS = ['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E'];
 
 export default function Leaderboard() {
+  const {user}=useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const tabParam = searchParams.get('tab');
   const activeTab = tabParam === 'competitive' ? 'competitive' : tabParam === 'cgpa' ? 'cgpa' : 'achievement';
@@ -136,7 +138,7 @@ export default function Leaderboard() {
             { n: stats.totalStudents, l: 'Students', i: <Users size={24} /> },
             { n: stats.totalAchievements, l: 'Achievements', i: <Award size={24} /> },
             { n: stats.totalHackathonWins, l: 'Hackathon Wins', i: <Trophy size={24} /> },
-            { n: stats.totalInternships, l: 'Internships', i: <Briefcase size={24} /> },
+            ...(user?.role==='student' ? [{ n: stats.totalInternships, l: 'Internships', i: <Briefcase size={24} /> }] : []),
           ].map((s, i) => (
             <div key={i} className="lb-stat card">
               <span className="lb-stat-i">{s.i}</span>
@@ -296,7 +298,7 @@ export default function Leaderboard() {
 
       <style>{`
         .lb-header { margin-bottom: 28px; }
-        .lb-stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+        .lb-stats-row { display: grid; grid-template-columns: repeat(${user?.role==='student' ? 4 : 3}, 1fr); gap: 14px; margin-bottom: 28px; }
         .lb-stat { padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; border-top: 3px solid var(--color-green); }
         .lb-stat-i { font-size: 22px; }
         .lb-stat-n { font-size: 26px; font-weight: 900; font-family: 'Space Grotesk', sans-serif; color: var(--color-green); }

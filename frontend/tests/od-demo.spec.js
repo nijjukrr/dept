@@ -48,6 +48,8 @@ for (const team of [false,true]) test((team ? 'team' : 'individual') + ' student
   await expect(page).toHaveURL(/\/$/);
   await page.locator('a[href="/od"]:visible').first().click();
   await page.getByRole('button',{name:'Approve',exact:true}).click();
+  await page.getByRole('button',{name:/Approved by HOD/}).click();
+  await expect(page.locator('.od-reviews article .badge')).toHaveText('Approved by HOD');
   for(const [label,ext] of [['Download OD letter (PDF)','.pdf'],['Download approved OD attendance report','.csv']]){
     const pending=page.waitForEvent('download');
     await page.getByText(label,{exact:true}).click();

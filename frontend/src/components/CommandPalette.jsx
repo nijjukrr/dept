@@ -16,13 +16,26 @@ export default function CommandPalette() {
       { label: 'Home', detail: 'Your CSE workspace', to: '/', icon: Home },
       { label: 'OD Section', detail: 'Requests, teams, and approvals', to: '/od', icon: CalendarCheck },
       { label: 'Leaderboard', detail: 'Achievements and academics', to: '/leaderboard', icon: Trophy },
-      { label: 'Semester Timeline', detail: 'Classes and exams', to: '/timeline', icon: CalendarCheck },
-      { label: 'Placement Prep', detail: 'Practice and HireScore', to: '/placement-prep', icon: Target },
-      ...(user?.role==='admin' || user?.is_hod ? [{ label:'Publish', detail:'Share a campus notice', to:'/publish', icon:CalendarCheck }] : user?.role==='student' ? [{ label: 'My Profile', detail: 'Your records and progress', to: `/profile/${user?.id}`, icon: UserRound }] : []),
     ];
-    if (user?.role === 'student') base.push({ label: 'Coding Platforms', detail: 'Connect coding profiles', to: '/platforms', icon: Code2 });
-    if (user?.role !== 'student') base.push({ label: 'Students', detail: 'Student directory', to: '/students', icon: Users });
-    return base.filter(item => showPlacementPrep || item.to !== '/placement-prep');
+    if (user?.role === 'student') {
+      base.push(
+        {label:'Semester Timeline',detail:'Classes and exams',to:'/timeline',icon:CalendarCheck},
+        {label:'Internships',detail:'Explore opportunities',to:'/updates?tab=internships',icon:Target},
+        {label:'My Profile',detail:'Your records and progress',to:'/profile/'+user.id,icon:UserRound},
+        {label:'Coding Platforms',detail:'Connect coding profiles',to:'/platforms',icon:Code2}
+      );
+      if (showPlacementPrep) base.push({label:'Placement Prep',detail:'Practice and HireScore',to:'/placement-prep',icon:Target});
+    } else {
+      base.push(
+        {label:'Publish semester plan',detail:'Upload assessment dates',to:'/timeline',icon:CalendarCheck},
+        {label:'Students',detail:'Student directory',to:'/students',icon:Users},
+        {label:'Marksheets',detail:'Upload grades',to:'/admin?tab=marksheets',icon:CalendarCheck},
+        user?.role==='admin' || user?.is_hod
+          ? {label:'Manage teachers',detail:'Department staff',to:'/admin?tab=faculty',icon:Users}
+          : {label:'Verify achievements',detail:'Review student proof',to:'/admin?tab=approvals',icon:Trophy}
+      );
+    }
+    return base;
   }, [user]);
 
   const matches = destinations.filter((item) => `${item.label} ${item.detail}`.toLowerCase().includes(query.toLowerCase().trim()));

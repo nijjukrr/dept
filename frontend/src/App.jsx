@@ -7,7 +7,6 @@ import { UndoDeleteProvider } from './contexts/UndoDeleteContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 
-import Publish from './pages/Publish';
 import Landing from './pages/Landing';
 import OdSection from './pages/OdSection';
 import Login from './pages/Login';
@@ -35,12 +34,12 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
-function StaffOnlyRoute({ children, hodOnly }) {
+function StaffOnlyRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="loading-screen"><div className="spinner" /></div>;
   if (!user) return <Navigate to="/login" replace />;
   const isStaff = Boolean(user.is_admin || user.role === 'admin' || user.role === 'faculty');
-  if (!isStaff || (hodOnly && !user.is_hod && user.role!=="admin")) return <Navigate to="/" replace />;
+  if (!isStaff) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -76,20 +75,19 @@ function AppContent() {
           <Route path="/" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
           <Route path="/timeline" element={<ProtectedRoute><Timeline /></ProtectedRoute>} />
-          <Route path="/updates" element={<ProtectedRoute><Updates /></ProtectedRoute>} />
+          <Route path="/updates" element={<StudentOnlyRoute><Updates /></StudentOnlyRoute>} />
           <Route path="/demo/od/:role" element={<Navigate to="/login" replace />} />
           <Route path="/od" element={<ProtectedRoute><OdSection /></ProtectedRoute>} />
           <Route path="/od/history" element={<Navigate to="/od" replace />} />
           <Route path="/leaderboard" element={<ProtectedRoute><Leaderboard /></ProtectedRoute>} />
           <Route path="/competitive-leaderboard" element={<ProtectedRoute><Navigate to="/leaderboard?tab=competitive" replace /></ProtectedRoute>} />
-          <Route path="/platforms" element={<ProtectedRoute><Platforms /></ProtectedRoute>} />
-          <Route path="/placement-prep" element={showPlacementPrep ? <ProtectedRoute><PlacementPrep /></ProtectedRoute> : <Navigate to="/" replace />} />
-          <Route path="/teams" element={<ProtectedRoute><Teams /></ProtectedRoute>} />
+          <Route path="/platforms" element={<StudentOnlyRoute><Platforms /></StudentOnlyRoute>} />
+          <Route path="/placement-prep" element={showPlacementPrep ? <StudentOnlyRoute><PlacementPrep /></StudentOnlyRoute> : <Navigate to="/" replace />} />
+          <Route path="/teams" element={<StudentOnlyRoute><Teams /></StudentOnlyRoute>} />
           <Route path="/students" element={<StaffOnlyRoute><Students /></StaffOnlyRoute>} />
           <Route path="/profile/:id" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/edit-profile" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
           <Route path="/theme" element={<ProtectedRoute><ThemeSettings /></ProtectedRoute>} />
-          <Route path="/publish" element={<StaffOnlyRoute hodOnly><Publish /></StaffOnlyRoute>} />
           <Route path="/admin" element={<StaffOnlyRoute><Admin /></StaffOnlyRoute>} />
           <Route path="/approvals" element={<StaffOnlyRoute><Navigate to="/admin?tab=approvals" replace /></StaffOnlyRoute>} />
           <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />

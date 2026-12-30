@@ -1,19 +1,26 @@
 import {test,expect} from '@playwright/test';
 
-test('staff can publish a class event visible on student home',async ({page})=>{
+test('staff publish semester plans and students retain internship access',async({page})=>{
   await page.goto('/login');
-  await page.getByRole('button',{name:'HOD demo'}).click();
-  await page.locator('nav a[href="/publish"]').first().click();
-  await page.getByLabel('Event or notice title').fill('Freshers meet');
-  await page.getByLabel('Details').fill('Meet in the auditorium');
-  await page.getByRole('button',{name:'Use sample circular'}).click();
-  await expect(page.locator('#notice-file')).toHaveValue(/sample-circular.pdf/);
-  await page.getByRole('button',{name:'Publish notice'}).click();
-  await expect(page.getByText('Published on Home.')).toBeVisible();
-  await page.getByRole('button',{name:'Logout'}).click();
+  for (const role of ['HOD','Advisor']) {
+    await page.getByRole('button',{name:role+' demo'}).click();
+    await expect(page.locator('.lp-hero')).toBeVisible();
+    await expect(page.locator('a[href="/publish"],a[href^="/updates"],a[href="/teams"]')).toHaveCount(0);
+    await expect(page.getByText(/internship/i)).toHaveCount(0);
+    await expect(page.getByRole('link',{name:role==='HOD'?'Manage teachers':'Verify achievements',exact:true})).toBeVisible();
+    await page.getByRole('link',{name:'Publish semester plan',exact:true}).click();
+    await page.getByRole('button',{name:'Use sample schedule'}).click();
+    await page.getByLabel('Semester title').fill(role+' schedule');
+    await page.getByRole('button',{name:'Publish timeline'}).click();
+    await expect(page.getByText('Timeline published.')).toBeVisible();
+    await page.getByRole('button',{name:'Logout'}).click();
+  }
   await page.getByRole('button',{name:'Student demo'}).click();
-  await expect(page.getByText('Freshers meet')).toBeVisible();
-  await expect(page.locator('a[href="/publish"]')).toHaveCount(0);
+  await expect(page.getByRole('link',{name:'Internships',exact:true})).toBeVisible();
+  await page.locator('.lp-ctas a[href="/timeline"]').click();
+  await expect(page.getByText('HOD schedule')).toBeVisible();
+  await expect(page.getByText('Advisor schedule')).toBeVisible();
+  await expect(page.getByLabel('Schedule PDF')).toHaveCount(0);
 });
 
 test('temporary achievement and coding profile expire after five minutes',async ({page})=>{

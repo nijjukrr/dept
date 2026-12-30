@@ -10,8 +10,8 @@ import { useAuth } from '../contexts/AuthContext';
 import AchieversCarousel from '../components/ui/achievers-carousel';
 import MarqueeSection from '../components/ui/marquee-section';
 import LearnersPhotoMarquee from '../components/ui/LearnersPhotoMarquee';
-import { CampusPosts } from './Publish';
-import { Users, Award, Trophy, Briefcase, Star, Zap, BookOpen, Rocket, Medal, Target, CalendarCheck, ArrowUpRight, Code2 } from 'lucide-react';
+import { CampusPosts } from '../components/CampusPosts';
+import { Users, Award, Trophy, Briefcase, Star, Zap, BookOpen, Rocket, Medal, CalendarCheck, ArrowUpRight, GraduationCap, FileSpreadsheet } from 'lucide-react';
 
 const RANK_ICONS = [
   <Medal size={18} color="#B45309" strokeWidth={2.5} style={{ display: 'inline' }} />,
@@ -87,7 +87,7 @@ export default function Landing() {
             <div className="lp-hero-text">
               <span className="master-hero-index">SIET · COMPUTER SCIENCE &amp; ENGINEERING</span>
               <h1 className="lp-h1">{student ? 'Stay curious. Keep building.' : hod ? 'Guiding growth. Building leaders.' : 'Teaching touches eternity'}</h1>
-              <p className="lp-sub">{student ? 'Check your OD requests, semester dates and campus events.' : 'Review OD requests, verify achievements and manage semester dates.'}</p>
+              <p className="lp-sub">{student ? 'Check your OD requests, semester dates and campus events.' : hod ? 'Decide OD requests, track follow-ups and publish department semester dates.' : 'Review class OD requests, verify achievements and publish your class semester plan.'}</p>
               <div className="lp-ctas">
                 {user?.role === 'student' ? (
                   <>
@@ -98,10 +98,11 @@ export default function Landing() {
                   </>
                 ) : (
                   <>
-                    <Link to="/od" className="btn btn-primary btn-lg">Review OD requests</Link>
-                    <Link to="/updates?tab=internships" className="btn btn-primary btn-lg">Internships</Link>
-                    <Link to="/timeline" className="btn btn-primary btn-lg">Timeline</Link>
-                    {showPlacementPrep && <Link to="/placement-prep" className="btn btn-ghost btn-lg">Prep Tracker</Link>}
+                    <Link to="/od" className="btn btn-primary btn-lg">{hod ? 'OD decisions' : 'Review OD requests'}</Link>
+                    <Link to="/timeline" className="btn btn-primary btn-lg">Publish semester plan</Link>
+                    <Link to={hod ? '/admin?tab=faculty' : '/admin?tab=approvals'} className="btn btn-primary btn-lg">
+                      {hod ? 'Manage teachers' : 'Verify achievements'}
+                    </Link>
                   </>
                 )}
               </div>
@@ -110,19 +111,17 @@ export default function Landing() {
         </div>
       </section>
 
-      <CampusPosts />
+      {student && <CampusPosts />}
       {!student && <section className="master-action-section" aria-label="Quick access">
         <div className="container">
           <div className="master-section-heading"><h2>Quick access</h2></div>
           <div className="master-action-grid">
             {[
-              { to: '/od', icon: CalendarCheck, number: '01', title: 'Review OD requests', detail: 'Check proof and record decisions.', className: 'master-action-od' },
-              { to: '/timeline', icon: CalendarCheck, number: 'timeline', title: 'Semester Timeline', detail: 'Review and publish assessment dates.', className: 'master-action-prep' },
-              { to: '/placement-prep', icon: Target, number: '02', title: 'Get placement ready', detail: 'Practice with a plan that moves with you.', className: 'master-action-prep' },
-              ...(hod ? [{ to: '/publish', icon: Zap, number: 'publish', title: 'Publish an event', detail: 'Share a campus notice or invitation.', className: 'master-action-rank' }] : []),
-              { to: '/leaderboard?tab=cgpa', icon: Trophy, number: '03', title: 'See the leaderboard', detail: 'Explore the people and progress around you.', className: 'master-action-rank' },
-              { to: '/students', icon: Code2, number: '04', title: 'Explore students', detail: 'Find and support your students.', className: 'master-action-code' },
-            ].filter(item => showPlacementPrep || item.to !== '/placement-prep').map(({ to, icon: Icon, number, title, detail, className }) => (
+              { to: '/timeline', icon: CalendarCheck, number: 'timeline', title: 'Semester plan', detail: hod ? 'Upload and publish the department schedule.' : 'Upload and publish your class schedule.', className: 'master-action-prep' },
+              { to: '/admin?tab=marksheets', icon: FileSpreadsheet, number: 'marks', title: 'Marksheets', detail: 'Upload results and check student grades.', className: 'master-action-od' },
+              { to: '/students', icon: Users, number: 'students', title: hod ? 'Department students' : 'Class students', detail: 'Find student profiles and academic records.', className: 'master-action-code' },
+              { to: '/leaderboard?tab=cgpa', icon: GraduationCap, number: 'grades', title: 'Academic rankings', detail: 'Compare semester results and cumulative grades.', className: 'master-action-rank' },
+            ].map(({ to, icon: Icon, number, title, detail, className }) => (
               <Link to={to} className={`master-action-card ${className}`} key={number}>
                 <div className="master-action-top"><span aria-hidden="true" /><ArrowUpRight size={21} /></div>
                 <div><Icon size={30} strokeWidth={1.8} /><h3>{title}</h3><p>{detail}</p></div>
@@ -134,12 +133,12 @@ export default function Landing() {
 
       {/* ── Stats Bar ─────────────────────────── */}
       <section className="lp-stats">
-        <div className="container lp-stats-grid">
+        <div className="container lp-stats-grid" style={student ? undefined : {gridTemplateColumns:"repeat(3, 1fr)"}}>
           {[
             { v: stats.totalStudents,      l: 'Students',       i: <Users size={28} /> },
             { v: stats.totalAchievements,  l: 'Achievements',   i: <Award size={28} /> },
             { v: stats.totalHackathonWins, l: 'Hackathon Wins', i: <Trophy size={28} /> },
-            { v: stats.totalInternships,   l: 'Internships',    i: <Briefcase size={28} /> },
+            ...(student ? [{ v: stats.totalInternships, l: 'Internships', i: <Briefcase size={28} /> }] : []),
           ].map((s, i) => (
             <div key={i} className="stat-card card animate-fadeInUp" style={{ animationDelay: `${i * 0.06}s` }}>
               <div className="stat-icon">{s.i}</div>
@@ -182,7 +181,7 @@ export default function Landing() {
       </section>
 
       {/* ── Scoring ───────────────────────────── */}
-      <section className="lp-section lp-scoring-section lp-section-alt">
+      {student && <section className="lp-section lp-scoring-section lp-section-alt">
         <div className="container">
           <div className="section-header" style={{ justifyContent: 'center', textAlign: 'center', flexDirection: 'column', gap: 0 }}>
             <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Award size={24} className="text-gradient" /> How Scoring Works</h2>
@@ -208,13 +207,13 @@ export default function Landing() {
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* ── 300+ CSE Learners Running Photo Strip & OD Quick Links ── */}
       <LearnersPhotoMarquee totalStudents={stats.totalStudents} />
 
       {/* ── Live From Inceptron Marquee Highlights ── */}
-      <MarqueeSection />
+      {student && <MarqueeSection />}
 
       <style>{`
         .lp { overflow-x: hidden; }
