@@ -58,14 +58,10 @@ function Record({ data: d }) {
           <p>Assumes credit for all {d.remaining} remaining days.</p>
           <Metrics
             values={{
-              Planned: t.planned,
               Present: d.present,
               Absent: d.missed,
-              'Approved OD': d.od,
-              'Counted absences': d.absent,
-              Limit: t.maximum,
-              'Allowance left': d.left,
-              Excess: d.excess,
+              OD: d.od,
+              'Leaves allowed': d.left + ' left',
             }}
           />
         </section>

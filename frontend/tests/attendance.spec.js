@@ -61,6 +61,9 @@ test('advisor drafts and submits, student reads alert, head reviews correction a
   await btn(page, 'Notifications').click();
   await page.getByText('Marked absent', { exact: true }).first().click();
   await expect(page.locator('.att-ring')).toHaveText('0%');
+  const studentCards = page.locator('.att-duo .att-metrics .card');
+  await expect(studentCards.locator('span')).toHaveText(['Present', 'Absent', 'OD', 'Leaves allowed']);
+  await expect(studentCards.locator('strong')).toHaveText(['0', '1', '0', '12 left']);
   await btn(page, '2027-01-18 Absent').click();
   await expect(page.locator('.att-duo p[aria-live]')).toContainText('Family event');
   await expect(btn(page, 'Save draft')).toHaveCount(0);
@@ -86,6 +89,7 @@ test('advisor drafts and submits, student reads alert, head reviews correction a
   await login(page, 'Student');
   await open(page);
   await expect(page.locator('.att-ring')).toHaveText('100%');
+  await expect(studentCards.locator('strong')).toHaveText(['1', '0', '0', '13 left']);
   expect(failures).toEqual([]);
 });
 
