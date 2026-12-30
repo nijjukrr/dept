@@ -1,3 +1,4 @@
+import {odDates,offsetDate,validateOD} from '../api/odValidation';
 import {samplePDFs} from '../api/samplePDFs';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -21,10 +22,6 @@ const STATUS_BADGE = {
   approved_by_advisor: { label: 'Approved by Teacher -> Sent to Admin', cls: 'badge-blue' },
   rejected_by_advisor: { label: 'Rejected by Teacher', cls: 'badge-red' },
 };
-
-function offsetDate(day, offset) {
-  return new Date(Date.parse(day) + offset * 86400000).toISOString().slice(0, 10);
-}
 
 export default function OdSection() {
   const { user } = useAuth();
@@ -76,15 +73,31 @@ export default function OdSection() {
 
   const demo = Boolean(sessionStorage.getItem('SIET_demo_role'));
   const individual = isStudent && selectedMembers.length === 1;
-  const limitedDates = isStudent;
-  const today = new Date().toISOString().slice(0,10);
-  const earliest = offsetDate(today, 2);
-  const latest = offsetDate(today, 365);
+  const {earliest,latest}=odDates();
   const lastDay = startDate ? offsetDate(startDate, 6) : undefined;
-  const dateError = !limitedDates ? '' :
-    startDate && (startDate < earliest || startDate > latest) ? 'Choose a start date between ' + earliest + ' and ' + latest + '.' :
-    startDate && endDate && (endDate < startDate || endDate > lastDay) ? 'Choose an end date between ' + startDate + ' and ' + lastDay + ' (seven days maximum).' : '';
-
+  const [attempted,setAttempted]=useState(false);
+  const [touched,setTouched]=useState({});
+  const [proofError,setProofError]=useState('');
+  const errors=validateOD({event:eventName,institution:collegeName,venue,starts:startDate,ends:endDate});
+  if (!proof) errors.proof='Attach an invitation or brochure as a PDF.';
+  else if (proof.size>1048576) errors.proof='Choose a PDF no larger than 1 MB.';
+  else if (proofError) errors.proof=proofError;
+  function visibleError(key) {
+    return (attempted || touched[key] || (key==='starts' && startDate) || key==='ends' || (key==='proof' && proof)) && errors[key];
+  }
+  function field(key) {
+    return {
+      id:'od-'+key, 'aria-invalid':Boolean(visibleError(key)),
+      'aria-describedby':visibleError(key) ? 'od-error-'+key : ['starts','ends'].includes(key) ? 'od-date-help' : undefined,
+      onBlur:()=>setTouched(prev=>({...prev,[key]:true}))
+    };
+  }
+  function feedback(key) {
+    return visibleError(key) ? <p className="od-error" id={'od-error-'+key} role="alert">{errors[key]}</p> : null;
+  }
+  function focusError(key) {
+    requestAnimationFrame(()=>document.getElementById('od-'+key)?.focus());
+  }
 
   // Admin / Advisor filters and remark state
   const [actionRemarks, setActionRemarks] = useState({});
@@ -187,10 +200,9 @@ export default function OdSection() {
 
   const handleSubmitOd = async (e) => {
     e.preventDefault();
-    if (!eventName.trim() || !startDate) {
-      showToast('Please enter Event Name and Start Date.', 'error');
-      return;
-    }
+    setAttempted(true);
+    const first=Object.keys(errors)[0];
+    if (first) { focusError(first); return; }
     if (selectedMembers.length === 0) {
       showToast('Select at least one student for the OD request.', 'error');
       return;
@@ -198,7 +210,11 @@ export default function OdSection() {
 
     setSubmitting(true);
     try {
-        if (!proof || proof.size > 1048576 || await proof.slice(0,5).text() !== '%PDF-') throw Error('Attach a PDF invitation up to 1 MB.');
+        if (await proof.slice(0,5).text() !== '%PDF-') {
+          setProofError('This file is not a valid PDF. Choose a PDF invitation or brochure.');
+          focusError('proof');
+          return;
+        }
         const encoded = await new Promise((resolve,reject) => {
           const reader = new FileReader();
           reader.onload=()=>resolve(reader.result.split(',')[1]); reader.onerror=reject; reader.readAsDataURL(proof);
@@ -206,6 +222,7 @@ export default function OdSection() {
         await client.post('/od-applications', {event:eventName.trim(),institution:collegeName.trim(),venue:venue.trim(),
           starts:startDate,ends:endDate || startDate,proof:encoded,
           members:selectedMembers,team_name:teamName.trim(),remarks:remarks.trim()});
+        setAttempted(false); setTouched({}); setProofError('');
         setProof(null); setEventName(''); setVenue(''); setCollegeName(''); setStartDate(''); setEndDate(''); setTeamName(''); setRemarks('');
         showToast(isStudent ? 'OD request sent to your class advisor.' : 'OD request sent to the HOD.'); switchTab(isStudent ? 'my_requests' : 'requests'); return;
     } catch (err) {
@@ -363,7 +380,7 @@ export default function OdSection() {
         {/* STUDENT FORM TEAM / ADVISOR APPLY OD FORM */}
         {isStudent && activeTab === 'request' && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20 }}>
-            <form onSubmit={handleSubmitOd} className="card" style={{ padding: 24 }}>
+            <form noValidate onSubmit={handleSubmitOd} className="card" style={{ padding: 24 }}>
               <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--color-text)', marginBottom: 16 }}>
                 New OD Request
               </h2>
@@ -379,71 +396,73 @@ export default function OdSection() {
               </div>}
 
               <div className="form-group">
-                <label className="form-label">Event / Hackathon / Workshop Name *</label>
-                <input
+                <label htmlFor="od-event" className="form-label">Event / Hackathon / Workshop Name *</label>
+                <input {...field('event')}
                   className="form-input"
                   placeholder="e.g. Smart India Hackathon Finals"
                   value={eventName}
                   onChange={e => setEventName(e.target.value)}
                   required
                 />
+                {feedback('event')}
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div className="form-group">
-                  <label className="form-label">Host College / Org</label>
-                  <input
+                  <label htmlFor="od-institution" className="form-label">Host College / Org *</label>
+                  <input required {...field('institution')}
                     className="form-input"
                     placeholder="e.g. PSG Tech"
                     value={collegeName}
                     onChange={e => setCollegeName(e.target.value)}
                   />
+                  {feedback('institution')}
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Venue / City</label>
-                  <input
+                  <label htmlFor="od-venue" className="form-label">Venue / City *</label>
+                  <input required {...field('venue')}
                     className="form-input"
                     placeholder="e.g. Coimbatore"
                     value={venue}
                     onChange={e => setVenue(e.target.value)}
                   />
+                  {feedback('venue')}
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
                 <div className="form-group">
-                  <label className="form-label">OD Start Date *</label>
-                  <input
+                  <label htmlFor="od-starts" className="form-label">OD Start Date *</label>
+                  <input {...field('starts')}
                     type="date"
                     className="form-input"
-                    min={limitedDates ? earliest : undefined}
-                    max={limitedDates ? latest : undefined}
-                    aria-describedby="od-date-help"
+                    min={earliest}
+                    max={latest}
                     value={startDate}
                     onChange={e => setStartDate(e.target.value)}
                     required
                   />
+                  {feedback('starts')}
                 </div>
                 <div className="form-group">
-                  <label className="form-label">OD End Date</label>
-                  <input
+                  <label htmlFor="od-ends" className="form-label">OD End Date</label>
+                  <input {...field('ends')}
                     type="date"
                     className="form-input"
                     value={endDate}
                     min={startDate}
-                    max={limitedDates ? lastDay : undefined}
-                    aria-describedby="od-date-help"
+                    max={lastDay}
                     onChange={e => setEndDate(e.target.value)}
                   />
+                  {feedback('ends')}
                 </div>
               </div>
 
-              {limitedDates && <p id="od-date-help" role={dateError ? 'alert' : undefined}>
-                {dateError || 'Apply 2–365 days in advance. Each OD can cover up to seven days.'}
-              </p>}
+              <p id="od-date-help">Apply at least one day in advance and up to 365 days ahead. Each OD can cover up to seven days.</p>
               <div className="form-group">
-                {isStudent && <label className="form-label">Invitation or brochure (PDF, up to 1 MB)
-                  <input className="form-input" type="file" ref={fileInput} disabled={preparingProof} accept="application/pdf" required={!proof} onChange={e=>setProof(e.target.files[0])} /></label>}
+                {isStudent && <label className="form-label">Invitation or brochure (PDF, up to 1 MB) *
+                  <input {...field('proof')} className="form-input" type="file" ref={fileInput} disabled={preparingProof} accept="application/pdf" required={!proof} onChange={e=>{setProofError('');setProof(e.target.files[0]);}} /></label>}
+                {feedback('proof')}
                 {demo && <button type="button" className="btn btn-secondary btn-sm" disabled={preparingProof} onClick={async () => {
                   setPreparingProof(true);
                   try {
@@ -453,7 +472,7 @@ export default function OdSection() {
                   selection.items.add(sample);
                   if (!fileInput.current) return;
                   fileInput.current.files = selection.files;
-                  setProof(sample);
+                  setProofError(''); setProof(sample);
                   } catch { showToast('Could not prepare the sample. Try again or attach a PDF.','error'); } finally { setPreparingProof(false); }
                 }}>Use sample invitation</button>}
                 {demo && proof && <p role="status">Attached: {proof.name}</p>}

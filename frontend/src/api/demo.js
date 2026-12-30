@@ -1,3 +1,4 @@
+import {validateOD} from './odValidation';
 import { notify } from './demoNotifications';
 export const roster = ['Ari','Bea','Cleo','Dara','Eli'].flatMap(first =>
   ['Aster','Brook','Cloud','Dale','Elm'].map(last => first + ' ' + last)
@@ -39,11 +40,8 @@ export function demoOD(config) {
     return next;
   }
   if (config.method === 'post' && role === 'student') {
-    const day = 86400000, today = Date.parse(new Date().toISOString().slice(0,10));
-    const start = Date.parse(body.starts), end = Date.parse(body.ends);
-    if (![body.event,body.institution,body.venue].every(s => s?.length >= 3 && /\p{L}.*\p{L}/u.test(s)) ||
-        start < today+2*day || start > today+365*day || end < start || end-start > 6*day)
-      throw Error('Enter the event, host and venue. Apply 2–365 days ahead for up to seven days.');
+    const error=Object.values(validateOD(body))[0];
+    if (error) throw Error(error);
     if (visible.some(r => r.event === body.event && r.starts === body.starts)) throw Error('This request already exists.');
     const lead = student;
     const next = {...body,id:crypto.randomUUID(),student_name:lead.name,roll_no:lead.roll_no,

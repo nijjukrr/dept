@@ -92,3 +92,31 @@ test('student demo shows updates in all categories and remembers applications', 
   await page.locator('#tab-jobs').click();
   await expect(page.getByRole('link',{name:/Applied/})).toBeVisible();
 });
+
+test('OD highlights each short field, blocks today and accepts tomorrow in India',async({page})=>{
+  await page.clock.setFixedTime(new Date('2027-01-01T19:00:00Z'));
+  await page.goto('/login');
+  await page.getByRole('button',{name:'Student demo'}).click();
+  await page.locator('nav a[href="/od"]').first().click();
+  const input=key=>page.locator('#od-'+key);
+  const submit=()=>page.getByText('Send OD Request to Teacher').click();
+  await input('event').fill('Science Forum');
+  await input('institution').fill('s');
+  await input('venue').fill('s');
+  await input('starts').fill('2027-01-02');
+  await page.getByRole('button',{name:'Use sample invitation'}).click();
+  await submit();
+  await expect(input('institution')).toBeFocused();
+  for (const key of ['institution','venue']) {
+    await expect(input(key)).toHaveAttribute('aria-invalid','true');
+    await expect(page.locator('#od-error-'+key)).toContainText('3 characters');
+  }
+  await expect(page.locator('#od-error-starts')).toContainText('tomorrow');
+  await input('institution').fill('PSG');
+  await input('venue').fill('Coimbatore');
+  await input('starts').fill('2027-01-03');
+  await input('ends').fill('2027-01-09');
+  await expect(page.locator('.od-error')).toHaveCount(0);
+  await submit();
+  await expect(page.getByText('Pending advisor',{exact:true})).toBeVisible();
+});

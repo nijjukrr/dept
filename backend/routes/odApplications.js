@@ -24,8 +24,19 @@ router.post('/', async (req,res) => {
   const {event,institution,venue,starts,ends,proof}=req.body;
   const day = 86400000;
   const date = s => typeof s==='string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && Number.isFinite(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
-  const ahead = (Date.parse(starts)-Date.parse(new Date().toISOString().slice(0,10)))/day;
-  if (![event,institution,venue].every(s=>typeof s==='string' && s.trim().length>=3 && s.length<=150 && /\p{L}.{0,}\p{L}/u.test(s)) || !date(starts) || !date(ends) || ahead<2 || ahead>365 || ends<starts || Date.parse(ends)-Date.parse(starts)>6*day) return res.status(400).json({error:'Check event details and dates (2–365 days ahead, up to seven days).'});
+  for (const [label,value] of [['Event name',event],['Host college or organisation',institution],['Venue or city',venue]]) {
+    if (typeof value!=='string' || !value.trim()) return res.status(400).json({error:label+' is required.'});
+    if (value.trim().length<3 || !/\p{L}.*\p{L}/u.test(value)) return res.status(400).json({error:label+' needs at least 3 characters, including 2 letters.'});
+    if (value.trim().length>150) return res.status(400).json({error:label+' must be 150 characters or fewer.'});
+  }
+  if (!date(starts)) return res.status(400).json({error:'Choose a valid OD start date.'});
+  if (!date(ends)) return res.status(400).json({error:'Choose a valid end date.'});
+  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
+  const ahead=(Date.parse(starts)-Date.parse(today))/day;
+  if (ahead<1) return res.status(400).json({error:'Choose tomorrow or later. Apply at least one day in advance.'});
+  if (ahead>365) return res.status(400).json({error:'Choose a start date within the next 365 days.'});
+  if (ends<starts) return res.status(400).json({error:'The end date cannot be before the start date.'});
+  if (Date.parse(ends)-Date.parse(starts)>6*day) return res.status(400).json({error:'Choose an earlier end date (seven days maximum).'});
   if(typeof proof!=='string' || proof.length>1398104 || !Buffer.from(proof,'base64').subarray(0,5).equals(Buffer.from('%PDF-'))) return res.status(400).json({error:'Attach a PDF invitation up to 1 MB.'});
   const submitted=req.body.members??[];
   if (!Array.isArray(submitted)) return res.sendStatus(400);

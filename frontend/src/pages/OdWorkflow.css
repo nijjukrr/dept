@@ -16,3 +16,11 @@
 .od-history summary {cursor:pointer;font-weight:700;margin-bottom:16px}
 .od-master .form-group {margin-block:14px}
 .od-master textarea {background:var(--bg-card);color:var(--color-text)}
+
+.od-master .form-input { scroll-margin-top: calc(var(--navbar-height) + 65px); }
+.od-master .form-input[aria-invalid="true"] {
+  border-color: #dc3545 !important;
+  box-shadow: 0 0 0 2px rgba(220,53,69,.15);
+}
+.od-master .od-error { margin:6px 0 0; font-size:14px; font-weight:600; line-height:1.45; color:#b42332; }
+[data-theme="dark"] .od-master .od-error { color:#ff9da5; }
