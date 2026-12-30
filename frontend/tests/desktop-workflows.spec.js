@@ -22,7 +22,7 @@ test('advisor uploads sample schedule and marks then student reads them',async({
   await nav(page,'admin');
   await page.getByText('Marksheets',{exact:true}).first().click();
   await click(page,'Upload Marksheet');
-  await click(page,'Use sample marksheet');
+  await click(page.getByRole('dialog',{name:'Marksheet Upload'}),'Use sample marksheet');
   await click(page,'Process & Update Marks');
   await expect(page.getByText(/Marksheet Processed/)).toBeVisible({timeout:10000});
   await click(page,'Close & Refresh');
@@ -171,4 +171,31 @@ test('HOD home shortcut manages a demo teacher', async ({page}) => {
   await page.reload();
   await expect(page.getByText('Demo Advisor',{exact:true})).toBeVisible();
   await expect(row).toHaveCount(0);
+});
+
+test('HOD can process and re-upload the sample marksheet from the home shortcut', async ({page}) => {
+  await enter(page, 'HOD');
+  await page.locator('a[href="/admin?tab=marksheets"]:visible').first().click();
+  await expect(page.getByRole('button',{name:'Upload Marksheet',exact:true})).toBeVisible();
+  await expect(page.locator('.admin-header a[href="/od"]')).toHaveCount(0);
+  const download = page.waitForEvent('download');
+  await page.getByText('Download sample PDF').click();
+  const pdf = await download;
+  expect(pdf.suggestedFilename()).toBe('sample-marksheet.pdf');
+  for (const direct of [true,false]) {
+    await click(page,direct ? 'Use sample marksheet' : 'Upload Marksheet');
+    if (!direct) await page.locator('#marksheet-file').setInputFiles({
+      name:pdf.suggestedFilename(), mimeType:'application/pdf',
+      buffer:await (await import('node:fs/promises')).readFile(await pdf.path())
+    });
+    await expect(page.getByText('sample-marksheet.pdf',{exact:true})).toBeVisible();
+    await click(page,'Process & Update Marks');
+    await expect(page.getByText('Students Updated').locator('..')).toContainText('5');
+    await click(page,'Close & Refresh');
+  }
+  await page.reload();
+  await enter(page,'Student');
+  await page.locator('a.user-chip').first().click();
+  await expect(page.getByText('SGPA: 8.00')).toBeVisible();
+  await expect(page.getByText('Use sample marksheet')).toHaveCount(0);
 });

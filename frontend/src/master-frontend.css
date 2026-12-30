@@ -238,7 +238,7 @@ body { background: var(--master-paper); }
 /* Shared inner pages */
 .od-master .section-header,
 .prep-page .prep-topbar { border-bottom: 1px solid var(--border); padding-bottom: 18px; }
-.od-master .section-title { font-family: var(--master-display); font-size: clamp(30px, 3vw, 46px); letter-spacing: -.055em; }
+.od-master .section-title { font-family: var(--master-display); font-size: clamp(26px, 2.4vw, 34px); letter-spacing: -.045em; }
 .od-master .card,
 .prep-page .prep-card,
 .prep-page .prep-tabs,
@@ -319,3 +319,12 @@ input[type=file]::file-selector-button {
   .navbar .navbar-brand { padding:6px; gap:6px; }
   .navbar .brand-name { font-size:14px; }
 }
+
+.marksheet-panel { display:grid; gap:16px; }
+.marksheet-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; padding:20px; }
+.marksheet-bar > div:first-child { flex:1 1 360px; }
+.marksheet-bar h2,.marksheet-bar h3 { display:flex; align-items:center; gap:8px; font-size:17px; }
+.marksheet-bar p { font-size:14px; line-height:1.5; color:var(--color-text-muted); margin-top:5px; }
+.marksheet-example { border-inline-start:4px solid var(--accent-text); }
+.marksheet-actions { display:grid; gap:10px; justify-items:center; }
+.marksheet-actions a { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--accent-text); }

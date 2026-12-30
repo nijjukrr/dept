@@ -1,8 +1,8 @@
 .semester .container {max-width: 960px; padding-bottom: 56px}
 .semester h1, .semester h2 {display:flex;gap:12px;align-items:center;overflow-wrap:anywhere}
-.semester h2 {font-size:clamp(19px,3vw,26px)}
-.semester-sheet,.semester-editor {margin:22px auto;padding:clamp(18px,4vw,38px)}
-.semester p {margin-block:14px;color:var(--color-text-muted)}
+.semester h2 {font-size:clamp(18px,2vw,21px)}
+.semester-sheet,.semester-editor {margin:16px auto;padding:clamp(16px,2vw,24px)}
+.semester p {font-size:14px;margin-block:10px;color:var(--color-text-muted)}
 .semester small,.semester time {color:var(--accent-text);font-weight:700}
 .semester ol {list-style:none;margin:26px 0 0 10px;padding:0}
 .semester li {position:relative;padding:18px 12px 18px 30px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;border-left:2px solid var(--border);overflow-wrap:anywhere}
@@ -14,7 +14,7 @@
 .semester time {min-width:145px;font-size:14px}
 .semester-editor form {margin-top:24px}
 .semester-editor label {display:grid;gap:6px;font-size:13px;min-width:0}
-.semester-editor input {width:100%;min-width:0;box-sizing:border-box;background:var(--bg-card);color:var(--color-text);border:1px solid var(--border);border-radius:10px;padding:12px}
+.semester-editor input {width:100%;min-width:0;box-sizing:border-box;background:var(--bg-card);color:var(--color-text);border:1px solid var(--border);border-radius:10px;padding:9px;font-size:14px}
 .semester-row {display:grid;grid-template-columns:minmax(0,1fr) 160px 160px auto;gap:12px;margin:16px 0;align-items:end}
 .semester-editor .btn {margin:6px 8px 0 0}
 @media(max-width:760px){.semester-row {grid-template-columns:1fr 1fr}.semester-row label:first-child {grid-column:1/-1}.semester-row .btn {justify-self:start}.semester li {flex-direction:column;align-items:flex-start}}

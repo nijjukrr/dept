@@ -4,6 +4,7 @@ import client from '../api/client';
 import { useAuth } from '../contexts/AuthContext';
 import StudentActionModal from '../components/StudentActionModal';
 import ImportModal from '../components/ImportModal';
+import { samplePDFs } from '../api/samplePDFs';
 import MarksheetUploadModal from '../components/MarksheetUploadModal';
 import CustomSelect from '../components/CustomSelect';
 import FilterModal from '../components/FilterModal';
@@ -74,6 +75,7 @@ export default function Admin() {
   const isAdmin = Boolean(user && (user.is_admin || user.role === 'admin' || user.role === 'faculty'));
   const isFullAdmin = Boolean(user && (user.role === 'admin' || user.is_hod || user.designation?.toUpperCase() === 'HOD'));
   const isFacultyRole = Boolean(user && user.role === 'faculty' && !isFullAdmin);
+  const demoMarks = Boolean(sessionStorage.getItem('SIET_demo_role'));
   const demoHod = sessionStorage.getItem('SIET_demo_role') === 'hod';
   const panelTitle = isFacultyRole ? `Class Advisor Panel (${user.advising_class || 'CSE'})` : 'Master Admin Panel';
 
@@ -325,9 +327,9 @@ export default function Admin() {
             <p className="section-subtitle">Sri Shakthi Institute of Engineering and Technology — CSE Department</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <Link to="/od" className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            {tab !== 'marksheets' && <Link to="/od" className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               {isFullAdmin ? 'OD & Notifications' : 'Class OD Section'}
-            </Link>
+            </Link>}
             <div className="badge badge-gold" style={{ padding: '8px 16px', fontSize: 13, display: 'flex', alignItems: 'center', gap: 6 }}><Shield size={14} /> {user.name}</div>
           </div>
         </div>
@@ -338,7 +340,7 @@ export default function Admin() {
           ))}
         </div>
 
-        {loading && tab !== 'manage' && tab !== 'faculty' ? (
+        {loading && !['manage','faculty','marksheets'].includes(tab) ? (
           <div className="card" style={{ padding: '24px' }}>
             <div className="skeleton skeleton-text-lg" style={{ width: '40%' }}></div>
             <div className="skeleton skeleton-text" style={{ width: '60%' }}></div>
@@ -686,72 +688,39 @@ export default function Admin() {
 
             {/* ── MARKSHEETS UPLOAD & MARKS MANAGEMENT ── */}
             {tab === 'marksheets' && (
-              <div className="animate-fadeIn">
-                <div className="section-header" style={{ marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
+              <div className="animate-fadeIn marksheet-panel" inert={showMarksheetModal ? "" : undefined}>
+                <div className="card marksheet-bar">
                   <div>
-                    <h3 style={{ fontSize: 18, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8, color: 'var(--color-text)', margin: 0 }}>
-                      <FileSpreadsheet size={20} style={{ color: '#10b981' }} /> Academic Marksheet Management
-                    </h3>
-                    <p style={{ fontSize: 13, color: 'var(--color-text-muted)', marginTop: 4 }}>
-                      Upload Excel (.xlsx/.xls), CSV, or university PDF marksheets to update student SGPA, CGPA, credits, and standing arrears (RA).
-                    </p>
+                    <h2><FileSpreadsheet size={20} /> Academic marksheets</h2>
+                    <p>{demoMarks ? 'Upload fictional results in PDF, CSV or XLSX format. Use the sample layout and keep files under 4 MB.' : 'Upload a university PDF, Excel or CSV file to update grades, credits and standing arrears.'}</p>
                   </div>
-                  <button
-                    className="btn btn-primary"
-                    onClick={() => setShowMarksheetModal(true)}
-                    style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-                  >
+                  <button className="btn btn-primary" onClick={() => setShowMarksheetModal('upload')}>
                     <Plus size={16} /> Upload Marksheet
                   </button>
                 </div>
-
-                <div className="card" style={{ padding: '24px', background: 'var(--bg-card)', border: '1px solid var(--border)', borderRadius: 16 }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', marginBottom: '24px' }}>
-                    <div style={{ background: 'var(--bg-secondary)', padding: '18px', borderRadius: '12px', border: '1px solid var(--border)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, color: '#10b981', fontWeight: 700 }}>
-                        <FileSpreadsheet size={20} /> Excel & CSV Support
-                      </div>
-                      <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', lineHeight: '1.5', margin: 0 }}>
-                        Upload class grade sheets in <code>.xlsx</code>, <code>.xls</code>, or <code>.csv</code> format. Students are matched automatically by <strong>Register No</strong> or <strong>Name</strong>.
-                      </p>
+                {demoMarks ? (
+                  <div className="card marksheet-bar marksheet-example">
+                    <div>
+                      <h3>Sample marksheet � Semester 4</h3>
+                      <p>April 2027 � 5 fictional students � SGPA and CGPA</p>
+                      <p>Choose the sample, then select <strong>Process &amp; Update Marks</strong>. Check Ari Aster�s profile in the Student demo in this tab.</p>
                     </div>
-                    <div style={{ background: 'var(--bg-secondary)', padding: '18px', borderRadius: '12px', border: '1px solid var(--border)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, color: '#38bdf8', fontWeight: 700 }}>
-                        <GraduationCap size={20} /> Autonomous PDF Marksheets
-                      </div>
-                      <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', lineHeight: '1.5', margin: 0 }}>
-                        Upload multi-page semester PDF marksheets. All student pages, courses, SGPA, CGPA, and <strong>RA</strong> arrear statuses are parsed and imported directly.
-                      </p>
-                    </div>
-                    <div style={{ background: 'var(--bg-secondary)', padding: '18px', borderRadius: '12px', border: '1px solid var(--border)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8, color: '#f59e0b', fontWeight: 700 }}>
-                        <Award size={20} /> Standing Arrear (RA) Rules
-                      </div>
-                      <p style={{ fontSize: '13px', color: 'var(--color-text-muted)', lineHeight: '1.5', margin: 0 }}>
-                        Any course with result <strong>RA</strong> or <strong>RA*</strong> is tracked as a standing arrear until cleared with a PASS in a subsequent semester.
-                      </p>
+                    <div className="marksheet-actions">
+                      <button className="btn btn-secondary" onClick={() => setShowMarksheetModal('sample')}>Use sample marksheet</button>
+                      <a download="sample-marksheet.pdf" href={'data:application/pdf;base64,' + samplePDFs.marksheet}>
+                        <Download size={14}/> Download sample PDF
+                      </a>
                     </div>
                   </div>
-
-                  <div style={{ textAlign: 'center', padding: '36px 20px', border: '2px dashed var(--border)', borderRadius: '14px', background: 'rgba(16, 185, 129, 0.03)' }}>
-                    <div style={{ width: 56, height: 56, borderRadius: '16px', background: 'rgba(16, 185, 129, 0.12)', color: '#10b981', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
-                      <FileSpreadsheet size={28} />
+                ) : (
+                  <div className="card marksheet-bar">
+                    <div>
+                      <h3>Before uploading</h3>
+                      <p>Include the register number, name, semester, exam session, SGPA and CGPA. University PDFs can include course results and standing arrears.</p>
+                      <p>Review unmatched students after processing. RA and RA* remain standing arrears until the course is passed.</p>
                     </div>
-                    <h4 style={{ margin: '0 0 8px', fontSize: '17px', fontWeight: '700', color: 'var(--color-text)' }}>
-                      Update Marks & Process Marksheets
-                    </h4>
-                    <p style={{ margin: '0 auto 20px', fontSize: '13px', color: 'var(--color-text-muted)', maxWidth: '520px', lineHeight: '1.5' }}>
-                      Upload class mark sheets or university PDFs (including files in the <code>MARKS</code> folder). Student names, register numbers, SGPA/CGPA, and standing arrears sync immediately.
-                    </p>
-                    <button
-                      className="btn btn-primary"
-                      onClick={() => setShowMarksheetModal(true)}
-                      style={{ padding: '10px 30px', fontSize: '14px', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: 8 }}
-                    >
-                      <Plus size={16} /> Upload Marksheet Now
-                    </button>
                   </div>
-                </div>
+                )}
               </div>
             )}
 
@@ -1074,6 +1043,7 @@ export default function Admin() {
       {/* ── Marksheet Upload Modal ── */}
       {showMarksheetModal && (
         <MarksheetUploadModal
+          useSample={demoMarks && showMarksheetModal === 'sample'}
           onClose={() => setShowMarksheetModal(false)}
           onSuccess={() => {
             loadManagedStudents();

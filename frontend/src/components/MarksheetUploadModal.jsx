@@ -1,3 +1,4 @@
+import { samplePDFFile } from '../api/samplePDFs';
 import SampleFile from '../components/SampleFile';
 import { useState, useRef } from 'react';
 import client from '../api/client';
@@ -6,8 +7,8 @@ import {
   AlertCircle, X, Loader2, ArrowRight, Check, AlertTriangle 
 } from 'lucide-react';
 
-export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) {
-  const [file, setFile] = useState(null);
+export default function MarksheetUploadModal({ useSample, onClose, onSuccess, showToast }) {
+  const [file, setFile] = useState(() => useSample ? samplePDFFile('marksheet') : null);
   const [semester, setSemester] = useState('auto');
   const [examSession, setExamSession] = useState('auto');
   const [uploading, setUploading] = useState(false);
@@ -121,13 +122,14 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
       }}
     >
       <div 
+        role="dialog" aria-modal="true" aria-label="Marksheet Upload"
         className="card animate-scaleUp"
         style={{
           width: '100%',
           maxWidth: '620px',
           maxHeight: '90vh',
           overflowY: 'auto',
-          padding: '28px',
+          padding: '20px',
           background: 'var(--bg-card, #121c16)',
           borderRadius: '16px',
           border: '1px solid var(--color-border)',
@@ -197,7 +199,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
                   Marksheet Processed & Records Updated!
                 </h4>
                 <p style={{ margin: '4px 0 0', fontSize: '13px', color: 'var(--color-text-muted)' }}>
-                  Matched results were saved. Review any unmatched pages or rows below.
+                  {sessionStorage.getItem('SIET_demo_role') ? 'Demo grades saved in this tab. No college records changed.' : 'Matched results were saved. Review any unmatched pages or rows below.'}
                 </p>
               </div>
             </div>
@@ -260,7 +262,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
           </div>
         ) : (
           /* Upload View */
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {/* Options */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
               <div>
@@ -304,7 +306,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
               </div>
             </div>
 
-            <SampleFile kind="marksheet" target="#marksheet-file"/>
+            {!file && <SampleFile kind="marksheet" target="#marksheet-file"/>}
             <div
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
@@ -314,7 +316,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
               style={{
                 border: `2px dashed ${dragActive ? 'var(--accent-primary, #10b981)' : file ? '#10b981' : 'var(--color-border)'}`,
                 borderRadius: '12px',
-                padding: '30px 20px',
+                padding: '16px',
                 textAlign: 'center',
                 cursor: 'pointer',
                 background: dragActive ? 'rgba(16, 185, 129, 0.08)' : file ? 'rgba(16, 185, 129, 0.04)' : 'var(--bg-secondary)',
@@ -338,7 +340,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
                     {file.name}
                   </div>
                   <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                    {(file.size / 1024 / 1024).toFixed(2)} MB • Click or drag to replace
+                    {Math.ceil(file.size / 1024)} KB • Click or drag to replace
                   </div>
                 </div>
               ) : (
@@ -376,7 +378,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
 
             {/* Info hint */}
             <div style={{ background: 'var(--bg-secondary)', borderRadius: '10px', padding: '12px 14px', fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: '1.5' }}>
-              {sessionStorage.getItem('SIET_demo_role') ? 'Use fictional records only. Match the sample columns and names to preview SGPA and CGPA. Changes reset on reload.' : <><strong>Automatic Processing:</strong> The system checks the student&apos;s roll/register number and name against the department roster. Spreadsheets must contain semester, exam session, SGPA, and CGPA; PDF marksheets also extract course results and standing arrears.</>}
+              {sessionStorage.getItem('SIET_demo_role') ? 'Use fictional records only. Match the sample columns and names to preview SGPA and CGPA. Changes last in this tab.' : <><strong>Automatic Processing:</strong> The system checks the student&apos;s roll/register number and name against the department roster. Spreadsheets must contain semester, exam session, SGPA, and CGPA; PDF marksheets also extract course results and standing arrears.</>}
             </div>
 
             {/* Actions */}

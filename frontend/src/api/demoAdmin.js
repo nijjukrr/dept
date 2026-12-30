@@ -2,7 +2,9 @@ import {roster} from './demo';
 
 const facultyKey = 'inceptron-fictional-faculty-v1';
 const initialFaculty = [{id:'demo-advisor',name:'Demo Advisor',email:'demo-advisor@local',designation:'Class Advisor',department:'CSE',advising_class:'CSE-A',advising_batch:'2025-2029'}];
-const records = new Map();
+const gradesKey = 'inceptron-fictional-marks-v1';
+const readGrades = () => new Map(JSON.parse(sessionStorage.getItem(gradesKey) || '[]'));
+const saveGrades = records => sessionStorage.setItem(gradesKey, JSON.stringify([...records]));
 const accessible = student => sessionStorage.getItem('SIET_demo_role')==='hod' ||
   (student.class==='CSE-A' && student.batch==='2025-2029');
 
@@ -22,12 +24,13 @@ export async function demoAdmin({url,method,data,params={}}) {
   if (method==='get' && (url.startsWith('/academics/students/') || url==='/academics/me')) {
     const roll=url==='/academics/me'?'DEMO001':decodeURIComponent(url.split('/').pop());
     if (role==='student' && roll!=='DEMO001') return {};
-    return records.get(roll)||{};
+    return readGrades().get(roll)||{};
   }
   if (!['hod','advisor'].includes(role)) return;
   if (url==='/academics/upload-marksheet' && method==='post') {
     const {readMarks}=await import('./demoMarks');
     const rows=await readMarks(data);
+    const records=readGrades();
     const unmatched=[];
     let matchedStudents=0;
     for (const row of rows) {
@@ -40,6 +43,7 @@ export async function demoAdmin({url,method,data,params={}}) {
       matchedStudents++;
     }
     if (!matchedStudents) throw Error('No records match. Check both the roll numbers and names in the sample.');
+    saveGrades(records);
     return {summary:{matchedStudents,unmatched,unmatchedCount:unmatched.length},message:matchedStudents+' demo records updated'};
   }
   if (!url.startsWith('/admin/')) return;
@@ -72,7 +76,11 @@ export async function demoAdmin({url,method,data,params={}}) {
   if (index<0 || (!teachers && !accessible(list[index]))) throw Error('Record unavailable.');
   if (action==='reset-password') return {temporary_password:'Demo sign-in stays password-free'};
   if (method==='delete') {
-    if (!teachers) records.delete(list[index].roll_no);
+    if (!teachers) {
+      const records=readGrades();
+      records.delete(list[index].roll_no);
+      saveGrades(records);
+    }
     list.splice(index,1);
     if (teachers) saveTeachers();
     return {success:true};

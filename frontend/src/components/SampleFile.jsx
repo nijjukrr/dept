@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {samplePDFs} from '../api/samplePDFs';
+import {samplePDFFile} from '../api/samplePDFs';
 
 export default function SampleFile({kind,target}) {
   const [busy,setBusy]=useState(false);
@@ -14,8 +14,7 @@ export default function SampleFile({kind,target}) {
       if (kind==='roster') {
         file=new File(['name,regno,email,class,batch,dateOfBirth,password\nSam Example,DEMO026,sam@example.invalid,CSE-A,2025-2029,2007-01-01,sample-only'], 'sample-roster.csv',{type:'text/csv'});
       } else {
-        const bytes=Uint8Array.from(atob(samplePDFs[kind]),c=>c.charCodeAt(0));
-        file=new File([bytes],'sample-'+kind+'.pdf',{type:'application/pdf'});
+        file=samplePDFFile(kind);
       }
       const transfer=new DataTransfer();
       transfer.items.add(file);
