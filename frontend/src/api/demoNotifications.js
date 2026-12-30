@@ -15,11 +15,11 @@ export function demoNotifications(config) {
   return {success:true};
 }
 
-export function notify(roles,title,message,id,expires) {
+export function notify(roles,title,message,id,expires,kind) {
   for (const role of roles) {
     const key = 'demo-inbox-'+role;
     const entries = JSON.parse(sessionStorage.getItem(key) || '[]');
-    entries.unshift({id:crypto.randomUUID(),title,message,expires,type:expires?'achievement':'od_update',
+    entries.unshift({id:crypto.randomUUID(),title,message,expires,type:kind||(expires?'achievement':'od_update'),
       related_id:id,is_read:false,created_at:new Date().toISOString()});
     sessionStorage.setItem(key,JSON.stringify(entries.slice(0,50)));
   }

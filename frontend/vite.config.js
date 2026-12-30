@@ -4,6 +4,8 @@ import {buildSamples} from './buildSamples.js'
 
 export default defineConfig({
   plugins: [react()],
+  resolve: { dedupe: ['jspdf', 'exceljs'] },
+  optimizeDeps: { include: ['jspdf', 'exceljs'] },
   define: { __DEMO_PDFS__: JSON.stringify(buildSamples()) },
   build: {
     rollupOptions: {

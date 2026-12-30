@@ -127,6 +127,7 @@ app.use('/api/achievements', asRouter(require('./routes/achievements')));
 app.use('/api/leaderboard', asRouter(require('./routes/leaderboard')));
 app.use('/api/teams', asRouter(require('./routes/teams')));
 app.use('/api/campus-events', asRouter(require('./routes/campusEvents')));
+app.use('/api/attendance', require('./routes/attendance')({authMiddleware, supabase:require('./db/supabase').supabase}));
 app.use('/api/timeline', asRouter(require('./routes/timeline')));
 app.use('/api/updates', asRouter(require('./routes/updates')));
 app.use('/api/admin', asRouter(require('./routes/admin')));

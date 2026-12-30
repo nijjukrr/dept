@@ -10,6 +10,7 @@ import Footer from './components/Footer';
 import Landing from './pages/Landing';
 import OdSection from './pages/OdSection';
 import Login from './pages/Login';
+const Attendance = lazy(() => import('./pages/Attendance'));
 const ChangePassword = lazy(() => import('./pages/ChangePassword'));
 const ActivateAccount = lazy(() => import('./pages/ActivateAccount'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -81,6 +82,7 @@ function AppContent() {
           <Route path="/activate" element={<ActivateAccount />} />
           <Route path="/" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
+          <Route path="/attendance" element={<ProtectedRoute><Attendance /></ProtectedRoute>} />
           <Route path="/timeline" element={<ProtectedRoute><Timeline /></ProtectedRoute>} />
           <Route path="/updates" element={<StudentOnlyRoute><Updates /></StudentOnlyRoute>} />
           <Route path="/demo/od/:role" element={<Navigate to="/login" replace />} />

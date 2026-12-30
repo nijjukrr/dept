@@ -13,6 +13,7 @@
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
     "axios": "^1.6.7",
+    "exceljs": "^4.4.0",
     "framer-motion": "^13.4.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.8.0",

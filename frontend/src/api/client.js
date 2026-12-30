@@ -19,6 +19,10 @@ client.interceptors.request.use((config) => {
     }
     config.adapter = async () => {
       const path = String(config.url || '');
+      if(path.startsWith('/attendance/')){
+        const {demoAttendance}=await import('./demoAttendance');
+        return {data:await demoAttendance(config),status:200,headers:{},config};
+      }
       if (path === '/campus-events') {
         const key = 'demo-campus-events';
         const posts = JSON.parse(sessionStorage.getItem(key) || '[]');

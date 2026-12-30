@@ -1,7 +1,7 @@
 import {odDates,offsetDate,validateOD} from '../api/odValidation';
 import {samplePDFs} from '../api/samplePDFs';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   CalendarCheck, Users, Plus, Trash2, CheckCircle, XCircle,
   Bell, CheckCheck, Send, Search, Building2, MapPin, Calendar,
@@ -789,7 +789,9 @@ export default function OdSection() {
                         {new Date(n.created_at).toLocaleString()}
                       </div>
                     </div>
-                    {!isStudent && (n.related_id || n.od_request_id) && (
+                    {n.type === 'attendance' ? (
+                      <Link className="btn btn-secondary btn-sm" to={'/attendance?term=' + encodeURIComponent(n.related_id)}>Attendance</Link>
+                    ) : !isStudent && (n.related_id || n.od_request_id) && (
                       <button
                         type="button"
                         className="btn btn-secondary btn-sm"

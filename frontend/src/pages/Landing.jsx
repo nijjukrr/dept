@@ -1,4 +1,5 @@
 import { useTheme } from '../contexts/ThemeContext';
+import AttendanceLink from '../attendance/AttendanceLink';
 import Hero360 from '../components/Hero360';
 import { showPlacementPrep } from '../features';
 import { useState, useEffect, useRef } from 'react';
@@ -89,6 +90,7 @@ export default function Landing() {
               <h1 className="lp-h1">{student ? 'Stay curious. Keep building.' : hod ? 'Guiding growth. Building leaders.' : 'Teaching touches eternity'}</h1>
               <p className="lp-sub">{student ? 'Check your OD requests, semester dates and campus events.' : hod ? 'Decide OD requests, track follow-ups and publish department semester dates.' : 'Review class OD requests, verify achievements and publish your class semester plan.'}</p>
               <div className="lp-ctas">
+                <AttendanceLink user={user} />
                 {user?.role === 'student' ? (
                   <>
                     {showPlacementPrep && <Link to="/placement-prep" className="btn btn-primary btn-lg">Placement Prep</Link>}

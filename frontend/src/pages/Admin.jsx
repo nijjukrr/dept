@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import StudentActionModal from '../components/StudentActionModal';
 import ImportModal from '../components/ImportModal';
 import { samplePDFs } from '../api/samplePDFs';
+import AttendanceLink from '../attendance/AttendanceLink';
 import MarksheetUploadModal from '../components/MarksheetUploadModal';
 import CustomSelect from '../components/CustomSelect';
 import FilterModal from '../components/FilterModal';
@@ -331,6 +332,7 @@ export default function Admin() {
             <p className="section-subtitle">Sri Shakthi Institute of Engineering and Technology — CSE Department</p>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <AttendanceLink user={user} compact />
             {tab !== 'marksheets' && <Link to="/od" className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               {isFullAdmin ? 'OD & Notifications' : 'Class OD Section'}
             </Link>}

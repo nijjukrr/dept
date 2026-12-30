@@ -51,6 +51,7 @@ export default function NotificationBell() {
       } catch {}
     }
     setOpen(false);
+    if(n.type==='attendance') return navigate('/attendance?term='+encodeURIComponent(n.related_id));
     navigate(n.type==='achievement' ? (user.role==='student' ? '/profile/'+user.id : '/admin?tab=approvals') : user.role==='student' ? '/od?tab=my_requests' : '/od');
   };
 
