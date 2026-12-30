@@ -149,3 +149,26 @@ test('OD rejection reaches both student and advisor',async({page})=>{
     await expect(page.locator('.od-reviews article .badge').first()).toHaveText('Rejected');
   }
 });
+
+test('HOD home shortcut manages a demo teacher', async ({page}) => {
+  await enter(page, 'HOD');
+  await page.getByRole('link', {name:'Manage teachers', exact:true}).click();
+  await click(page, 'Add Teacher');
+  await page.getByPlaceholder('e.g. DR. ANITA K').fill('Demo Mentor');
+  await page.getByPlaceholder('advisor@cse.portal').fill('mentor@example.invalid');
+  await page.getByRole('button',{name:'Add Teacher',exact:true}).last().click();
+  const row = page.locator('.manage-table-row').filter({hasText:'Demo Mentor'});
+  await row.getByRole('button',{name:'Edit'}).click();
+  await page.getByPlaceholder('e.g. Assistant Professor, HOD').fill('Assistant Professor');
+  await click(page,'Save Advisor Mapping');
+  await expect(row).toContainText('Assistant Professor');
+  await page.reload();
+  await expect(row).toContainText('Assistant Professor', {timeout:10000});
+  await row.getByLabel('More faculty actions').click();
+  await click(page,'Delete Teacher');
+  await click(page,'Delete Faculty');
+  await expect(row).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByText('Demo Advisor',{exact:true})).toBeVisible();
+  await expect(row).toHaveCount(0);
+});

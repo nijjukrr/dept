@@ -67,7 +67,7 @@ function AppContent() {
   return (
     <>
       {user && !isAuthPage && <Navbar />}
-      <Suspense fallback={<div className="loading-screen"><div className="spinner" /></div>}>
+      <Suspense fallback={<div className="loading-screen"><div className="spinner" />{location.pathname === '/admin' && <span role="status" style={{marginLeft:12}}>Loading dashboard…</span>}</div>}>
         <Routes>
           <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
           <Route path="/change-password" element={user ? (user.must_change_password ? <ChangePassword /> : <Navigate to="/" replace />) : <Navigate to="/login" replace />} />

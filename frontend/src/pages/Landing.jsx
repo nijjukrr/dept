@@ -100,7 +100,7 @@ export default function Landing() {
                   <>
                     <Link to="/od" className="btn btn-primary btn-lg">{hod ? 'OD decisions' : 'Review OD requests'}</Link>
                     <Link to="/timeline" className="btn btn-primary btn-lg">Publish semester plan</Link>
-                    <Link to={hod ? '/admin?tab=faculty' : '/admin?tab=approvals'} className="btn btn-primary btn-lg">
+                    <Link onPointerEnter={() => import('./Admin')} onFocus={() => import('./Admin')} to={hod ? '/admin?tab=faculty' : '/admin?tab=approvals'} className="btn btn-primary btn-lg">
                       {hod ? 'Manage teachers' : 'Verify achievements'}
                     </Link>
                   </>

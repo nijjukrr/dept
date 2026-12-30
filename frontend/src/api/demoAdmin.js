@@ -1,6 +1,7 @@
 import {roster} from './demo';
 
-const faculty = [{id:'demo-advisor',name:'Demo Advisor',email:'demo-advisor@local',designation:'Class Advisor',department:'CSE',advising_class:'CSE-A',advising_batch:'2025-2029'}];
+const facultyKey = 'inceptron-fictional-faculty-v1';
+const initialFaculty = [{id:'demo-advisor',name:'Demo Advisor',email:'demo-advisor@local',designation:'Class Advisor',department:'CSE',advising_class:'CSE-A',advising_batch:'2025-2029'}];
 const records = new Map();
 const accessible = student => sessionStorage.getItem('SIET_demo_role')==='hod' ||
   (student.class==='CSE-A' && student.batch==='2025-2029');
@@ -47,7 +48,8 @@ export async function demoAdmin({url,method,data,params={}}) {
   const teachers=resource==='faculty';
   if (teachers && role!=='hod') throw Error('Only the HOD can manage teachers.');
   if (!teachers && resource!=='students') return;
-  const list=teachers?faculty:roster;
+  const list = teachers ? (JSON.parse(sessionStorage.getItem(facultyKey)) ?? initialFaculty.map(f => ({...f}))) : roster;
+  const saveTeachers = () => sessionStorage.setItem(facultyKey, JSON.stringify(list));
   if (method==='get') return list.filter(s=>teachers || (accessible(s) && (!params.class||s.class===params.class) &&
     (!params.batch||s.batch===params.batch) && (s.name+' '+s.roll_no).toLowerCase().includes((params.search||'').toLowerCase()))).map(s=>({...s}));
   if (id==='import' && !teachers && method==='post') {
@@ -59,10 +61,11 @@ export async function demoAdmin({url,method,data,params={}}) {
   }
   if (!id && method==='post') {
     if (!teachers) return insertStudent(body);
-    if (!body.name || !body.email || faculty.some(f=>f.email===body.email)) throw Error('Check teacher name and email.');
+    if (!body.name || !body.email || list.some(f=>f.email===body.email)) throw Error('Check teacher name and email.');
     const {password,...details}=body;
     const teacher={...details,id:crypto.randomUUID()};
-    faculty.push(teacher);
+    list.push(teacher);
+    saveTeachers();
     return teacher;
   }
   const index=list.findIndex(s=>s.id===id);
@@ -71,12 +74,14 @@ export async function demoAdmin({url,method,data,params={}}) {
   if (method==='delete') {
     if (!teachers) records.delete(list[index].roll_no);
     list.splice(index,1);
+    if (teachers) saveTeachers();
     return {success:true};
   }
   if (method==='patch') {
     const {password,...changes}=body;
     if (!teachers && !accessible({...list[index],...changes})) throw Error('Choose your assigned class.');
     Object.assign(list[index],changes);
+    if (teachers) saveTeachers();
     return {...list[index]};
   }
 }

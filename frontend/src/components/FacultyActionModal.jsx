@@ -4,6 +4,7 @@ import client from '../api/client';
 const CLASSES = ['CSE-A', 'CSE-B', 'CSE-C', 'CSE-D', 'CSE-E'];
 
 export default function FacultyActionModal({ onClose, onSaved, showToast }) {
+  const demo = sessionStorage.getItem('SIET_demo_role') === 'hod';
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -11,7 +12,7 @@ export default function FacultyActionModal({ onClose, onSaved, showToast }) {
     department: 'CSE',
     advising_class: 'CSE-A',
     advising_batch: '2025-2029',
-    password: import.meta.env.DEV ? 'advisor123' : '',
+    password: '',
   });
   const [loading, setLoading] = useState(false);
 
@@ -23,7 +24,7 @@ export default function FacultyActionModal({ onClose, onSaved, showToast }) {
     try {
       const res = await client.post('/admin/faculty', form);
       const pwd = res.data?.temporary_password || form.password;
-      showToast(sessionStorage.getItem('SIET_demo_role') ? 'Demo teacher added.' : `Teacher added! Login: ${form.email} / ${pwd}`);
+      showToast(demo ? 'Demo teacher added.' : `Teacher added! Login: ${form.email} / ${pwd}`);
       onSaved();
       onClose();
     } catch (err) {
@@ -96,15 +97,16 @@ export default function FacultyActionModal({ onClose, onSaved, showToast }) {
                 onChange={e => setForm({ ...form, designation: e.target.value })}
               />
             </div>
-            <div className="form-group">
+            {!demo && <div className="form-group">
               <label className="form-label">Login Password</label>
               <input
                 className="form-input"
                 value={form.password}
                 onChange={e => setForm({ ...form, password: e.target.value })}
                 placeholder="Leave blank to generate a password"
+                type="password"
               />
-            </div>
+            </div>}
           </div>
 
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 8 }}>

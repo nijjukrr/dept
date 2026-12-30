@@ -74,6 +74,7 @@ export default function Admin() {
   const isAdmin = Boolean(user && (user.is_admin || user.role === 'admin' || user.role === 'faculty'));
   const isFullAdmin = Boolean(user && (user.role === 'admin' || user.is_hod || user.designation?.toUpperCase() === 'HOD'));
   const isFacultyRole = Boolean(user && user.role === 'faculty' && !isFullAdmin);
+  const demoHod = sessionStorage.getItem('SIET_demo_role') === 'hod';
   const panelTitle = isFacultyRole ? `Class Advisor Panel (${user.advising_class || 'CSE'})` : 'Master Admin Panel';
 
   const tabs = [
@@ -107,17 +108,13 @@ export default function Admin() {
       client.get('/admin/students'),
       client.get('/achievements/recent/approved'),
       client.get('/admin/overview-stats'),
-      ...(isFullAdmin ? [client.get('/admin/faculty')] : [])
-    ]).then(([uRes, recRes, statRes, facRes]) => {
+    ]).then(([uRes, recRes, statRes]) => {
       if (uRes.status === 'fulfilled') setStudents(uRes.value.data);
       if (recRes.status === 'fulfilled' && Array.isArray(recRes.value.data)) {
         setRecentApproved(recRes.value.data);
       }
       if (statRes.status === 'fulfilled' && statRes.value.data) {
         setOverviewStats(statRes.value.data);
-      }
-      if (facRes && facRes.status === 'fulfilled' && Array.isArray(facRes.value.data)) {
-        setFaculties(facRes.value.data);
       }
     }).finally(() => setLoading(false));
   }, [isFullAdmin]);
@@ -203,9 +200,9 @@ export default function Admin() {
 
   useEffect(() => {
     if (tab === 'manage') loadManagedStudents();
-    if (tab === 'faculty') loadFaculties();
+    if (isFullAdmin && (tab === 'faculty' || tab === 'students')) loadFaculties();
     if (tab === 'platforms') loadPlatformConnections();
-  }, [tab, loadManagedStudents, loadFaculties, loadPlatformConnections]);
+  }, [tab, isFullAdmin, loadManagedStudents, loadFaculties, loadPlatformConnections]);
 
   const totalScore = students.reduce((s, u) => s + u.score, 0);
   const avgScore = students.length ? Math.round(totalScore / students.length) : 0;
@@ -341,7 +338,7 @@ export default function Admin() {
           ))}
         </div>
 
-        {loading && tab !== 'manage' ? (
+        {loading && tab !== 'manage' && tab !== 'faculty' ? (
           <div className="card" style={{ padding: '24px' }}>
             <div className="skeleton skeleton-text-lg" style={{ width: '40%' }}></div>
             <div className="skeleton skeleton-text" style={{ width: '60%' }}></div>
@@ -764,7 +761,7 @@ export default function Admin() {
                 <div className="section-header" style={{ marginBottom: 20, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
                     <h3 style={{ fontSize: 18, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6, color: 'var(--color-text)' }}><GraduationCap size={20} /> Class Teachers & Advisors (CSE-A to CSE-E)</h3>
-                    <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Add or remove teachers. Each advisor is responsible only for their allotted class and batch.</p>
+                    <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Add teachers and assign each advisor a class and batch. {demoHod && 'Use fictional details. Changes last in this tab.'}</p>
                   </div>
                   <button className="btn btn-primary" onClick={() => setShowAddFacModal(true)} style={{ display: 'flex', alignItems: 'center', gap: 4 }}><Plus size={16} /> Add Teacher</button>
                 </div>
@@ -803,7 +800,7 @@ export default function Admin() {
                         <div>{f.advising_batch ? <span className="badge badge-violet">{f.advising_batch}</span> : <span style={{ color: 'var(--color-text-muted)' }}>—</span>}</div>
                         <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                           <SplitActions
-                            primaryLabel="Adjust"
+                            primaryLabel="Edit"
                             primaryIcon={Edit3}
                             onPrimaryClick={() => setEditFaculty(f)}
                             dropdownActions={[
@@ -812,7 +809,7 @@ export default function Admin() {
                                 icon: Trash2,
                                 onClick: () => setDeleteFacultyTarget(f),
                                 destructive: true,
-                                hidden: !isFullAdmin || f.user_id === user?.id || f.id === user?.id
+                                hidden: (user.role !== 'admin' && !demoHod) || f.user_id === user?.id || f.id === user?.id
                               }
                             ]}
                             ariaLabel="More faculty actions"
