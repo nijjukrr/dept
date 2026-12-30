@@ -1,3 +1,4 @@
+import SampleFile from '../components/SampleFile';
 import {useEffect,useState} from 'react';
 import {useAuth} from '../contexts/AuthContext';
 import client from '../api/client';
@@ -57,7 +58,8 @@ export default function Publish() {
       <label>Event or notice title<input className="form-input" name="title" required maxLength={120}/></label>
       <label>Event date (optional)<input className="form-input" type="date" name="date"/></label>
       <label>Details<textarea className="form-input" rows={5} name="message" required maxLength={2000}/></label>
-      <label>Invitation or circular (PDF up to 1 MB)<input className="form-input" type="file" accept="application/pdf" name="file"/></label>
+      <label>Invitation or circular (PDF up to 1 MB)<input className="form-input" type="file" accept="application/pdf" id="notice-file" name="file"/></label>
+      <SampleFile kind="circular" target="#notice-file"/>
       <button disabled={busy} className="btn btn-primary">{busy?'Publishing…':'Publish notice'}</button>
       <p role="status">{status}</p>
     </form>

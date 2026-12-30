@@ -41,7 +41,7 @@ export default function StudentActionModal({
       }
       onSaved(res.data, isEdit);
       onClose();
-      showToast(isEdit ? 'Student updated!' : `Student added! Login: ${form.roll_no} / ${res.data?.temporary_password || form.password}`);
+      showToast(isEdit ? 'Student updated!' : sessionStorage.getItem('SIET_demo_role') ? 'Demo student added.' : `Student added! Login: ${form.roll_no} / ${res.data?.temporary_password || form.password}`);
     } catch (err) {
       setError(err.response?.data?.error || 'Something went wrong.');
     } finally {

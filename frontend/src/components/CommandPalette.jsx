@@ -18,7 +18,7 @@ export default function CommandPalette() {
       { label: 'Leaderboard', detail: 'Achievements and academics', to: '/leaderboard', icon: Trophy },
       { label: 'Semester Timeline', detail: 'Classes and exams', to: '/timeline', icon: CalendarCheck },
       { label: 'Placement Prep', detail: 'Practice and HireScore', to: '/placement-prep', icon: Target },
-      ...(user?.role !== 'student' ? [{ label:'Publish', detail:'Share a campus notice', to:'/publish', icon:CalendarCheck }] : [{ label: 'My Profile', detail: 'Your records and progress', to: `/profile/${user?.id}`, icon: UserRound }]),
+      ...(user?.role==='admin' || user?.is_hod ? [{ label:'Publish', detail:'Share a campus notice', to:'/publish', icon:CalendarCheck }] : user?.role==='student' ? [{ label: 'My Profile', detail: 'Your records and progress', to: `/profile/${user?.id}`, icon: UserRound }] : []),
     ];
     if (user?.role === 'student') base.push({ label: 'Coding Platforms', detail: 'Connect coding profiles', to: '/platforms', icon: Code2 });
     if (user?.role !== 'student') base.push({ label: 'Students', detail: 'Student directory', to: '/students', icon: Users });

@@ -2,10 +2,12 @@ import {test,expect} from '@playwright/test';
 
 test('staff can publish a class event visible on student home',async ({page})=>{
   await page.goto('/login');
-  await page.getByRole('button',{name:'Advisor demo'}).click();
+  await page.getByRole('button',{name:'HOD demo'}).click();
   await page.locator('nav a[href="/publish"]').first().click();
   await page.getByLabel('Event or notice title').fill('Freshers meet');
   await page.getByLabel('Details').fill('Meet in the auditorium');
+  await page.getByRole('button',{name:'Use sample circular'}).click();
+  await expect(page.locator('#notice-file')).toHaveValue(/sample-circular.pdf/);
   await page.getByRole('button',{name:'Publish notice'}).click();
   await expect(page.getByText('Published on Home.')).toBeVisible();
   await page.getByRole('button',{name:'Logout'}).click();

@@ -10,6 +10,20 @@ import { Home, Zap, Trophy, GraduationCap, Code, Shield, Palette, CalendarCheck,
 import { subscribeAchievementEvents } from '../utils/achievementEvents';
 import './Navbar.css';
 
+const pages={
+  '/admin':()=>import('../pages/Admin'),
+  '/timeline':()=>import('../pages/Timeline'),
+  '/updates':()=>import('../pages/Updates'),
+  '/students':()=>import('../pages/Students'),
+  '/platforms':()=>import('../pages/Platforms'),
+  '/leaderboard':()=>import('../pages/Leaderboard'),
+  '/profile':()=>import('../pages/Profile'),
+};
+function preparePage(event) {
+  const path=event.target.closest('a')?.pathname?.split('/')[1];
+  pages['/'+path]?.().catch(()=>{});
+}
+
 export default function Navbar() {
   const { user, logout } = useAuth();
   const { theme } = useTheme();
@@ -34,10 +48,12 @@ export default function Navbar() {
       return;
     }
 
-    client.get('/achievements/pending/count')
+    const refresh=()=>client.get('/achievements/pending/count')
       .then(res => setPendingCount(res.data?.count || 0))
       .catch(() => setPendingCount(0));
 
+    refresh();
+    window.addEventListener('demo-expired',refresh);
     const unsubscribe = subscribeAchievementEvents((detail) => {
       const { action, achievement, wasPending } = detail;
       if (action === 'created' && (achievement?.status === 'pending' || !achievement?.verified)) {
@@ -50,6 +66,7 @@ export default function Navbar() {
     });
 
     return () => {
+      window.removeEventListener('demo-expired',refresh);
       unsubscribe();
     };
   }, [user]);
@@ -62,7 +79,7 @@ export default function Navbar() {
   const navLinks = [
     { to: '/', label: 'Home', shortLabel: 'Home', icon: <Home size={16} /> },
     ...(isStudent ? [{ to: '/updates', label: 'Updates', shortLabel: 'Updates', icon: <Zap size={16} /> }] : []),
-    ...(isStaff ? [{ to: '/publish', label: 'Publish', shortLabel: 'Publish', icon: <Zap size={16} /> }] : []),
+    ...(user?.role==='admin' || user?.is_hod ? [{ to: '/publish', label: 'Publish', shortLabel: 'Publish', icon: <Zap size={16} /> }] : []),
     { to: '/timeline', label: 'Semester Timeline', shortLabel: 'Timeline', icon: <CalendarCheck size={16} /> },
     { to: '/od', label: isStaff ? 'OD & Reporting' : 'OD Section', shortLabel: 'OD', icon: <CalendarCheck size={16} /> },
     { to: '/leaderboard', label: 'Leaderboard', shortLabel: 'Leaderboard', icon: <Trophy size={16} /> },
@@ -80,7 +97,7 @@ export default function Navbar() {
 
   return (
     <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
-      <div className="navbar-inner">
+      <div className="navbar-inner" onMouseOver={preparePage} onFocus={preparePage}>
         <Link to="/" className="navbar-brand">
           <div className="brand-logo">
             <img src={theme === 'dark' ? '/dark.png?v=2' : '/inceptron-logo.png?v=2'} alt="Inceptron Logo" className="brand-logo-img" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />

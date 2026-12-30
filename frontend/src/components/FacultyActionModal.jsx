@@ -23,7 +23,7 @@ export default function FacultyActionModal({ onClose, onSaved, showToast }) {
     try {
       const res = await client.post('/admin/faculty', form);
       const pwd = res.data?.temporary_password || form.password;
-      showToast(`Teacher added! Login: ${form.email} / ${pwd}`);
+      showToast(sessionStorage.getItem('SIET_demo_role') ? 'Demo teacher added.' : `Teacher added! Login: ${form.email} / ${pwd}`);
       onSaved();
       onClose();
     } catch (err) {

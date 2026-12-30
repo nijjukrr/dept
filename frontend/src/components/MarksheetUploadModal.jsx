@@ -1,3 +1,4 @@
+import SampleFile from '../components/SampleFile';
 import { useState, useRef } from 'react';
 import client from '../api/client';
 import { 
@@ -49,11 +50,11 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
       setError('Please select an Excel (.xlsx, .xls), CSV (.csv), or PDF (.pdf) file.');
       return;
     }
-    const isVercelPreview = import.meta.env.VITE_DEMO_MODE === 'true';
+    const isVercelPreview = Boolean(sessionStorage.getItem('SIET_demo_role')) || import.meta.env.VITE_DEMO_MODE === 'true';
     const maxBytes = isVercelPreview ? 4 * 1024 * 1024 : 40 * 1024 * 1024;
     if (selected.size > maxBytes) {
       setError(isVercelPreview
-        ? 'The Vercel preview accepts marksheets up to 4 MB. Use the college-hosted application for this larger file after the update is deployed there.'
+        ? 'Select a marksheet up to 4 MB.'
         : 'File size exceeds the 40 MB limit.');
       return;
     }
@@ -91,7 +92,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
     } catch (err) {
       console.error('Marksheet upload error:', err);
       const errMsg = err?.response?.status === 413
-        ? 'This upload exceeds the hosting request limit. Use a smaller marksheet or the college-hosted application.'
+        ? 'This upload exceeds the hosting request limit. Select a smaller marksheet.'
         : err.code === 'ECONNABORTED'
           ? 'Marksheet processing timed out. The result is uncertain; check the academic records before retrying. On the Vercel preview, use a smaller batch.'
           : err?.response?.data?.error || err.message || 'Failed to process marksheet';
@@ -155,7 +156,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
                 Marksheet Upload
               </h3>
               <p style={{ margin: '2px 0 0', fontSize: '13px', color: 'var(--color-text-muted)' }}>
-                Matches register numbers and names, then extracts verified marks and arrears
+                {sessionStorage.getItem('SIET_demo_role') ? 'Preview grades for fictional students in this tab.' : 'Matches register numbers and names, then extracts verified marks and arrears'}
               </p>
             </div>
           </div>
@@ -303,7 +304,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
               </div>
             </div>
 
-            {/* Drag & Drop Area */}
+            <SampleFile kind="marksheet" target="#marksheet-file"/>
             <div
               onDragEnter={handleDrag}
               onDragLeave={handleDrag}
@@ -321,9 +322,9 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
               }}
             >
               <input 
-                ref={fileInputRef} 
+                id="marksheet-file" ref={fileInputRef}
                 type="file" 
-                accept=".xlsx,.xls,.csv,.pdf" 
+                accept={sessionStorage.getItem('SIET_demo_role') ? '.xlsx,.csv,.pdf' : '.xlsx,.xls,.csv,.pdf'}
                 style={{ display: 'none' }} 
                 onChange={handleFileChange} 
               />
@@ -347,7 +348,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
                     Drop your Marksheet file here, or <span style={{ color: 'var(--accent-text, #10b981)' }}>browse</span>
                   </div>
                   <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
-                    Supports Excel, CSV, or college PDF marksheets (up to {import.meta.env.VITE_DEMO_MODE === 'true' ? '4 MB on this preview' : '40 MB'})
+                    {sessionStorage.getItem('SIET_demo_role') ? 'Use a sample-format PDF, CSV or XLSX' : 'Supports Excel, CSV, or college PDF marksheets'} (up to {sessionStorage.getItem('SIET_demo_role') || import.meta.env.VITE_DEMO_MODE === 'true' ? '4 MB on this preview' : '40 MB'})
                   </div>
                 </div>
               )}
@@ -375,7 +376,7 @@ export default function MarksheetUploadModal({ onClose, onSuccess, showToast }) 
 
             {/* Info hint */}
             <div style={{ background: 'var(--bg-secondary)', borderRadius: '10px', padding: '12px 14px', fontSize: '12px', color: 'var(--color-text-muted)', lineHeight: '1.5' }}>
-              <strong>Automatic Processing:</strong> The system checks the student&apos;s roll/register number and name against the department roster. Spreadsheets must contain semester, exam session, SGPA, and CGPA; PDF marksheets also extract course results and standing arrears.
+              {sessionStorage.getItem('SIET_demo_role') ? 'Use fictional records only. Match the sample columns and names to preview SGPA and CGPA. Changes reset on reload.' : <><strong>Automatic Processing:</strong> The system checks the student&apos;s roll/register number and name against the department roster. Spreadsheets must contain semester, exam session, SGPA, and CGPA; PDF marksheets also extract course results and standing arrears.</>}
             </div>
 
             {/* Actions */}

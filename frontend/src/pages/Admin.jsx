@@ -359,7 +359,7 @@ export default function Admin() {
           <>
             {/* ── OVERVIEW ── */}
             {tab === 'overview' && (() => {
-              const totalStudentsCount = overviewStats?.totalStudents ?? students.length;
+              const totalStudentsCount = sessionStorage.getItem('SIET_demo_role') ? students.length : overviewStats?.totalStudents ?? students.length;
               const totalAchievementsCount = overviewStats?.totalAchievements ?? students.reduce((s, u) => s + (u.achievement_count || 0), 0);
               const computedAvg = overviewStats?.avgScore ?? (students.length ? Number((students.reduce((sum, s) => sum + (s.score || 0), 0) / students.length).toFixed(2)) : 0);
               const topStudents = overviewStats?.topStudents && overviewStats.topStudents.length > 0
@@ -1056,7 +1056,7 @@ export default function Admin() {
       {showImportModal && (
         <ImportModal
           onClose={() => setShowImportModal(false)}
-          onImported={loadManagedStudents}
+          onImported={()=>{loadManagedStudents();client.get('/admin/students').then(r=>setStudents(r.data));}}
           showToast={showToast}
         />
       )}

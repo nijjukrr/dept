@@ -43,6 +43,8 @@ export function AuthProvider({ children }) {
     localStorage.removeItem('SIET_token');
     localStorage.removeItem('SIET_user');
     sessionStorage.setItem('SIET_demo_role', role);
+    // Keep the password-free student entry usable after a roster deletion exercise.
+    if (role==='student' && !roster.some(s=>s.id===demoUsers.student.id)) roster.unshift({...demoUsers.student});
     setUser(demoUsers[role]);
   }, []);
 

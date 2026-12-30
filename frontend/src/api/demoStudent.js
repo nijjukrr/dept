@@ -1,3 +1,5 @@
+import {notify} from './demoNotifications';
+import {roster} from './demo';
 const lifetime = 5 * 60 * 1000;
 const attachments = new Map();
 const achievements = new Map();
@@ -17,7 +19,10 @@ function expire() {
       changed = true;
     }
   }
-  if (changed) window.dispatchEvent(new Event('demo-expired'));
+  if (changed) {
+    window.dispatchEvent(new Event('demo-expired'));
+    window.dispatchEvent(new Event('inbox-change'));
+  }
 }
 
 function save(store,key,value,expires = Date.now()+lifetime) {
@@ -38,13 +43,50 @@ function profileHandle(code,input) {
 }
 
 export async function demoStudent(config) {
-  if (sessionStorage.getItem('SIET_demo_role') !== 'student') return;
+  const role=sessionStorage.getItem('SIET_demo_role');
   expire();
   const {url,method} = config;
   const body = typeof config.data === 'string' ? JSON.parse(config.data) : config.data;
+  const student=roster.find(s=>s.id==='sample-1');
+  const all=[...achievements.values()].map(entry=>entry.value).reverse();
+  const approved=all.filter(a=>a.verified);
+  if (student) {
+    student.score=approved.reduce((sum,a)=>sum+a.points,0);
+    student.achievement_count=approved.length;
+  }
+  if (url==='/achievements/recent/approved') return approved;
+  if (url==='/achievements/user/sample-1') return all;
+  if (url==='/leaderboard/top') return roster.filter(s=>s.score>0).sort((a,b)=>b.score-a.score);
+  if (url==='/admin/overview-stats') return {totalStudents:roster.length,totalAchievements:approved.length,
+    avgScore:Math.round((student?.score||0)/Math.max(1,roster.length)),topStudents:roster.filter(s=>s.score>0)};
+  if (url==='/leaderboard/stats') return {totalStudents:roster.length,totalAchievements:approved.length,
+    totalHackathonWins:approved.filter(a=>a.type==='hackathon' && a.position==='1st').length,
+    totalInternships:approved.filter(a=>a.type==='internship').length};
+  if (role==='advisor') {
+    const pending=all.filter(a=>a.status==='pending');
+    if (url==='/achievements/all/pending') return pending;
+    if (url==='/achievements/pending/count') return {count:pending.length};
+    if (method==='patch' && url.startsWith('/achievements/')) {
+      const [,,id,decision]=url.split('/');
+      const achievement=pending.find(a=>a.id===id);
+      const verified=decision==='approve';
+      if (!achievement || (!verified && (decision!=='reject' || !body?.rejection_reason?.trim()))) throw Error('Check submission or rejection reason.');
+      const status=verified?'approved':'rejected';
+      Object.assign(achievement,{status,verified,rejection_reason:body?.rejection_reason});
+      notify(['student'],'Achievement '+status,achievement.title+(verified?'':' · '+body.rejection_reason),id,achievements.get(id).expires);
+      return {achievement,userId:'sample-1',score:(student?.score||0)+(verified?achievement.points:0),achievement_count:approved.length+Number(verified)};
+    }
+  }
+  if (role!=='student') return;
+  if (url==='/users/sample-1' && method==='put' && student) {
+    for (const key of ['bio','linkedin','github','instagram','twitter','portfolio','phone','phone_public','dob_public']) {
+      if (Object.hasOwn(body,key)) student[key]=body[key];
+    }
+    return {...student};
+  }
   if (url === '/uploads/proof' && method === 'post') {
     const file = body.get('file');
-    if (!file || !['image/jpeg','image/png','application/pdf'].includes(file.type) || file.size>5242880)
+    if (!file || !['image/jpeg','image/png','image/webp','application/pdf'].includes(file.type) || file.size>5242880)
       throw Error('Choose a PDF, JPEG or PNG under 5 MB.');
     const ref = URL.createObjectURL(file);
     save(attachments,ref,true);
@@ -54,11 +96,15 @@ export async function demoStudent(config) {
     const proof = body.proof_url || '';
     if (proof && !attachments.has(proof) && !/^https?:\/\//i.test(proof)) throw Error('Attach your document again.');
     const id = crypto.randomUUID();
-    const achievement = {...body,id,user_id:'sample-1',status:'pending',points:0,created_at:new Date().toISOString()};
+    if (!student) throw Error('Demo student was removed. Reload to reset the demo roster.');
+    const points=body.type==='hackathon'?({'1st':100,'2nd':60,'3rd':40}[body.position]||10):
+      body.type==='internship'?({long:70,medium:40}[body.duration]||20):body.type==='project'?25:body.type==='course'?15:10;
+    const achievement = {...body,id,user_id:'sample-1',student_name:student.name,roll_no:student.roll_no,class:student.class,batch:student.batch,status:'pending',verified:false,points,created_at:new Date().toISOString()};
     save(achievements,id,achievement,attachments.get(proof)?.expires);
+    notify(['advisor'],'Achievement to review',student.name+' · '+achievement.title,id,achievements.get(id).expires);
     return {achievement};
   }
-  if (url === '/achievements/user/sample-1') return [...achievements.values()].map(entry=>entry.value).reverse();
+
   if (url.startsWith('/achievements/') && method === 'delete') {
     const id = url.split('/').pop();
     const ref = achievements.get(id)?.value.proof_url;

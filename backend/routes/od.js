@@ -62,6 +62,10 @@ router.get('/students', authMiddleware, async (req, res) => {
       .select('user_id, name, roll_no, reg_no, class, class_teacher, batch')
       .order('roll_no');
 
+    if (req.user.role==='student') {
+      if (!search) return res.json({success:true,students:[]});
+      query=query.eq('class',req.user.class).eq('batch',req.user.batch);
+    }
     // If an advisor (non-HOD) opens the OD form, scope to their allotted class/batch
     if (req.user.role === 'faculty' && !req.user.is_hod) {
       const scope = await getAdminScope(req.user.id, req.user.role);

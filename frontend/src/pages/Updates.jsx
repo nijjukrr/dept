@@ -12,7 +12,7 @@ const TABS = [
 
 export default function Updates() {
   const demo = Boolean(sessionStorage.getItem('SIET_demo_role'));
-  const [activeTab, setActiveTab] = useState('hackathons');
+  const [activeTab, setActiveTab] = useState(()=>new URLSearchParams(location.search).get('tab')==='internships'?'internships':'hackathons');
   const [data, setData] = useState({ hackathons: [], internships: [], jobs: [] });
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);

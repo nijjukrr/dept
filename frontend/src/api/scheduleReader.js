@@ -78,6 +78,15 @@ export async function extractSchedule(file, progress) {
   try {
     const pdf = await documentTask.promise;
     if (pdf.numPages > 10) throw Error('Choose a schedule of up to ten pages.');
+    // Read dated text rows directly. Reserve OCR for scans and complex tables.
+    if (pdf.numPages===1) {
+      const page=await pdf.getPage(1);
+      const {items}=await page.getTextContent();
+      const rows=items.map(item=>({title:label(item.str),dates:dates(item.str)})).filter(row=>row.title && row.dates.length);
+      if (rows.length>=3) return {title:file.name.replace(/\.pdf$/i,''),events:rows.map(row=>({
+        title:row.title,start:row.dates[0],end:row.dates[1]||''
+      })).sort((a,b)=>a.start.localeCompare(b.start))};
+    }
     const langPath = new URL('.', new URL(language,location.href)).href;
     worker = await createWorker('eng',1,{workerPath,corePath,langPath,workerBlobURL:false});
     await worker.setParameters({tessedit_pageseg_mode:'6'});

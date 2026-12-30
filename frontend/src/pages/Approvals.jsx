@@ -118,7 +118,12 @@ export default function Approvals({ embedded = false }) {
       }
     });
 
+    const refresh=()=>fetchPending({});
+    window.addEventListener('demo-expired',refresh);
+    window.addEventListener('focus',refresh);
     return () => {
+      window.removeEventListener('demo-expired',refresh);
+      window.removeEventListener('focus',refresh);
       unsubscribe();
     };
   }, []);

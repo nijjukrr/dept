@@ -75,7 +75,7 @@ export default function OdSection() {
 
   const demo = Boolean(sessionStorage.getItem('SIET_demo_role'));
   const individual = isStudent && selectedMembers.length === 1;
-  const limitedDates = individual || demo;
+  const limitedDates = isStudent;
   const today = new Date().toISOString().slice(0,10);
   const earliest = offsetDate(today, 2);
   const latest = offsetDate(today, 365);
@@ -197,8 +197,6 @@ export default function OdSection() {
 
     setSubmitting(true);
     try {
-      const endpoint = '/od/requests';
-      if (individual || demo) {
         if (!proof || proof.size > 1048576 || await proof.slice(0,5).text() !== '%PDF-') throw Error('Attach a PDF invitation up to 1 MB.');
         const encoded = await new Promise((resolve,reject) => {
           const reader = new FileReader();
@@ -206,36 +204,9 @@ export default function OdSection() {
         });
         await client.post('/od-applications', {event:eventName.trim(),institution:collegeName.trim(),venue:venue.trim(),
           starts:startDate,ends:endDate || startDate,proof:encoded,
-          ...(demo ? {members:selectedMembers,team_name:teamName.trim(),remarks:remarks.trim()} : {})});
+          members:selectedMembers,team_name:teamName.trim(),remarks:remarks.trim()});
         setProof(null); setEventName(''); setVenue(''); setCollegeName(''); setStartDate(''); setEndDate(''); setTeamName(''); setRemarks('');
         showToast(isStudent ? 'OD request sent to your class advisor.' : 'OD request sent to the HOD.'); switchTab(isStudent ? 'my_requests' : 'requests'); return;
-      }
-      const res = await client.post(endpoint, {
-        team_name: teamName.trim() || `${eventName.trim()} Team`,
-        event_name: eventName.trim(),
-        venue: venue.trim(),
-        college_name: collegeName.trim(),
-        start_date: startDate,
-        end_date: endDate || startDate,
-        members: selectedMembers,
-        remarks: remarks.trim(),
-      });
-      if (res.data?.success) {
-        showToast(isStudent
-          ? 'OD Request sent to your Class Advisor for approval.'
-          : 'OD submitted and Admin/HOD has been notified.'
-        );
-        setTeamName('');
-        setEventName('');
-        setVenue('');
-        setCollegeName('');
-        setStartDate('');
-        setEndDate('');
-        setRemarks('');
-        if (!isStudent) setSelectedMembers([]);
-        await loadOdData();
-        switchTab(isStudent ? 'my_requests' : 'requests');
-      }
     } catch (err) {
       showToast(err.response?.data?.error || err.message || 'Failed to submit OD request.', 'error');
     } finally {
@@ -470,7 +441,7 @@ export default function OdSection() {
                 {dateError || 'Apply 2–365 days in advance. Each OD can cover up to seven days.'}
               </p>}
               <div className="form-group">
-                {(individual || demo) && <label className="form-label">Invitation or brochure (PDF, up to 1 MB)
+                {isStudent && <label className="form-label">Invitation or brochure (PDF, up to 1 MB)
                   <input className="form-input" type="file" ref={fileInput} disabled={preparingProof} accept="application/pdf" required={!proof} onChange={e=>setProof(e.target.files[0])} /></label>}
                 {demo && <button type="button" className="btn btn-secondary btn-sm" disabled={preparingProof} onClick={async () => {
                   setPreparingProof(true);

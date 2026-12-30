@@ -67,7 +67,7 @@ export default function EditProfile() {
       await client.put(`/users/${authUser.id}`, profileForm);
       showToast('Profile updated successfully!');
       refreshUser();
-      setTimeout(() => navigate(`/profile/${authUser.id}`), 1000);
+      navigate(`/profile/${authUser.id}`);
     } catch (err) {
       showToast('Failed to update profile', 'error');
     } finally {
@@ -228,7 +228,7 @@ export default function EditProfile() {
           </form>
         </div>
 
-        <div className="card" style={{ padding: '24px' }}>
+        {!sessionStorage.getItem('SIET_demo_role') && <div className="card" style={{ padding: '24px' }}>
           <h2 style={{ fontSize: '18px', marginBottom: '16px' }}>Change Password</h2>
           <form onSubmit={handlePasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div className="form-group">
@@ -270,7 +270,7 @@ export default function EditProfile() {
               {savingPassword ? 'Updating Password...' : 'Update Password'}
             </button>
           </form>
-        </div>
+        </div>}
 
         {toast && <div className={`toast toast-${toast.type}`}>{toast.msg}</div>}
       </div>

@@ -1,3 +1,4 @@
+import SampleFile from '../components/SampleFile';
 import {useEffect, useState} from 'react';
 import {CalendarDays, FileUp, Plus, Trash2} from 'lucide-react';
 import {useAuth} from '../contexts/AuthContext';
@@ -89,7 +90,8 @@ export default function Timeline() {
       {staff && <section className="card semester-editor">
         <h2><FileUp size={20}/> Assessment schedule</h2>
         <p>Choose a PDF to review dates before publishing to {scope === 'Class' ? user.advising_class : 'the department'}.</p>
-        <input aria-label="Schedule PDF" type="file" accept=".pdf,application/pdf" disabled={!!busy} onChange={read}/>
+        <input id="sample-schedule" aria-label="Schedule PDF" type="file" accept=".pdf,application/pdf" disabled={!!busy} onChange={read}/>
+        <SampleFile kind="schedule" target="#sample-schedule"/>
         {draft && <form onSubmit={publish}>
           <h3>Review milestones</h3>
           <p>Check the dates against the PDF. Add any missing events and remove staff-only deadlines.</p>

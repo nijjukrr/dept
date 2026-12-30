@@ -1,7 +1,7 @@
 export function demoNotifications(config) {
   const role = sessionStorage.getItem('SIET_demo_role');
   const key = 'demo-inbox-'+role;
-  const entries = JSON.parse(sessionStorage.getItem(key) || '[]');
+  const entries = JSON.parse(sessionStorage.getItem(key) || '[]').filter(n=>!n.expires || n.expires>Date.now());
   if (config.url === '/notifications' && config.method === 'get') {
     return {success:true,data:entries,unread_count:entries.filter(n=>!n.is_read).length};
   }
@@ -15,12 +15,13 @@ export function demoNotifications(config) {
   return {success:true};
 }
 
-export function notifyReviewers(request) {
-  for (const role of ['advisor','hod']) {
+export function notify(roles,title,message,id,expires) {
+  for (const role of roles) {
     const key = 'demo-inbox-'+role;
     const entries = JSON.parse(sessionStorage.getItem(key) || '[]');
-    entries.unshift({id:crypto.randomUUID(),title:'New OD request',message:request.student_name+' · '+request.event,
-      related_id:request.id,is_read:false,created_at:new Date().toISOString()});
+    entries.unshift({id:crypto.randomUUID(),title,message,expires,type:expires?'achievement':'od_update',
+      related_id:id,is_read:false,created_at:new Date().toISOString()});
     sessionStorage.setItem(key,JSON.stringify(entries.slice(0,50)));
   }
+  window.dispatchEvent(new Event('inbox-change'));
 }

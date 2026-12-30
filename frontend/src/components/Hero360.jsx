@@ -63,13 +63,16 @@ export default function Hero360({ theme }) {
 
     if (!canvas || w <= 0 || h <= 0 || frames.length === 0) return;
 
-    const rawIdx = ((Math.round(frameIdx) % TOTAL_FRAMES) + TOTAL_FRAMES) % TOTAL_FRAMES;
+    let rawIdx = ((Math.round(frameIdx) % TOTAL_FRAMES) + TOTAL_FRAMES) % TOTAL_FRAMES;
     let img = frames[rawIdx];
 
     // Fallback to last valid frame if requested frame is still decoding
     if (!img || !img.complete) {
-      const fallbackIdx = lastDrawnFrameRef.current >= 0 ? lastDrawnFrameRef.current : 0;
-      img = frames[fallbackIdx];
+      for (let distance=1; distance<TOTAL_FRAMES; distance++) {
+        rawIdx=(rawIdx+TOTAL_FRAMES-1)%TOTAL_FRAMES;
+        img=frames[rawIdx];
+        if (img?.complete) break;
+      }
     }
     if (!img || !img.complete) return;
 

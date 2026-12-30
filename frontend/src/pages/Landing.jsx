@@ -87,18 +87,20 @@ export default function Landing() {
             <div className="lp-hero-text">
               <span className="master-hero-index">SIET · COMPUTER SCIENCE &amp; ENGINEERING</span>
               <h1 className="lp-h1">{student ? 'Student Portal' : hod ? 'Guiding growth. Building leaders.' : 'Teaching touches eternity'}</h1>
-              <p className="lp-sub">{student ? 'Check your OD requests, semester dates and campus events.' : 'Review OD requests, publish events and manage semester dates.'}</p>
+              <p className="lp-sub">{student ? 'Check your OD requests, semester dates and campus events.' : 'Review OD requests, verify achievements and manage semester dates.'}</p>
               <div className="lp-ctas">
                 {user?.role === 'student' ? (
                   <>
                     {showPlacementPrep && <Link to="/placement-prep" className="btn btn-primary btn-lg">Placement Prep</Link>}
                     <Link to="/od" className="btn btn-primary btn-lg">OD Section</Link>
-                    <Link to="/updates" className="btn btn-ghost btn-lg">Internships</Link>
+                    <Link to="/updates?tab=internships" className="btn btn-primary btn-lg">Internships</Link>
+                    <Link to="/timeline" className="btn btn-primary btn-lg">Timeline</Link>
                   </>
                 ) : (
                   <>
                     <Link to="/od" className="btn btn-primary btn-lg">Review OD requests</Link>
-                    <Link to="/admin" className="btn btn-secondary btn-lg">Dashboard</Link>
+                    <Link to="/updates?tab=internships" className="btn btn-primary btn-lg">Internships</Link>
+                    <Link to="/timeline" className="btn btn-primary btn-lg">Timeline</Link>
                     {showPlacementPrep && <Link to="/placement-prep" className="btn btn-ghost btn-lg">Prep Tracker</Link>}
                   </>
                 )}
@@ -117,7 +119,7 @@ export default function Landing() {
               { to: '/od', icon: CalendarCheck, number: '01', title: student ? 'Plan an OD' : 'Review OD requests', detail: student ? 'Build your team and send your request.' : 'Check proof and record decisions.', className: 'master-action-od' },
               { to: '/timeline', icon: CalendarCheck, number: 'timeline', title: 'Semester Timeline', detail: user?.role === 'student' ? 'See class dates, assessments and exams.' : 'Review and publish assessment dates.', className: 'master-action-prep' },
               { to: '/placement-prep', icon: Target, number: '02', title: 'Get placement ready', detail: 'Practice with a plan that moves with you.', className: 'master-action-prep' },
-              ...(!student ? [{ to: '/publish', icon: Zap, number: 'publish', title: 'Publish an event', detail: 'Share a campus notice or invitation.', className: 'master-action-rank' }] : []),
+              ...(hod ? [{ to: '/publish', icon: Zap, number: 'publish', title: 'Publish an event', detail: 'Share a campus notice or invitation.', className: 'master-action-rank' }] : []),
               { to: '/leaderboard?tab=cgpa', icon: Trophy, number: '03', title: 'See the leaderboard', detail: 'Explore the people and progress around you.', className: 'master-action-rank' },
               { to: user?.role === 'student' ? '/platforms' : '/students', icon: Code2, number: '04', title: user?.role === 'student' ? 'Connect your coding' : 'Explore students', detail: user?.role === 'student' ? 'Bring your profiles together.' : 'Find and support your students.', className: 'master-action-code' },
             ].filter(item => showPlacementPrep || item.to !== '/placement-prep').map(({ to, icon: Icon, number, title, detail, className }) => (

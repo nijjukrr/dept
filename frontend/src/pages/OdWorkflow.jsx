@@ -1,6 +1,23 @@
 import './OdWorkflow.css';
 import { useEffect, useState } from 'react';
 import client from '../api/client';
+function FollowUp({row,role,update,busy}) {
+  const next = new Date(row.ends);
+  do { next.setUTCDate(next.getUTCDate()+1); } while ([0,6].includes(next.getUTCDay()));
+  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
+  const due=today>=next.toISOString().slice(0,10) && ![0,6].includes(new Date(today).getUTCDay());
+  const status=row.followup || 'Due';
+  if (status==='Met') return <p>HOD meeting completed</p>;
+  return <section className="meeting-note">
+    <strong>{role==='student'?'Meet the HOD':'Event result meeting'} · {next.toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}</strong>
+    <p>{role==='student'?'Report your event result during working hours.':status==='Due'?'Awaiting meeting':status}</p>
+    {due && role==='hod' && <>
+      <button disabled={busy} className="btn btn-primary btn-sm" onClick={()=>update('Met')}>Mark as met</button>
+      {status==='Due' && <button disabled={busy} className="btn btn-secondary btn-sm" onClick={()=>update('Advisor alerted')}>Alert advisor</button>}
+    </>}
+    {due && role==='advisor' && status==='Advisor alerted' && <button disabled={busy} className="btn btn-primary btn-sm" onClick={()=>update('Student reminded')}>Remind student</button>}
+  </section>;
+}
 function saveFile(blob,name) {
   const url=URL.createObjectURL(blob), a=document.createElement('a');
   a.href=url; a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(url),3000);
@@ -62,6 +79,16 @@ export default function OdReviews({user}) {
     </div>
     <div className="od-tools">
       <input className="form-input" type="search" placeholder="Search by event, student or roll number" value={search} onChange={e=>setSearch(e.target.value)}/>
+      {demo && role==='hod' && !rows.some(r=>r.event==='Sample · Campus innovation day') &&
+        <button className="btn btn-secondary" disabled={busy} onClick={()=>action(async()=>{
+          const {jsPDF}=await import('jspdf');
+          const pdf=new jsPDF();
+          pdf.text('Sample invitation - Campus innovation day',20,30);
+          const {data}=await client.post(endpoint+'/sample-completed',{proof:pdf.output('datauristring').split(',')[1]});
+          setRows(old=>[data,...old]);
+          setFilter('All');
+          setSearch('');
+        })}>Load past event for follow-up</button>}
       {role!=='student' && groups.Approved.length>0 && <button className="btn btn-secondary" onClick={()=>report(groups.Approved)}>Download approved OD attendance report</button>}
     </div>
     {error && <p role="alert">{error}</p>}
@@ -74,6 +101,10 @@ export default function OdReviews({user}) {
       {r.team_name && <p>{r.team_name}</p>}
       {r.members?.length > 1 && <p>{r.members.map(m=>m.name).join(', ')}</p>}
       {r.remarks && <p>{r.remarks}</p>}
+      {r.status==='Approved' && <FollowUp row={r} role={role} busy={busy} update={followup=>action(async()=>{
+        const {data}=await client.patch(endpoint+'/'+r.id+'/followup',{followup});
+        setRows(old=>old.map(item=>item.id===r.id?data:item));
+      })}/>}
       <div>
       <button className="btn btn-secondary btn-sm" disabled={busy} onClick={()=>proof(r)}>Download proof</button>
       {role==='advisor'&&r.status==='Pending advisor'&&<><button className="btn btn-primary btn-sm" disabled={busy} onClick={()=>decide(r,'Pending HOD')}>Approve and forward</button><button className="btn btn-secondary btn-sm" disabled={busy} onClick={()=>decide(r,'Rejected')}>Reject</button></>}

@@ -35,7 +35,7 @@ router.get('/',async (req,res)=>{
 
 router.post('/',async(req,res)=>{
   const path = folder(req.user);
-  if (!path || !['faculty','admin'].includes(req.user.role)) return res.sendStatus(403);
+  if (!path || (!req.user.is_hod && req.user.role!=='admin')) return res.sendStatus(403);
   const {title,message,date,attachment} = req.body;
   if (![title,message].every(s=>typeof s==='string' && s.trim()) || title.length>120 || message.length>2000 ||
     (date && (typeof date!=='string' || !/^20\d\d-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date)))))

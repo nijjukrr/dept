@@ -1,3 +1,4 @@
+import SampleFile from '../components/SampleFile';
 import { hasProof } from '../api/demoStudent';
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
@@ -197,12 +198,12 @@ export default function Profile() {
     setShowAddModal(false);
     setForm({ type: 'hackathon', title: '', description: '', position: '', duration: '', proof_url: '' });
     setAchievements(prev => [optimisticAch, ...prev]);
-    if (!temporary) showToast(<span>Achievement submitted for Admin Approval! <Hourglass size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /></span>);
+    if (!temporary) showToast(<span>Achievement sent to your class advisor. <Hourglass size={14} style={{ display: 'inline', verticalAlign: 'middle' }} /></span>);
 
     try {
       const res = await client.post('/achievements', submittedForm);
       const resData = res.data || {};
-      if (temporary) showToast('Achievement saved temporarily in this demo.');
+      if (temporary) showToast('Sent to your demo advisor for review.');
       const newAch = resData.achievement || resData;
       const score = resData.score;
       const achievement_count = resData.achievement_count;
@@ -619,7 +620,7 @@ export default function Profile() {
             <form onSubmit={addAchievement} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <div className="alert alert-info" style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, background: 'rgba(34, 197, 94, 0.08)', borderColor: 'rgba(34, 197, 94, 0.25)', color: 'var(--color-text)' }}>
                 <Shield size={18} style={{ flexShrink: 0, marginTop: 1, color: 'var(--color-green)' }} />
-                {temporary ? <strong>Temporary demo account. Your document and achievement clear after 5 minutes or when this page reloads. Use a sample file.</strong> : <span><strong>Admin Approval Required:</strong> Your submission will go to the Department Administrator / Class Advisor for inspection. Attach your proof document/link below so it can be verified and added to your achievements.</span>}
+                {temporary ? <strong>Temporary demo account. Your document and achievement clear after 5 minutes or when this page reloads. Use a sample file.</strong> : <span><strong>Advisor review required</strong> Your submission will go to your class advisor for inspection. Attach your proof document/link below so it can be verified and added to your achievements.</span>}
               </div>
 
               <div className="form-group">
@@ -716,6 +717,7 @@ export default function Profile() {
                       >
                         <Camera size={15} /> Upload Photo / PDF Certificate (Max 5MB)
                       </label>
+                      <SampleFile kind="certificate" target="#proof-file-input"/>
                       <div style={{ fontSize: 11, color: 'var(--color-text-muted)', marginTop: 6 }}>
                         Upload JPG, PNG photo, or PDF document
                       </div>

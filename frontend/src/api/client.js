@@ -1,3 +1,4 @@
+import {demoAdmin} from './demoAdmin';
 import { demoStudent } from './demoStudent';
 import { demoNotifications } from './demoNotifications';
 import axios from 'axios';
@@ -23,8 +24,8 @@ client.interceptors.request.use((config) => {
         const posts = JSON.parse(sessionStorage.getItem(key) || '[]');
         const role = sessionStorage.getItem('SIET_demo_role');
         if (config.method === 'get') return {data:posts,status:200,headers:{},config};
-        if (config.method === 'post' && ['advisor','hod'].includes(role)) {
-          const post = {...JSON.parse(config.data),id:crypto.randomUUID(),scope:role==='hod'?'Department':'Class'};
+        if (config.method === 'post' && role==='hod') {
+          const post = {...JSON.parse(config.data),id:crypto.randomUUID(),scope:'Department'};
           sessionStorage.setItem(key,JSON.stringify([post,...posts]));
           return {data:post,status:201,headers:{},config};
         }
@@ -55,24 +56,22 @@ client.interceptors.request.use((config) => {
         }
         throw Error('Staff access required.');
       }
-      const od = (await demoStudent(config)) ?? demoNotifications(config) ?? demoUpdates(config) ?? demoOD(config);
+      const od = (await demoAdmin(config)) ?? (await demoStudent(config)) ?? demoNotifications(config) ?? demoUpdates(config) ?? demoOD(config);
       if (od !== undefined) return { data: od, status: 200, headers: {}, config };
       if ((config.method || 'get').toLowerCase() !== 'get') {
-        const error = new Error('This action is available with a college account. You can submit and review OD requests in this demo.');
-        error.response = { status: 403, data: { error: 'This action is available with a college account. You can submit and review OD requests in this demo.' } };
+        const error = new Error('This action is unavailable for the current role.');
+        error.response = { status: 403, data: { error: 'This action is unavailable for the current role.' } };
         throw error;
       }
       let data = { data: [], students: [], stats: {}, unread_count: 0 };
-      if (path === '/leaderboard/stats') data = { totalStudents: demoStudents.length, totalAchievements: 0, totalHackathonWins: 0, totalInternships: 0 };
-      else if (path === '/users') {
+      if (path === '/users') {
         const params = config.params || {};
         const list = demoStudents.filter(s => (!params.class || s.class === params.class) && (!params.batch || s.batch === params.batch) && (s.name+' '+s.roll_no).toLowerCase().includes((params.search || '').toLowerCase()));
         const limit = params.limit || 25, offset = ((params.page || 1)-1)*limit;
         data = { students: list.slice(offset,offset+limit), total: list.length };
       }
       else if (path.startsWith('/leaderboard?') || path === '/admin/students' || path.startsWith('/users?') || path === '/users') data = demoStudents;
-      else if (path === '/leaderboard/top' || path === '/admin/faculty' || path === '/achievements/recent/approved') data = [];
-      else if (path === '/admin/overview-stats') data = { totalStudents: demoStudents.length, totalAchievements: 0, avgScore: 0, topStudents: demoStudents };
+
       else if (path.startsWith('/users/')) data = demoStudents.find((student) => path.endsWith(student.id)) || null;
       else if (path.startsWith('/teams') || path.startsWith('/achievements/user/')) data = [];
       return { data, status: 200, statusText: 'OK', headers: {}, config };

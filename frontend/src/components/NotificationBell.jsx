@@ -51,7 +51,7 @@ export default function NotificationBell() {
       } catch {}
     }
     setOpen(false);
-    navigate('/od');
+    navigate(n.type==='achievement' ? (user.role==='student' ? '/profile/'+user.id : '/admin?tab=approvals') : user.role==='student' ? '/od?tab=my_requests' : '/od');
   };
 
   const markAllRead = async () => {

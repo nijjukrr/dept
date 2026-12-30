@@ -1,3 +1,4 @@
+import SampleFile from '../components/SampleFile';
 import { useState, useRef } from 'react';
 import client from '../api/client';
 
@@ -150,16 +151,16 @@ export default function ImportModal({ onClose, onImported, showToast }) {
               <button className="modal-close btn btn-ghost btn-sm" onClick={onClose}>✕</button>
             </div>
 
+            <SampleFile kind="roster" target="#csv-upload"/>
             <label
               htmlFor="csv-upload"
               className="csv-dropzone"
-              onClick={() => fileRef.current?.click()}
             >
               <div style={{ fontSize: 48, marginBottom: 12 }}>📄</div>
               <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>Click to select a CSV file</div>
               <div style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>Supports .csv files only</div>
               <input
-                ref={fileRef}
+                id="csv-upload" ref={fileRef}
                 type="file"
                 accept=".csv"
                 onChange={handleFile}

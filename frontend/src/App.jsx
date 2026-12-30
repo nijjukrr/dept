@@ -35,12 +35,12 @@ function ProtectedRoute({ children }) {
   return children;
 }
 
-function StaffOnlyRoute({ children }) {
+function StaffOnlyRoute({ children, hodOnly }) {
   const { user, loading } = useAuth();
   if (loading) return <div className="loading-screen"><div className="spinner" /></div>;
   if (!user) return <Navigate to="/login" replace />;
   const isStaff = Boolean(user.is_admin || user.role === 'admin' || user.role === 'faculty');
-  if (!isStaff) return <Navigate to="/" replace />;
+  if (!isStaff || (hodOnly && !user.is_hod && user.role!=="admin")) return <Navigate to="/" replace />;
   return children;
 }
 
@@ -76,7 +76,7 @@ function AppContent() {
           <Route path="/" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
           <Route path="/dashboard" element={<ProtectedRoute><Landing /></ProtectedRoute>} />
           <Route path="/timeline" element={<ProtectedRoute><Timeline /></ProtectedRoute>} />
-          <Route path="/updates" element={<StudentOnlyRoute><Updates /></StudentOnlyRoute>} />
+          <Route path="/updates" element={<ProtectedRoute><Updates /></ProtectedRoute>} />
           <Route path="/demo/od/:role" element={<Navigate to="/login" replace />} />
           <Route path="/od" element={<ProtectedRoute><OdSection /></ProtectedRoute>} />
           <Route path="/od/history" element={<Navigate to="/od" replace />} />
@@ -89,7 +89,7 @@ function AppContent() {
           <Route path="/profile/:id" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/edit-profile" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
           <Route path="/theme" element={<ProtectedRoute><ThemeSettings /></ProtectedRoute>} />
-          <Route path="/publish" element={<StaffOnlyRoute><Publish /></StaffOnlyRoute>} />
+          <Route path="/publish" element={<StaffOnlyRoute hodOnly><Publish /></StaffOnlyRoute>} />
           <Route path="/admin" element={<StaffOnlyRoute><Admin /></StaffOnlyRoute>} />
           <Route path="/approvals" element={<StaffOnlyRoute><Navigate to="/admin?tab=approvals" replace /></StaffOnlyRoute>} />
           <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
