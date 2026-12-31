@@ -39,6 +39,8 @@
 .scene[data-playing=false] :is(.stage>img,.orbit-field i,.plane),
 .scene[data-playing=false] .scene-art:before,
 .scene[data-playing=false] .film-controls span i:before{animation-play-state:paused}
+.scene[data-reduced-motion=true] *{animation-duration:0.001ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:0.001ms!important}
+.scene:focus-visible{outline:2px solid var(--brand);outline-offset:4px}
 .scene.panorama small{bottom:auto;top:19px;border:1px solid #fff3;font-size:11px}
 .flight{position:absolute;inset:0;filter:drop-shadow(0 3px 5px #23231c44)}
 .campus .flight{height:48%;top:3%}

@@ -84,8 +84,17 @@ export default function Scenes({children}){
     const r=box.current.getBoundingClientRect();
     pointer.current={x:2*(e.clientX-r.left)/r.width-1,y:2*(e.clientY-r.top)/r.height-1};
   }
+  function handleKeyDown(e){
+    if(e.target!==e.currentTarget)return;
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();step(1);}
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();step(-1);}
+    if(e.key==='Home'){e.preventDefault();set(0);}
+    if(e.key==='End'){e.preventDefault();set(scenes.length-1);}
+  }
   return <section ref={box} className={'scene '+(entry?'campus':'panorama')} data-scene={scene}
-    data-playing={running} aria-label={entry?'Inceptron campus gallery':'Workspace overview'}
+    data-playing={running} data-reduced-motion={reduced} tabIndex="0" role="region"
+    aria-label={entry?'Inceptron campus gallery':'Workspace overview'}
+    onKeyDown={handleKeyDown}
     onPointerMove={move} onPointerLeave={()=>{pointer.current={x:0,y:0};}}>
     <div className="stage" aria-hidden="true">
       <img src="/campus.webp" fetchPriority="high" alt=""/>
