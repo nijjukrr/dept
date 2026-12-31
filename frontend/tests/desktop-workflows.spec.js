@@ -177,7 +177,7 @@ test('Advisor can process and re-upload the sample marksheet from the home short
   await enter(page, 'HOD');
   await expect(page.locator('a[href="/admin?tab=marksheets"]')).toHaveCount(0);
   await page.goto('/admin?tab=marksheets');
-  await expect(page.getByText('Teachers',{exact:true})).toBeVisible();
+  await expect(page.locator('.admin-header + .tab-bar:visible').getByText('Teachers',{exact:true})).toBeVisible();
   await expect(page.getByText(/Upload Marksheet|^Marksheets$/)).toHaveCount(0);
   await enter(page, 'Advisor');
   await page.locator('a[href="/admin?tab=marksheets"]:visible').first().click();
