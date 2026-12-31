@@ -26,11 +26,12 @@ try{
       await page.evaluate(()=>document.fonts.ready);
       await page.waitForTimeout(1750);
       const click=name=>page.getByRole('button',{name,exact:true}).first().click();
-      await click('Next scene');
+      const campus=page.locator('.scene.campus');
+      await campus.press('ArrowRight');
       await page.waitForTimeout(750);
-      await click('Pause scenes');
+      await campus.press('Space');
       await record('login');
-      await click('Play scenes');
+      await campus.press('Space');
       await click(role+' demo');
       await page.locator('.panorama').waitFor();
       await page.reload();

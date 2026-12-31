@@ -1,6 +1,6 @@
 import {useState,useEffect,useRef} from 'react';
 import {useReducedMotion} from 'framer-motion';
-import {Pause,Play,ArrowLeft,ArrowRight,Maximize2,MapPin,X} from 'lucide-react';
+import {Pause,Play,ArrowLeft,ArrowRight,MapPin} from 'lucide-react';
 import {CampusTime,Identity} from './Identity';
 import {draw} from './sculpture';
 
@@ -58,12 +58,10 @@ export default function Scenes({children}){
   const reduced=useReducedMotion();
   const [paused,pause]=useState(()=>localStorage.getItem('scene-motion')==='off');
   const [visible,show]=useState(true);
-  const [expanded,expand]=useState(false);
   const box=useRef(null);
-  const viewer=useRef(null);
   const pointer=useRef({x:0,y:0});
   const play=!paused&&!reduced;
-  const running=play&&visible&&!expanded;
+  const running=play&&visible;
   const entry=!children;
   const [title,second,caption]=scenes[scene];
   useEffect(()=>{
@@ -87,8 +85,13 @@ export default function Scenes({children}){
     const r=box.current.getBoundingClientRect();
     pointer.current={x:2*(e.clientX-r.left)/r.width-1,y:2*(e.clientY-r.top)/r.height-1};
   }
+  function toggleMotion(){
+    pause(!paused);
+    localStorage.setItem('scene-motion',paused?'on':'off');
+  }
   function handleKeyDown(e){
     if(e.target!==e.currentTarget)return;
+    if(e.key===' '&&!reduced){e.preventDefault();if(!e.repeat)toggleMotion();}
     if(e.key==='ArrowRight'||e.key==='ArrowDown'){e.preventDefault();step(1);}
     if(e.key==='ArrowLeft'||e.key==='ArrowUp'){e.preventDefault();step(-1);}
     if(e.key==='Home'){e.preventDefault();set(0);}
@@ -97,6 +100,7 @@ export default function Scenes({children}){
   return <section ref={box} className={'scene '+(entry?'campus':'panorama')} data-scene={scene}
     data-playing={running} data-reduced-motion={reduced} tabIndex="0" role="region"
     aria-label={entry?'Inceptron campus gallery':'Workspace overview'}
+    aria-keyshortcuts={reduced?undefined:'Space'}
     onKeyDown={handleKeyDown}
     onPointerMove={move} onPointerLeave={()=>{pointer.current={x:0,y:0};}}>
     <div className="stage" aria-hidden="true">
@@ -114,18 +118,13 @@ export default function Scenes({children}){
         </div>
         <div className="location"><MapPin size={16}/>Coimbatore, India<i/><CampusTime/></div>
       </div></>:children}
-    <div className="film-controls">
+    {!entry&&<div className="film-controls">
       <button type="button" aria-label="Previous scene" onClick={()=>step(-1)}><ArrowLeft size={16}/></button>
       <span aria-label={'Scene '+(scene+1)+' of 3'}>0{scene+1} <i key={scene}/> 03</span>
       <button type="button" aria-label="Next scene" onClick={()=>step(1)}><ArrowRight size={16}/></button>
-      {!reduced&&<button type="button" aria-label={paused?'Play scenes':'Pause scenes'} onClick={()=>{pause(!paused);localStorage.setItem('scene-motion',paused?'on':'off');}}>
+      {!reduced&&<button type="button" aria-label={paused?'Play scenes':'Pause scenes'} onClick={toggleMotion}>
         {paused?<Play size={14}/>:<Pause size={14}/>}
       </button>}
-      {entry&&<button type="button" aria-label="Expand campus photo" onClick={()=>{expand(true);viewer.current.showModal();}}><Maximize2 size={15}/></button>}
-    </div>
-    {entry&&<dialog className="photo-viewer" ref={viewer} onClose={()=>expand(false)} aria-label="Campus panorama">
-      <button className="i-icon" aria-label="Close photo" onClick={()=>viewer.current.close()}><X/></button>
-      <img loading="lazy" src="/campus.webp" alt="Sri Shakthi Tech Park"/>
-    </dialog>}
+    </div>}
   </section>;
 }

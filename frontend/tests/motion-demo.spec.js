@@ -9,16 +9,12 @@ test('animated sign-in, pause across login and workspace search',async({page})=>
   const frame=()=>scene.locator('canvas').evaluate(canvas=>canvas.toDataURL());
   const first=await frame();
   await expect.poll(async()=>await frame()!==first,{timeout:4000}).toBe(true);
-  await button('Pause scenes').click();
+  await expect(scene.locator('.film-controls')).toHaveCount(0);
+  await scene.press('Space');
   await expect(scene).toHaveAttribute('data-playing','false');
   const still=await frame();
   await page.waitForTimeout(400);
   expect(await frame()===still).toBe(true);
-  await button('Expand campus photo').click();
-  const viewer=page.getByRole('dialog',{name:'Campus panorama'});
-  await expect(viewer).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(viewer).toBeHidden();
   await button('Student demo').click();
   await expect(page.locator('.scene.panorama')).toHaveAttribute('data-playing','false');
   await button('Play scenes').click();
@@ -33,6 +29,8 @@ test('animated sign-in, pause across login and workspace search',async({page})=>
 test('mobile drawer closes with Escape and on route change', async({page})=>{
   await page.setViewportSize({width:360,height:800});
   await page.goto('/login');
+  await expect(page.locator('.scene.campus')).toBeVisible();
+  await expect(page.locator('.film-controls')).toHaveCount(0);
   await page.getByRole('button',{name:'Student demo'}).click();
   const toggle=page.getByRole('button',{name:'Open navigation'});
   const drawer=page.getByRole('dialog',{name:'Navigation'});

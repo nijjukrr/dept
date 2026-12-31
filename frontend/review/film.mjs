@@ -24,10 +24,10 @@ try {
   await wait(950);
   await session.send('Page.startScreencast',{format:'jpeg',quality:90,everyNthFrame:1});
   await wait(3050);
-  await click('Next scene');
+  await page.locator('.scene.campus').press('ArrowRight');
   await page.mouse.move(300,212,{steps:22});
   await wait(2520);
-  await click('Next scene');
+  await page.locator('.scene.campus').press('ArrowRight');
   await wait(2950);
   await click('Student demo');
   await page.locator('.panorama').waitFor();

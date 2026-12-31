@@ -12,9 +12,6 @@
 .location i{width:4px;height:4px;background:#ff865c;border-radius:50%;margin:0 5px}
 #root .campus .i-icon{margin-left:auto;color:#fff;border:1px solid #ffffff66;border-radius:50%;background:#15171433}
 #root .campus .i-icon:hover{background:#fff;color:#202322}
-.photo-viewer{padding:0;max-width:95vw;margin:auto;border:0;background:none}
-.photo-viewer img{display:block;max-width:95vw;max-height:90vh;border-radius:14px}
-.photo-viewer button{position:absolute;right:16px;top:16px}
 .sign-in{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:26px;padding:14px clamp(18px,3vw,58px) 8px}
 .sign-in header{width:100%;display:flex;justify-content:flex-end}
 #root .sign-in .mode{border-radius:50%;border:1px solid var(--line)}

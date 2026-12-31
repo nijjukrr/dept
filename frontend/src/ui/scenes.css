@@ -24,7 +24,6 @@
 .scene-title p>*{display:block;animation:typeset .8s var(--ease) both}
 .scene-title p em{animation-delay:.09s}
 .scene .identity{z-index:1}
-.campus .location{padding-right:180px}
 .film-controls{position:absolute;right:clamp(26px,3.6vw,72px);bottom:clamp(21px,3.2vw,67px);display:flex;gap:1px;align-items:center;background:#11141885;border:1px solid #ffffff4d;border-radius:30px;color:#fff;padding:2px;backdrop-filter:blur(10px)}
 .film-controls button{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;color:white;border:none;background:none;transition:var(--transition)}
 .film-controls button:hover{background:#fff;color:#17191c}
@@ -57,15 +56,13 @@
 @keyframes drift{to{transform:translate(54px,-54px)}}
 @keyframes revolve{to{transform:rotate(360deg)}}
 @media(max-width:1120px){
-  .campus .location{padding-right:0;flex-wrap:wrap}
-  .campus .film-controls{top:3vw;bottom:auto;right:3vw}
+  .campus .location{flex-wrap:wrap}
 }
 @media(max-width:890px){
   .entry .scene.campus{display:flex;min-height:150px;height:23svh;border-radius:0;padding:20px}
   .entry .sign-in{padding:24px 22px;min-height:auto}
   .entry .sign-in header{position:absolute;right:15px;top:16px;width:auto}
   .entry .sign-in header .identity,.entry .scene .location,.entry .scene-title small{display:none}
-  .entry .campus .film-controls{bottom:15px;right:14px;top:auto}
   .entry .campus .scene-title p{font-size:clamp(22px,5.4vw,36px);margin:0;line-height:1.06}
   .entry .campus .scene-title p>*{display:block}
   .entry .scene-art canvas,.entry .orbit-field{top:45%;left:65%;width:auto;height:92%}
@@ -84,8 +81,6 @@
   .panorama .lp-h1{font-size:14px}
 }
 @media(max-width:365px){
-  .entry .campus .film-controls{right:9px}
-  .entry .campus .film-controls span{display:none}
   .entry .campus .scene-title p{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){.plane{offset-distance:66%}.film-controls span i:before{display:none}}

@@ -11,9 +11,9 @@ try{
     await page.waitForTimeout(1100);
     await sharp(await page.screenshot()).webp({quality:84}).toFile(out+key+'.webp');
   };
-  await button('Pause scenes').click();
+  await page.locator('.scene.campus').press('Space');
   await snap('dark-login');
-  await button('Next scene').click();
+  await page.locator('.scene.campus').press('ArrowRight');
   await snap('dark-sculpture');
   await button('HOD demo').click();
   await page.locator('.panorama').waitFor();
