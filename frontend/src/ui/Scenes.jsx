@@ -27,13 +27,16 @@ function Sculpture({night,playing,pointer}){
       v.y+=(pointer.current.y-v.y)*.14;
       draw(ctx,night,v.t,v.x,v.y);
     }
-    const resize=new ResizeObserver(()=>{
-      const size=Math.min(1200,Math.round(node.clientWidth*Math.min(devicePixelRatio,2)));
+    // The first resize supplies the display size. Avoid forcing layout and
+    // painting a throwaway 650px frame in the scene-switch click handler.
+    const resize=new ResizeObserver(([entry])=>{
+      const size=Math.min(1200,Math.round(entry.contentRect.width*Math.min(devicePixelRatio,2)));
+      if(!size)return;
       if(node.width!==size)node.width=node.height=size;
-      draw(ctx,night,v.t,v.x,v.y);
+      if(!playing)draw(ctx,night,v.t,v.x,v.y);
+      else if(!frame)frame=requestAnimationFrame(render);
     });
     resize.observe(node);
-    render(performance.now());
     return ()=>{cancelAnimationFrame(frame);resize.disconnect();};
   },[night,playing,pointer]);
   return <canvas ref={surface} width="650" height="650" aria-hidden="true"/>;

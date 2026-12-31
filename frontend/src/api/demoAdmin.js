@@ -87,8 +87,8 @@ export async function demoAdmin({url,method,data,params={}}) {
   if (!id && method==='post') {
     if (!teachers) return insertStudent(body);
     if (!body.name || !body.email || list.some(f=>f.email===body.email)) throw Error('Check teacher name and email.');
-    const {password,...details}=body;
-    const teacher={...details,id:crypto.randomUUID()};
+    const teacher={...body,id:crypto.randomUUID()};
+    delete teacher.password;
     list.push(teacher);
     saveTeachers();
     return teacher;
@@ -107,7 +107,8 @@ export async function demoAdmin({url,method,data,params={}}) {
     return {success:true};
   }
   if (method==='patch') {
-    const {password,...changes}=body;
+    const changes={...body};
+    delete changes.password;
     if (!teachers && !accessible({...list[index],...changes})) throw Error('Choose your assigned class.');
     Object.assign(list[index],changes);
     if (teachers) saveTeachers();

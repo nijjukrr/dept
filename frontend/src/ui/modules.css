@@ -199,6 +199,8 @@ body:has(dialog[open],.modal-overlay){overflow:hidden}
   #workspace .od-counts span{font-size:12px}
   #workspace .att-line input{max-width:100%}
   .data-grid td:first-child{position:sticky;left:0;background:var(--surface);box-shadow:1px 0 var(--line);max-width:165px;white-space:normal!important}
-  .roster-person span{overflow-wrap:anywhere}
+  #workspace .data-grid th:first-child{left:0;z-index:2}
+  .roster-person{min-width:134px}
+  .roster-person span{overflow-wrap:break-word;min-width:0}
+  .roster-person small{white-space:nowrap}
 }
-

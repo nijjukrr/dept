@@ -28,7 +28,7 @@ export function SplitActions({
   const updateMenuPosition = useCallback(() => {
     if (!containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
-    const estimatedHeight = visibleActions.length * 38 + 20;
+    const estimatedHeight = menuRef.current?.offsetHeight || visibleActions.length * 38 + 20;
     const spaceBelow = window.innerHeight - rect.bottom;
     const openUp = spaceBelow < estimatedHeight && rect.top > estimatedHeight;
     setMenuPos({
@@ -53,7 +53,17 @@ export function SplitActions({
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') setOpen(false);
     };
-    const handleReposition = () => setOpen(false);
+    // A scroll event triggered by focusing the row can arrive after the menu
+    // opens. Keep its actions anchored while that row remains in view.
+    const handleReposition = () => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect || rect.bottom <= 0 || rect.top >= window.innerHeight ||
+          rect.right <= 0 || rect.left >= window.innerWidth) {
+        setOpen(false);
+      } else {
+        updateMenuPosition();
+      }
+    };
 
     document.addEventListener('mousedown', handleClickOutside);
     document.addEventListener('touchstart', handleClickOutside);
@@ -70,15 +80,15 @@ export function SplitActions({
   }, [open, updateMenuPosition]);
 
   const primaryBg = isLight ? '#ffffff' : 'var(--bg-card, #0f172a)';
-  const primaryBorder = isLight ? '#d7e2d3' : 'var(--border, rgba(132, 204, 22, 0.25))';
+  const primaryBorder = 'var(--edge)';
   const primaryText = 'var(--color-green)';
   const primaryHover = 'var(--green-50)';
 
-  const menuBg = isLight ? '#ffffff' : '#0f172a';
-  const menuBorder = isLight ? '#d7e2d3' : 'rgba(132, 204, 22, 0.25)';
+  const menuBg = 'var(--surface)';
+  const menuBorder = 'var(--edge)';
   const menuShadow = isLight ? '0 10px 25px -5px rgba(15, 23, 42, 0.16)' : '0 14px 35px rgba(0, 0, 0, 0.55)';
   const itemText = isLight ? '#111827' : '#f8fafc';
-  const itemHover = isLight ? '#f0fdf4' : 'rgba(255, 255, 255, 0.06)';
+  const itemHover = 'var(--subtle)';
   const destructiveText = isLight ? '#dc2626' : '#ef4444';
   const destructiveHover = isLight ? '#fef2f2' : 'rgba(239, 68, 68, 0.12)';
 

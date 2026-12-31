@@ -1,0 +1,52 @@
+import {chromium} from '@playwright/test';
+import {mkdirSync,writeFileSync,mkdtempSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {resolve} from 'node:path';
+const out=resolve('../docs/interface');
+mkdirSync(out,{recursive:true});
+const tmp=mkdtempSync('node_modules/.frames-');
+const browser=await chromium.launch({channel:'chrome'});
+const page=await browser.newPage({viewport:{width:1280,height:800}});
+const session=await page.context().newCDPSession(page);
+const frames=[];
+session.on('Page.screencastFrame',({data,metadata,sessionId})=>{
+  session.send('Page.screencastFrameAck',{sessionId}).catch(()=>{});
+  const name=frames.length+'.jpg';
+  writeFileSync(tmp+'/'+name,Buffer.from(data,'base64'));
+  frames.push({name,t:metadata.timestamp});
+});
+const wait=t=>page.waitForTimeout(t);
+const click=name=>page.getByRole('button',{name,exact:true}).first().click();
+try {
+  await page.goto('http://127.0.0.1:4173/login');
+  await page.locator('.campus').waitFor();
+  await page.evaluate(()=>document.fonts.ready);
+  await wait(950);
+  await session.send('Page.startScreencast',{format:'jpeg',quality:90,everyNthFrame:1});
+  await wait(3050);
+  await click('Next scene');
+  await page.mouse.move(300,212,{steps:22});
+  await wait(2520);
+  await click('Next scene');
+  await wait(2950);
+  await click('Student demo');
+  await page.locator('.panorama').waitFor();
+  await wait(2250);
+  await click('Next scene');
+  await wait(2100);
+  await click('Next scene');
+  await wait(2020);
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('Attendance',{delay:72});
+  await wait(600);
+  await page.keyboard.press('Enter');
+  await page.waitForURL('**/attendance');
+  await page.locator('.att-ring').first().waitFor();
+  await wait(2400);
+  await session.send('Page.stopScreencast');
+}finally{await browser.close()}
+console.log(frames.length, 'frames');
+const list=frames.map(({name,t},i)=>"file '"+name+"'\nduration "+(frames[i+1]?Math.max(.001,frames[i+1].t-t):.7).toFixed(5)).join('\n');
+// Hold the final attendance view even when Chromium stops sending static frames.
+writeFileSync(tmp+'/film.txt',list.replace(/duration [\d.]+$/, "duration 2.2\nfile '"+frames.at(-1).name+"'"));
+execFileSync('ffmpeg',['-loglevel','error','-f','concat','-safe','0','-i',tmp+'/film.txt','-vf','fps=30','-c:v','libx264','-crf','19','-pix_fmt','yuv420p','-movflags','+faststart','-y',out+'/walkthrough.mp4']);

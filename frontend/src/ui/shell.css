@@ -1,4 +1,6 @@
-#root:has(.shell){--rail:236px;--bar:70px;padding-left:var(--rail);transition:padding .25s var(--ease)}
+/* Reserve the sidebar immediately. Animating padding here shifted every
+   dashboard card on first paint and briefly widened the mobile layout. */
+#root:has(.shell){--rail:236px;--bar:70px;padding-left:var(--rail);transition:none}
 #root:has(.collapsed){--rail:76px}
 html{scroll-padding-top:85px}
 .skip{position:fixed;top:-100px;background:var(--surface);color:var(--brand);padding:12px;z-index:4100}
@@ -71,6 +73,7 @@ html{scroll-padding-top:85px}
   .topbar>button:first-of-type,.top-profile summary span{display:none!important}
 }
 @media(max-width:760px){
+  .rail{transition:none}
   #root:has(.shell){--rail:0px;--bar:60px}
   .rail{width:min(300px,85vw);height:100dvh;max-height:100dvh;margin:0;display:none}
   .rail[open]{display:flex}

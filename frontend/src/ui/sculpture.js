@@ -54,13 +54,13 @@ function stack(ctx,t,dx,dy){
   const ivory=['#968778','#faf1d7','#fffdf1','#baa899','#f9eddf','#a6a09c','#e7ded6'];
   for(let i=-1;i<=1;i++){
     const yaw=angle+i*.21*sin(t*1.35);
-    function project([x,z],y){
+    const project=([x,z],y)=>{
       const u=cos(yaw)*x-sin(yaw)*z;
       const v=sin(yaw)*x+cos(yaw)*z;
       const depth=v*cos(pitch)+y*sin(pitch);
       const scale=6/(6-depth);
       return [scale*u,scale*(sin(pitch)*v-y*cos(pitch)),depth];
-    }
+    };
     const center=i*split+base;
     const rim=face.map(p=>project(p,center+.116));
     const bottom=face.map(p=>project(p,center-.116));
@@ -98,6 +98,8 @@ function globe(ctx,t,dx,dy){
   const light=ctx.createRadialGradient(-.4,-.5,.1,0,0,1);
   light.addColorStop(0,'#364e6c');light.addColorStop(.78,'#0a1629');light.addColorStop(.96,'#143e52');light.addColorStop(1,'#4fbbc6');
   dot(ctx,0,0,1,light);
+  // Batch the stars into a single paint instead of issuing 1,617 fills per frame.
+  const stars=new Path2D();
   for(let j=-24;j<=24;j++){
     const points=[];
     const lat=j*.062;
@@ -106,10 +108,16 @@ function globe(ctx,t,dx,dy){
       const offset=.065*sin(4*a+angle+lat*6)*cos(lat)+.024*sin(a*9-t+lat*5);
       const [x,y,z]=project(a,lat+offset);
       points.push([x,y]);
-      if(i%3===0)dot(ctx,x,y,.004+z*.004,'#faf2ceab');
+      if(i%3===0){
+        const radius=.004+z*.004;
+        stars.moveTo(x+radius,y);
+        stars.arc(x,y,radius,0,tau);
+      }
     }
     line(ctx,points,j%5===0?'#88f3eb94':'#81fff438',.003);
   }
+  ctx.fillStyle='#faf2ceab';
+  ctx.fill(stars);
   for(let i=0;i<32;i++){
     const [x,y,z]=project(angle+i*2.399,sin(64*i)*1.3);
     if(z<0)continue;

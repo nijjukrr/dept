@@ -44,6 +44,15 @@ button.board-note{width:100%;justify-content:space-between;font-weight:620;color
 .lp-ctas svg{color:var(--tint)}
 .lp-ctas svg:last-child{position:absolute;right:12px;top:13px}
 .lp-ctas a:hover{transform:translateY(-2px);border-color:var(--tint)}
+@media(prefers-reduced-motion:no-preference){
+  .lp-ctas a{isolation:isolate;overflow:hidden}
+  .lp-ctas a::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--tint) 10%,transparent);clip-path:circle(0 at calc(100% - 20px) 20px);transition:clip-path .48s var(--ease)}
+  .lp-ctas a:is(:hover,:focus-visible)::before{clip-path:circle(130% at calc(100% - 20px) 20px)}
+  .lp-ctas a:is(:hover,:focus-visible) svg:first-child{animation:tip-icon .55s var(--ease)}
+  .lp-ctas a:is(:hover,:focus-visible) svg:last-child{animation:launch-arrow .5s var(--ease)}
+  @keyframes tip-icon{40%{transform:rotate(-13deg) scale(1.16)}75%{transform:rotate(6deg)}}
+  @keyframes launch-arrow{38%{transform:translate(12px,-12px);opacity:0}39%{transform:translate(-9px,9px);opacity:0}100%{transform:none;opacity:1}}
+}
 .agenda-row,.progress-row{display:flex;gap:15px;align-items:center;padding:14px 0;color:var(--ink);overflow-wrap:anywhere}
 .agenda-row+.agenda-row,.progress-row+.progress-row{border-top:1px solid var(--line)}
 .agenda-row:last-child{padding-bottom:0}

@@ -4,6 +4,7 @@
 .scene:after{display:none}
 .scene .stage>img{object-fit:cover;object-position:62% center;z-index:0;animation:flyover 20s ease-in-out infinite alternate}
 .scene.panorama .stage>img{object-position:center 37%}
+.scene:not([data-scene="0"]) .stage>img{animation-play-state:paused}
 .scene .stage-cover{background:linear-gradient(180deg,rgba(16,18,18,.54),transparent 23%,transparent 36%,rgba(19,15,10,.32) 54%,rgba(15,16,13,.94) 98%)}
 .scene.panorama .stage-cover{background:linear-gradient(90deg,#141614ef,#1c1a17ab 39%,#1b1a1620 73%),linear-gradient(0deg,#120f124d,transparent 30%)}
 .scene.panorama:not([data-scene="0"]) .stage-cover{background:linear-gradient(90deg,#131417a3,transparent 76%)}
@@ -81,5 +82,10 @@
   .scene.panorama .scene-art canvas,.panorama .orbit-field{left:81%;top:73%;height:53%}
   #root .panorama h1{font-size:clamp(25px,6.5vw,34px);margin-top:12px}
   .panorama .lp-h1{font-size:14px}
+}
+@media(max-width:365px){
+  .entry .campus .film-controls{right:9px}
+  .entry .campus .film-controls span{display:none}
+  .entry .campus .scene-title p{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){.plane{offset-distance:66%}.film-controls span i:before{display:none}}
