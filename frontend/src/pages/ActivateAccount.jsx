@@ -1,3 +1,4 @@
+import {Identity} from '../ui/Identity';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import client from '../api/client';
@@ -31,7 +32,7 @@ export default function ActivateAccount() {
   return (
     <main className="activate-page">
       <div className="activate-card">
-        <span>SIET INCEPTRON</span>
+        <Identity/>
         <h1>Activate your account</h1>
         {done ? <><p>Your account is ready. Sign in with the password you created.</p><Link to="/login">Go to sign in</Link></> : (
           <form onSubmit={submit}>
@@ -49,14 +50,14 @@ export default function ActivateAccount() {
       <style>{`
         .activate-page { min-height: 100vh; padding: 24px; display: grid; place-items: center; background: var(--bg-primary, #f7faf8); color: var(--color-text, #17231d); }
         .activate-card { width: min(100%, 440px); padding: 32px; border: 1px solid var(--border, #dbe7de); border-radius: 20px; background: var(--bg-card, #fff); box-shadow: 0 16px 42px #00000014; }
-        .activate-card > span { color: #13a451; font-size: 12px; font-weight: 800; letter-spacing: .12em; }
+        .activate-card > span { color: var(--brand); font-size: 12px; font-weight: 800; letter-spacing: .12em; }
         .activate-card h1 { margin: 12px 0; font-size: 28px; }
         .activate-card p { line-height: 1.55; opacity: .75; }
         .activate-card form { display: grid; gap: 12px; }
         .activate-card label { font-size: 13px; font-weight: 700; }
         .activate-card input { width: 100%; padding: 12px 14px; border: 1px solid #b9cec0; border-radius: 10px; background: var(--bg-primary, #fff); color: inherit; font: inherit; }
-        .activate-card input:focus { outline: 2px solid #13a451; outline-offset: 1px; }
-        .activate-card button, .activate-card a { display: block; width: 100%; padding: 13px; border: 0; border-radius: 10px; background: #13a451; color: white; font: inherit; font-weight: 700; text-align: center; cursor: pointer; text-decoration: none; }
+        .activate-card input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+        .activate-card button, .activate-card a { display: block; width: 100%; padding: 13px; border: 0; border-radius: 10px; background: var(--brand); color: white; font: inherit; font-weight: 700; text-align: center; cursor: pointer; text-decoration: none; }
         .activate-card button:disabled { opacity: .6; cursor: not-allowed; }
         .activate-error { padding: 10px; border-radius: 8px; background: #fee2e2; color: #991b1b; }
       `}</style>

@@ -7,7 +7,7 @@ export default function ThemeSection({ title = "Theme & Appearance Settings" }) 
   const { theme, toggleTheme, colorTheme, setColorTheme, colorThemes } = useTheme();
 
   const handleReset = () => {
-    setColorTheme('green');
+    setColorTheme('ember');
   };
 
   return (
@@ -23,7 +23,7 @@ export default function ThemeSection({ title = "Theme & Appearance Settings" }) 
             <p className="theme-section-subtitle">Customize your visual interface, colors, and color accents</p>
           </div>
         </div>
-        {colorTheme !== 'green' && (
+        {colorTheme !== 'ember' && (
           <button 
             type="button" 
             className="btn btn-ghost btn-sm theme-reset-btn"

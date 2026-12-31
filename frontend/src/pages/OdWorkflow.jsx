@@ -1,7 +1,21 @@
+import {CircleCheck, CircleDot, Circle, CircleX} from 'lucide-react';
 import {samplePDFs} from '../api/samplePDFs';
 import './OdWorkflow.css';
 import { useEffect, useState } from 'react';
 import client from '../api/client';
+
+function ReviewPath({status}) {
+  if(status==='Rejected')return <div className="od-path" data-rejected="true"><CircleX size={16}/>Review closed</div>;
+  const stage=status==='Approved'?3:status==='Pending advisor'?1:2;
+  return <div className="od-path" aria-label="Approval progress">
+    {['Submitted','Advisor','HOD'].map((step,i)=>{
+      const Icon=i<stage?CircleCheck:i===stage?CircleDot:Circle;
+      return <span className={i<stage?'done':i===stage?'current':''} key={step}>
+        <Icon size={16}/>{step}{i===stage?' review':''}
+      </span>;
+    })}
+  </div>;
+}
 function FollowUp({row,role,update,busy}) {
   const next = new Date(row.ends);
   do { next.setUTCDate(next.getUTCDate()+1); } while ([0,6].includes(next.getUTCDay()));
@@ -79,7 +93,7 @@ export default function OdReviews({user}) {
       </button>)}
     </div>
     <div className="od-tools">
-      <input className="form-input" type="search" placeholder="Search by event, student or roll number" value={search} onChange={e=>setSearch(e.target.value)}/>
+      <input className="form-input" type="search" aria-label="Filter requests" placeholder="Search by event, student or roll number" value={search} onChange={e=>setSearch(e.target.value)}/>
       {demo && role==='hod' && !rows.some(r=>r.event==='Sample · Campus innovation day') &&
         <button className="btn btn-secondary" disabled={busy} onClick={()=>action(async()=>{
           const {data}=await client.post(endpoint+'/sample-completed',{proof:samplePDFs.invitation});
@@ -93,6 +107,7 @@ export default function OdReviews({user}) {
     {!visible.length && !error && <p className="card od-empty">{rows.length ? 'No requests match this view.' : 'No OD applications yet.'}</p>}
     {visible.map(r=><article className="card" key={r.id}>
       <header><h3>{r.event}</h3><b className="badge badge-green">{role!=='hod' && r.status==='Approved' ? 'Approved by HOD' : r.status}</b></header>
+      <ReviewPath status={r.status}/>
       <p>{r.student_name} · {r.roll_no} · {r.section}</p>
       <p>{r.institution} · {r.venue}</p>
       <time>{date(r.starts)}{r.ends !== r.starts && ' – '+date(r.ends)}</time>

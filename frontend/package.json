@@ -11,6 +11,8 @@
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^6.0.2",
+    "@fontsource-variable/fraunces": "^6.0.3",
     "@tesseract.js-data/eng": "^1.0.0",
     "axios": "^1.6.7",
     "exceljs": "^4.4.0",

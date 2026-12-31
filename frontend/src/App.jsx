@@ -8,7 +8,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 
 import Landing from './pages/Landing';
-import OdSection from './pages/OdSection';
+const OdSection = lazy(() => import('./pages/OdSection'));
 import Login from './pages/Login';
 const Attendance = lazy(() => import('./pages/Attendance'));
 const ChangePassword = lazy(() => import('./pages/ChangePassword'));
@@ -22,7 +22,7 @@ const Admin = lazy(loadAdmin);
 const Approvals = lazy(() => import('./pages/Approvals'));
 const Students = lazy(() => import('./pages/Students'));
 const EditProfile = lazy(() => import('./pages/EditProfile'));
-import Timeline from './pages/Timeline';
+const Timeline = lazy(() => import('./pages/Timeline'));
 const Updates = lazy(() => import('./pages/Updates'));
 const Platforms = lazy(() => import('./pages/Platforms'));
 const ThemeSettings = lazy(() => import('./pages/ThemeSettings'));
@@ -64,6 +64,8 @@ function AppContent() {
   }, [user?.role]);
   const isAuthPage = location.pathname === '/login' || location.pathname === '/change-password';
 
+  useEffect(() => { window.scrollTo({top:0,behavior:'instant'}); },[location.pathname]);
+
   if (loading) {
     return <div className="loading-screen"><div className="spinner" /></div>;
   }
@@ -75,6 +77,7 @@ function AppContent() {
   return (
     <>
       {user && !isAuthPage && <Navbar />}
+      <div id="workspace" tabIndex={-1} className="route-view" key={location.pathname}>
       <Suspense fallback={<div className="loading-screen"><div className="spinner" />{location.pathname === '/admin' && <span role="status" style={{marginLeft:12}}>Loading dashboard...</span>}</div>}>
         <Routes>
           <Route path="/login" element={user ? <Navigate to="/" replace /> : <Login />} />
@@ -102,6 +105,7 @@ function AppContent() {
           <Route path="*" element={<Navigate to={user ? '/' : '/login'} replace />} />
         </Routes>
       </Suspense>
+      </div>
       {user && !isAuthPage && <Footer />}
     </>
   );

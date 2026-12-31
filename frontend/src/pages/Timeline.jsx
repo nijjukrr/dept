@@ -13,13 +13,24 @@ const chronological = (a,b) => a.start.localeCompare(b.start);
 function Schedule({schedule}) {
   const day = today();
   const next = schedule.events.findIndex(e=>(e.end || e.start) >= day);
+  const [upcoming,filter]=useState(false);
+  const completed=schedule.events.filter(e=>(e.end||e.start)<day).length;
   return <section className="card semester-sheet">
     <small>{schedule.scope}</small>
     <h2>{schedule.title}</h2>
+    <progress aria-label="Milestones completed" value={completed} max={schedule.events.length||1}/>
+    <div className="between plan-tools">
+      <p>{completed} of {schedule.events.length} milestones completed</p>
+      <button className="btn btn-secondary btn-sm" aria-pressed={upcoming} onClick={()=>filter(!upcoming)}>
+        {upcoming?'Show all':'Upcoming only'}
+      </button>
+    </div>
+    {upcoming&&next===-1&&<p>No upcoming dates on this plan.</p>}
     <ol>
       {schedule.events.map((item,index) => {
         const active = next === index;
         const complete = (item.end || item.start) < day;
+        if(upcoming&&complete)return null;
         return <li key={index} className={active ? 'current' : complete ? 'past' : ''} style={{animationDelay:Math.min(index,8)*65+'ms'}}>
           <time dateTime={item.start}>{display(item.start)}{item.end && item.end !== item.start && ' – '+display(item.end)}</time>
           <strong>{item.title}</strong>

@@ -1,0 +1,204 @@
+#workspace .page-content{padding:var(--pad) 0 54px}
+#workspace .page-content>.container{padding-inline:var(--pad);max-width:1580px}
+#workspace .section-title{font-size:var(--title)!important;font-weight:680;line-height:1.15}
+#workspace .section-subtitle{font-size:14px;margin-top:9px}
+#workspace .tab-bar{display:flex;gap:5px;background:transparent;border:0;padding:0 0 10px;border-bottom:1px solid var(--line);border-radius:0;width:100%}
+#workspace .tab-item{display:inline-flex;align-items:center;justify-content:center;background:none;border:1px solid transparent;border-radius:10px;min-height:39px;padding:8px 13px;font-size:14px;color:var(--secondary);font-weight:550;box-shadow:none;transition:var(--transition)}
+#workspace .tab-item:hover{background:var(--subtle)}
+#workspace .tab-item.active{background:var(--ink);color:var(--surface)}
+#workspace .tab-item.active *{color:inherit}
+
+/* Shared workspace controls */
+#root :is(.shell,.home-layout,.workspace-footer,.data-grid) a{text-decoration:none}
+#root .btn{justify-content:center}
+#root .btn-ghost{color:var(--secondary);background:transparent;border:1px solid var(--line)}
+#root .btn-ghost:hover{color:var(--ink);background:var(--subtle)}
+#root .topbar .btn-ghost{border:0}
+#workspace .section-title,#workspace .section-title span.text-gradient{color:var(--ink)}
+#workspace .section-title>svg{width:25px;height:25px;stroke-width:1.8;flex:none}
+#workspace .section-header,#workspace .admin-header{align-items:center;gap:16px;flex-wrap:wrap}
+#workspace :is(.form-label,.request-layout label){color:var(--ink);font-size:13px;text-transform:none;font-weight:620;letter-spacing:0;line-height:1.45}
+#workspace :is(.form-input,.form-select,.attendance input:not([type=checkbox]),.attendance select,.semester input,.roster-tools label,.modal textarea,.od-master textarea){
+  color:var(--ink);background:var(--surface);border:1px solid var(--edge);border-radius:10px;min-height:42px;min-width:0;font:450 14px/1.4 var(--font);transition:box-shadow var(--quick),border-color var(--quick)
+}
+#workspace :is(input,.form-input,textarea,select):focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--accent-soft-2)}
+#workspace :is(input,textarea)::placeholder{color:var(--secondary)}
+#workspace :is(.modal,.modal-content){max-height:90svh;overflow:auto;border-radius:18px;animation:rise .22s var(--ease)}
+#workspace .modal-overlay{background:#0e121875;backdrop-filter:blur(4px);z-index:1800}
+#workspace :is(.modal-header,.modal-footer){gap:12px;flex-wrap:wrap}
+body:has(dialog[open],.modal-overlay){overflow:hidden}
+#workspace .empty-state{padding:42px 22px;border-radius:18px;border:1px dashed var(--edge);background:var(--surface);color:var(--secondary)}
+#workspace :is(.animate-fadeInUp,.animate-fadeIn){animation:rise var(--enter) var(--ease) backwards;animation-delay:0s!important}
+#workspace :is(.form-group,.container,.card,section,form,.form-input){min-width:0}
+#workspace .badge-green,#workspace .badge-violet{color:var(--brand)!important;border:1px solid var(--accent-border)!important;background:var(--accent-soft)!important}
+#workspace .badge-gold{color:var(--gold)!important;background:color-mix(in srgb,var(--gold) 8%,var(--surface))!important}
+#workspace .btn-danger{color:white;background:#ad2c28}
+#workspace input[type=file]{padding:12px;font-size:13px!important;border:1px dashed var(--edge);background:var(--paper);border-radius:12px;text-overflow:ellipsis}
+#workspace input[type=file]::file-selector-button{background:var(--surface);border:1px solid var(--line);color:var(--brand)}
+#workspace .loading-screen{min-height:48vh}
+#workspace .skeleton{background:linear-gradient(100deg,var(--subtle) 30%,var(--surface) 48%,var(--subtle) 64%);background-size:250% 100%;animation:shimmer 1.5s linear infinite}
+@keyframes shimmer{to{background-position:-180% 0}}
+#workspace .activate-card>.identity,#workspace .password-setup-card>.identity{color:var(--ink);font-size:22px;letter-spacing:-1px;margin-bottom:18px}
+#workspace :is(.activate-page,.password-setup){background:radial-gradient(ellipse at top,var(--accent-soft-2),var(--paper) 58%)}
+#workspace :is(.activate-card,.password-setup-card){border-radius:22px;box-shadow:var(--pop);padding:clamp(20px,4vw,40px)}
+#workspace :is(.activate-card,.password-setup-card) button[type=submit]{background:var(--brand);color:var(--on-brand)}
+#workspace .theme-mode-card,#workspace .theme-color-card{box-shadow:none;border-radius:14px}
+#workspace :is(.profile-avatar,.student-card-avatar,.lb-ava){background:var(--accent-soft-2);color:var(--brand);box-shadow:none;border:1px solid var(--accent-border)}
+#workspace .profile-header{overflow-wrap:anywhere;border:1px solid var(--line);background:linear-gradient(109deg,var(--accent-soft),var(--surface) 60%)}
+#workspace .profile-name{font-size:clamp(25px,2.2vw,36px);font-weight:690}
+#workspace :is(.profile-link,.student-card-score){color:var(--brand)}
+#workspace .profile-header:before{display:none}
+#workspace .form-group{margin-bottom:17px}
+#workspace .student-card:hover{border-color:var(--accent-border);background:var(--accent-soft);box-shadow:var(--lift)}
+#workspace .student-card:hover :is(.student-card-name,.student-card-arrow){color:var(--brand)}
+#workspace .students-filters>div:first-child{min-width:min(220px,100%);flex:auto!important}
+#workspace .students-grid{grid-template-columns:repeat(auto-fit,minmax(min(268px,100%),1fr))}
+#workspace :is(.admin-stats,.lb-stats-row){display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:22px}
+#workspace .lb-stats-row{grid-template-columns:repeat(4,minmax(0,1fr))}
+#workspace :is(.admin-stat,.lb-stat){display:grid;grid-template-columns:42px 1fr;align-items:center;column-gap:13px;row-gap:1px;text-align:left;border:1px solid var(--line)!important;padding:20px}
+#workspace :is(.admin-stat,.lb-stat)>:first-child{grid-row:1/3;display:grid;place-items:center;width:42px;height:42px;background:var(--accent-soft-2);color:var(--brand);border-radius:13px;margin:0}
+#workspace :is(.admin-stat,.lb-stat) svg{width:21px}
+#workspace :is(.admin-stat,.lb-stat)>:nth-child(2){font:680 26px/1.15 var(--font)!important;letter-spacing:-.04em;color:var(--ink)!important}
+#workspace :is(.admin-stat,.lb-stat)>:nth-child(3){text-transform:none!important;letter-spacing:0!important;font-size:13px!important;font-weight:500;color:var(--secondary)}
+#workspace .lb-header{text-align:left;margin-bottom:20px}
+#workspace .lb-header h1{justify-content:start}
+#workspace .lb-header+div>.card{box-shadow:none;border-radius:12px;background:var(--subtle)!important}
+#workspace .lb-header+div .btn-ghost{border-color:transparent}
+#workspace .lb-filters{margin-bottom:12px}
+#workspace .code-grid{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(298px,1fr);align-items:start;gap:var(--gap)}
+#workspace .code-grid>div:first-child{grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr))!important}
+#workspace .code-grid>div{min-width:0}
+#workspace .code-grid>div>.card{border:1px solid var(--line)!important;box-shadow:var(--lift)!important;overflow-wrap:anywhere}
+#workspace .code-grid>div:first-child>.card h3{font-size:18px!important;font-weight:670!important}
+#workspace .code-grid>div:first-child .btn-primary{background:var(--ink)!important;color:var(--surface)!important;font-weight:600!important;box-shadow:none!important}
+#workspace .code-grid>div:first-child .btn-primary:hover{background:var(--brand)!important;color:var(--on-brand)!important}
+#workspace .code-grid>div:first-child>.card:hover{border-color:var(--edge)!important}
+#workspace .code-grid>div:last-child{position:sticky;top:90px}
+#workspace .live-card{border-radius:16px;border:1px solid var(--line);box-shadow:var(--lift)}
+#workspace .live-card:hover{transform:translateY(-2px);border-color:var(--edge)}
+#workspace .semester>.container{max-width:1120px}
+#workspace .semester-sheet,#workspace .semester-editor{padding:clamp(19px,2.4vw,34px)}
+#workspace .semester-sheet li{padding-block:20px}
+#workspace .semester-sheet li.past{color:var(--secondary)}
+#workspace .semester-sheet li.current{border-left-color:var(--brand)}
+#workspace .semester-sheet time{font-variant-numeric:tabular-nums;font-size:14px}
+#workspace .semester-sheet li span{font-weight:650;color:var(--brand)}
+#workspace .semester-sheet progress,#workspace .register-progress progress{width:100%;height:7px;accent-color:var(--brand)}
+#workspace .semester-sheet progress{margin-top:16px}
+#workspace .semester-editor input[type=file]{display:block;margin-block:18px}
+#workspace .semester-row{align-items:end}
+#workspace .request-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(305px,1fr);align-items:start;gap:var(--gap)}
+.request-layout form h2{padding-bottom:14px;border-bottom:1px solid var(--line)}
+#workspace .request-layout>div.card{position:sticky;top:90px}
+#workspace .od-master .form-input{padding-block:11px}
+#workspace .od-counts button{background:var(--surface);border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;font-weight:600}
+#workspace .od-counts button[aria-pressed=true]{color:var(--brand);background:var(--accent-soft);border-color:var(--accent-border)}
+#workspace .od-reviews article{padding:22px}
+#workspace .od-reviews article h3{font-size:19px}
+#workspace .od-reviews article p{font-size:14px}
+#workspace .od-reviews .od-path{display:flex;align-items:center;gap:9px;padding:14px 0;border-block:1px solid var(--line);font-size:13px;font-weight:600}
+.od-path span{display:flex;gap:7px;align-items:center;color:var(--secondary)}
+.od-path span.done{color:var(--jade)}
+.od-path span.current{color:var(--brand)}
+.od-path i{height:1px;background:var(--edge);flex:1;max-width:64px}
+#workspace .od-path[data-rejected=true],#workspace .od-error{color:#ad2c28}
+[data-theme=dark] #workspace :is(.od-error,.od-path[data-rejected=true]){color:#ffa8a2}
+
+
+/* Register, reporting and directory */
+#workspace .attendance h1{font-size:var(--title);font-weight:680}
+#workspace .attendance header{margin-bottom:18px}
+#workspace .attendance :is(h2,h3){font-weight:660}
+#workspace .att-ring{animation:trace .9s var(--ease);background:conic-gradient(var(--brand) var(--percent),var(--subtle) 0)}
+#workspace .att-ring strong{letter-spacing:-.05em;font-weight:660;background:var(--surface)}
+#workspace .att-calendar button{transition:transform var(--quick),box-shadow var(--quick);font-size:14px}
+#workspace .att-calendar button:hover{transform:translateY(-2px);box-shadow:0 0 0 2px var(--brand)}
+#workspace .att-calendar button:focus-visible{outline:2px solid var(--brand)}
+.att-calendar button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+#workspace .attendance .att-metrics .card{box-shadow:none;border-radius:13px}
+#workspace .attendance .att-duo .att-metrics .card{background:var(--paper);border:0}
+#workspace .att-metrics strong{font-size:24px;font-weight:680;font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+#workspace .att-row{padding:12px;border-radius:9px;transition:background var(--quick)}
+#workspace .att-row:has(input:checked){background:var(--accent-soft-2)}
+#workspace .att-row .att-name{font-size:14px}
+#workspace .att-row select{font-weight:630}
+#workspace .att-row[data-status=absent] select{color:var(--brand);background:var(--accent-soft)}
+#workspace .att-row[data-status=present] select{color:var(--jade);background:color-mix(in srgb,var(--jade) 7%,var(--surface))}
+#workspace .att-row select option{background:var(--surface);color:var(--ink)}
+.register-progress{display:flex;align-items:center;gap:15px;font-size:13px;color:var(--secondary);white-space:nowrap;padding:10px 0}
+#workspace .att-bars span{animation:grow .45s var(--ease);transform-origin:bottom;border-radius:6px 6px 0 0}
+@keyframes grow{from{transform:scaleY(.04)}}
+#workspace .att-bars button:hover span{background:var(--brand)}
+#workspace .att-summary .att-metrics .card{background:var(--surface);border-left:3px solid var(--accent-border)}
+#workspace .att-tag{font-size:12px}
+#workspace .att-warning{background:color-mix(in srgb,var(--gold) 8%,var(--surface));color:var(--gold);border:1px solid currentColor}
+#workspace .roster{padding:clamp(14px,1.6vw,24px)}
+.roster-tools,.roster-tools label,.roster-pages,.column-menu summary,.roster-person{display:flex;align-items:center;gap:10px}
+.roster-tools,.roster-pages{flex-wrap:wrap;color:var(--secondary);font-size:13px}
+.roster-tools label{padding:0 12px;flex:0 1 320px}
+#workspace .roster-tools input{font-size:14px;color:var(--ink);width:100%;border:0;background:none;min-width:0;box-shadow:none}
+.roster-pages{justify-content:flex-end;margin-top:12px}
+.roster-person{color:var(--ink);font-weight:650}
+.roster-person:hover{color:var(--brand)}
+#workspace .roster-person .student-card-avatar{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12px}
+.roster-person small{display:block;color:var(--secondary);font-weight:480}
+.roster-groups{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.roster-groups button{color:var(--ink);font-weight:600;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px;border:1px solid var(--line);background:var(--paper);border-radius:12px;min-width:120px}
+.roster-groups button:hover,.roster-groups button[aria-pressed=true]{border-color:var(--brand);color:var(--brand)}
+.roster-groups b{margin-left:auto}
+.roster-groups meter{width:100%;height:8px}
+.roster-groups meter::-webkit-meter-optimum-value{background:var(--brand)}
+.data-grid,.column-menu{min-width:0}
+.column-menu{margin:10px 0}
+.column-menu summary{width:fit-content;margin-left:auto;cursor:pointer;color:var(--secondary);font-size:13px;min-height:36px}
+.column-menu>div{display:flex;gap:12px 18px;flex-wrap:wrap;background:var(--paper);padding:14px;border-radius:12px}
+#workspace .column-menu label{font-size:13px;display:flex;gap:8px;align-items:center}
+#workspace .column-menu input{width:17px;height:17px;accent-color:var(--brand)}
+#workspace .data-grid .att-wide,#workspace div:has(>table){max-width:100%;overflow:auto;max-height:68vh;border-radius:12px;scrollbar-width:thin}
+#workspace table{border-spacing:0!important;width:100%;text-align:left;font-size:14px}
+#workspace table th,.manage-table-header{position:sticky;top:0;z-index:1;color:var(--secondary);font:630 12px/1.5 var(--font);letter-spacing:0;text-transform:none;background:var(--subtle);white-space:nowrap}
+#workspace table :is(th,td){padding:12px 14px;vertical-align:middle;border-bottom:1px solid var(--line)}
+#workspace .data-grid td{white-space:nowrap}
+.data-grid th button{display:inline-flex;align-items:center;gap:7px;border:0;background:none;color:inherit;font-weight:inherit;font-size:inherit}
+.data-grid th[aria-sort] button{color:var(--brand)}
+#workspace table tbody tr:hover{background:var(--accent-soft)}
+#workspace table tbody tr{transition:background var(--quick);animation-delay:0s!important}
+#workspace .att-wide td small{display:block;color:var(--secondary);font-size:12px}
+#workspace .data-grid tr:focus-within{background:var(--accent-soft)}
+#workspace .data-grid table th:first-child{border-radius:8px 0 0 0}
+#workspace .data-grid table th:last-child{border-radius:0 8px 0 0}
+@media(max-width:1250px){
+  #workspace .code-grid{grid-template-columns:minmax(0,1fr)}
+  #workspace .code-grid>div:last-child{position:static}
+  #workspace :is(.admin-stat,.lb-stat){display:flex;align-items:flex-start;flex-direction:column}
+}
+@media(max-width:960px){
+  #workspace .request-layout{grid-template-columns:minmax(0,1fr)}
+  #workspace .request-layout>div.card{position:static;grid-row:1}
+  #workspace .request-layout>.card{padding:18px!important}
+  #workspace .att-duo{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+  #workspace .tab-bar{flex-wrap:wrap;gap:4px}
+  #workspace .tab-item{font-size:13px;padding:8px 10px}
+  #workspace .lb-stats-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #workspace .admin-stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #workspace :is(.admin-stat,.lb-stat){padding:12px}
+  #workspace .admin-stat>:nth-child(3){font-size:12px!important;overflow-wrap:anywhere}
+  #workspace .att-row .att-line{flex:1 1 100%}
+  #workspace .att-row .att-line>*{flex:1 1 125px}
+  #workspace .att-summary .att-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #workspace .profile-main{gap:12px}
+  #workspace .semester-row{display:flex;flex-wrap:wrap;gap:12px}
+  #workspace .semester-row label{flex:auto}
+  .plan-tools{flex-wrap:wrap}
+  #workspace .od-master .form-input[type=date]{max-width:100%}
+  #workspace .od-master div:has(>input[type=date]){min-width:0}
+  #workspace .section-header>div{min-width:0}
+  #workspace .od-counts button{padding:12px;display:grid}
+  #workspace .od-counts span{font-size:12px}
+  #workspace .att-line input{max-width:100%}
+  .data-grid td:first-child{position:sticky;left:0;background:var(--surface);box-shadow:1px 0 var(--line);max-width:165px;white-space:normal!important}
+  .roster-person span{overflow-wrap:anywhere}
+}
+

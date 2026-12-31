@@ -46,7 +46,7 @@ function Record({ data: d }) {
             <h3>Current attendance</h3>
             <span className="att-tag">{d.completed ? d.risk : 'Awaiting submissions'}</span>
           </div>
-          <div className="att-ring" style={{ '--rate': (d.percent || 0) + '%' }}>
+          <div className="att-ring" style={{ '--percent': (d.percent || 0) + '%' }}>
             <strong>{rate(d.percent)}</strong>
           </div>
           <p>

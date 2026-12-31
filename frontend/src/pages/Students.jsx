@@ -1,3 +1,4 @@
+import Roster from '../ui/Roster';
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import client from '../api/client';
@@ -23,7 +24,12 @@ export default function Students() {
   const [batchFilter, setBatchFilter] = useState(isAdvisorScoped && user.advising_batch ? user.advising_batch : '');
   const [showFilters, setShowFilters] = useState(false);
 
-  const fetchStudents = async () => {
+  const [table,changeView]=useState(()=>localStorage.getItem('student-view')==='table');
+  const [failed,fail]=useState(false);
+  useEffect(()=>{
+    let live=true;
+    const fetchStudents = async () => {
+    fail(false);
     setLoading(true);
     try {
       const params = { page, limit: PAGE_SIZE };
@@ -32,26 +38,18 @@ export default function Students() {
       if (search.trim()) params.search = search.trim();
 
       const res = await client.get('/users', { params });
+      if(!live) return;
       setStudents(res.data.students || []);
       setTotal(res.data.total || 0);
     } catch (err) {
-      console.error('Error fetching students:', err);
+      if(live)fail(true);
     } finally {
-      setLoading(false);
+      if(live)setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchStudents();
-  }, [page, classFilter, batchFilter]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setPage(1);
-      fetchStudents();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [search]);
+    };
+    const timer=setTimeout(fetchStudents,search?220:0);
+    return ()=>{live=false;clearTimeout(timer);};
+  },[page,classFilter,batchFilter,search]);
 
   const handleClassChange = (val) => {
     setClassFilter(val);
@@ -90,14 +88,15 @@ export default function Students() {
           <div style={{ position: 'relative', flex: 1, maxWidth: '320px' }}>
             <Search size={16} color="var(--color-text-muted)" style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)' }} />
             <input
-              id="student-search"
+              id="student-search" aria-label="Search student directory"
               className="form-input"
               style={{ paddingLeft: '36px', width: '100%' }}
               placeholder="Search by name, roll no..."
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => {setSearch(e.target.value); setPage(1);}}
             />
           </div>
+          <button className="btn btn-secondary" onClick={()=>{localStorage.setItem("student-view",table?"cards":"table");changeView(!table);}}>{table?"Card view":"Table view"}</button>
           {!isAdvisorScoped && (
             <div style={{ display: 'flex', gap: 12 }}>
               <button 
@@ -139,7 +138,7 @@ export default function Students() {
         </FilterModal>
 
         {/* Grid */}
-        {loading ? (
+        {failed?<p role="alert">Unable to load the directory. Refresh to retry.</p>:loading ? (
           <div className="loading-screen"><div className="spinner" /></div>
         ) : students.length === 0 ? (
           <div className="empty-state">
@@ -149,7 +148,7 @@ export default function Students() {
           </div>
         ) : (
           <>
-          <div className="students-grid animate-fadeInUp">
+          {table?<Roster students={students}/>:<div className="students-grid animate-fadeInUp">
             {students.map(s => (
               <Link
                 key={s.id}
@@ -187,7 +186,7 @@ export default function Students() {
                 <div className="student-card-arrow">›</div>
               </Link>
             ))}
-          </div>
+          </div>}
           {totalPages > 1 && (
             <div className="pagination">
               <button className="btn btn-secondary btn-sm" disabled={page <= 1} onClick={() => setPage(p => Math.max(1, p - 1))}>

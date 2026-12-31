@@ -631,7 +631,7 @@ export default function Platforms() {
   const hrMetrics = hrConn?.metrics || {};
 
   return (
-    <div className="page-content">
+    <div className="page-content code-suite">
       <div className="container">
 
         {/* Toast Notification */}
@@ -713,7 +713,7 @@ export default function Platforms() {
         )}
 
         {/* MAIN LAYOUT CONTAINER: Left Platform Cards Grid + Right Charts Sidebar */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, alignItems: 'flex-start' }}>
+        <div className="code-grid">
 
           {/* LEFT SECTION: 4 PLATFORM CARDS GRID */}
           <div style={{ flex: '1 1 580px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20 }} className="animate-fadeInUp delay-1">

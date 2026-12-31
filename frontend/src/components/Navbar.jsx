@@ -1,14 +1,17 @@
 import { showPlacementPrep } from '../features';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
-import SwitchMode from './ui/switch-mode';
+import {Identity, ThemeButton} from '../ui/Identity';
+import CommandPalette from './CommandPalette';
+import Hero360 from './Hero360';
+import {motion, useReducedMotion} from 'framer-motion';
 import NotificationBell from './NotificationBell';
 import client from '../api/client';
-import { Home, Zap, Trophy, GraduationCap, Code, Shield, Palette, CalendarCheck, LogOut, Target } from 'lucide-react';
+import { LayoutDashboard, CalendarClock, CalendarCheck, BookOpen, Trophy, Code2, Briefcase, Users, ClipboardList, SlidersHorizontal, LogOut, Target, UserRound, PanelLeft, ChevronRight, ArrowUpRight, ChevronDown, X, Menu, FileSpreadsheet, UserRoundCog, UsersRound } from 'lucide-react';
 import { subscribeAchievementEvents } from '../utils/achievementEvents';
-import './Navbar.css';
+
 
 const pages={
   '/admin':()=>import('../pages/Admin'),
@@ -28,17 +31,32 @@ export default function Navbar() {
   const { theme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
+  const drawer=useRef(null);
+  const account=useRef(null);
+  const reduced=useReducedMotion();
+  const [compact,collapse]=useState(()=>localStorage.getItem('rail')==='true');
+  const [mobile,resize]=useState(()=>matchMedia('(max-width:760px)').matches);
   const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 60);
+    const media=matchMedia('(max-width:760px)');
+    const change=()=>resize(media.matches);
+    const close=e=>{
+      if(account.current && (e.key==='Escape' || (e.type==='pointerdown'&&!account.current.contains(e.target))))account.current.open=false;
     };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+    media.addEventListener('change',change);
+    document.addEventListener('pointerdown',close);
+    document.addEventListener('keydown',close);
+    return ()=>{
+      media.removeEventListener('change',change);
+      document.removeEventListener('pointerdown',close);
+      document.removeEventListener('keydown',close);
+    };
+  },[]);
+  useEffect(()=>{
+    drawer.current?.close();
+    if(account.current)account.current.open=false;
+  },[location]);
 
   useEffect(() => {
     const isFaculty = Boolean(user && user.role === 'faculty');
@@ -70,95 +88,87 @@ export default function Navbar() {
     };
   }, [user]);
 
-  const isActive = (path) => location.pathname === path || location.pathname.startsWith(path + '/');
 
-  const isStudent = user?.role === 'student';
-  const isStaff = Boolean(user && (user.is_admin || user.role === 'admin' || user.role === 'faculty'));
-
-  const navLinks = [
-    { to: '/', label: 'Home', shortLabel: 'Home', icon: <Home size={16} /> },
-    ...(isStudent ? [{ to: '/updates', label: 'Updates', shortLabel: 'Updates', icon: <Zap size={16} /> }] : []),
-    { to: '/timeline', label: isStaff ? 'Semester plan' : 'Semester Timeline', shortLabel: isStaff ? 'Semester plan' : 'Timeline', icon: <CalendarCheck size={16} /> },
-    { to: '/od', label: isStaff ? 'OD & Reporting' : 'OD Section', shortLabel: 'OD', icon: <CalendarCheck size={16} /> },
-    { to: '/leaderboard', label: 'Leaderboard', shortLabel: 'Leaderboard', icon: <Trophy size={16} /> },
-    ...(isStudent ? [{ to: '/platforms', label: 'Platforms', shortLabel: 'Platforms', icon: <Code size={16} /> }] : []),
-    ...(showPlacementPrep && isStudent ? [{ to: '/placement-prep', label: 'Placement Prep', shortLabel: 'Prep', icon: <Target size={16} /> }] : []),
-    ...(isStaff ? [{ to: '/students', label: 'Students', shortLabel: 'Students', icon: <GraduationCap size={16} /> }] : []),
+  const student=user.role==='student';
+  const head=user.role==='admin'||user.is_hod;
+  const role=student?'Student':head?'HOD':'Advisor';
+  const profile=student?'/profile/'+user.id:'/admin';
+  const main=[
+    ['/','Overview',LayoutDashboard,'Home'],
+    ['/attendance','Attendance',CalendarCheck,'register leave reports'],
+    ['/od','On duty',ClipboardList,'OD requests approvals'],
+    ['/timeline','Semester plan',CalendarClock,'calendar timeline exams']
   ];
-
-  const handleLogout = () => {
-    logout();
-    setMenuOpen(false);
-    navigate('/login');
-  };
-
-  return (
-    <nav className={`navbar ${scrolled ? 'scrolled' : ''}`}>
-      <div className="navbar-inner" onMouseOver={preparePage} onFocus={preparePage}>
-        <Link to="/" className="navbar-brand">
-          <div className="brand-logo">
-            <img src={theme === 'dark' ? '/dark.png?v=2' : '/inceptron-logo.png?v=2'} alt="Inceptron Logo" className="brand-logo-img" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-          </div>
-          <div className="brand-text">
-            <span className="brand-name">SIET <span className="brand-highlight">Inceptron</span></span>
-            <span className="brand-dept">CSE Portal</span>
-          </div>
-        </Link>
-
-        <div className={`navbar-links ${menuOpen ? 'open' : ''}`}>
-          {navLinks.map(link => (
-            <Link
-              key={link.to}
-              to={link.to}
-              className={`nav-link ${isActive(link.to) && link.to !== '/' ? 'active' : link.to === '/' && location.pathname === '/' ? 'active' : ''}`}
-              onClick={() => setMenuOpen(false)}
-            >
-              <span className="nav-icon">{link.icon}</span>
-              <span className="nav-label-full">{link.label}</span>
-              <span className="nav-label-short">{link.shortLabel || link.label}</span>
-            </Link>
-          ))}
-
-          {isStaff && (
-            <Link to="/admin" className={`nav-link ${isActive('/admin') ? 'active' : ''}`} onClick={() => setMenuOpen(false)}>
-              <span className="nav-icon"><Shield size={16} /></span>
-              <span className="nav-label-full">Dashboard</span>
-              <span className="nav-label-short">Dashboard</span>
-              {user.role === 'faculty' && pendingCount > 0 && <span className="nav-pending-badge">{pendingCount}</span>}
-            </Link>
-          )}
-        </div>
-
-        <div className="navbar-actions">
-          <SwitchMode width={64} height={32} />
-          <Link to="/theme" className="btn btn-ghost btn-sm nav-theme-btn" title="Theme & Color Settings" aria-label="Theme Settings" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '6px 10px' }}>
-            <Palette size={18} />
-          </Link>
-          {user && <NotificationBell />}
-          {user && (
-            <div className="user-menu" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Link to={isStaff ? '/admin' : `/profile/${user.id}`} className="user-chip" title={user.advising_class ? `${user.name} (${user.advising_class})` : user.name}>
-                <div className="user-avatar-sm">{user.name?.[0] || '?'}</div>
-                <span className="user-name">{user.name?.split(' ')[0] || 'User'}</span>
-              </Link>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                onClick={handleLogout}
-                title="Sign out"
-                aria-label="Logout"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, padding: '6px 10px' }}
-              >
-                <LogOut size={15} />
-              </button>
-            </div>
-          )}
-        </div>
-
-        <button className="menu-toggle" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">
-          <span /><span /><span />
-        </button>
-      </div>
+  const extras=[
+    ...student?[
+      ['/updates','Opportunities',Briefcase,'internships jobs updates hackathons'],
+      ['/platforms','Coding profiles',Code2,'platforms LeetCode'],
+      ['/teams','Teams',UsersRound],
+      ...showPlacementPrep?[['/placement-prep','Placement prep',Target]]:[]
+    ]:[
+      ['/students','Students',Users,'directory'],
+      ['/admin',head?'Department':'My class',BookOpen,'dashboard administration'],
+      ...head?[['/admin?tab=faculty','Teachers',UserRoundCog,'manage faculty']]:[
+        ['/admin?tab=approvals','Approvals',ClipboardList,'achievements'],
+        ['/admin?tab=marksheets','Marksheets',FileSpreadsheet,'upload marks']
+      ]
+    ],
+    ['/leaderboard','Leaderboard',Trophy,'ranking CGPA']
+  ];
+  const settings=['/theme','Appearance',SlidersHorizontal,'theme settings'];
+  const items=[...main,...extras,settings,...student?[[profile,'My profile',UserRound,'achievements'],['/edit-profile','Edit profile',UserRound]]:[]];
+  const path=location.pathname;
+  const current=items.find(([p])=>p===path+location.search)||items.find(([p])=>p===path);
+  const name=current?.[1]||(path.startsWith('/profile/')?'Student profile':'Overview');
+  function signOut(){logout();navigate('/login',{replace:true});}
+  function destination([to,label,Icon]){
+    const active=current?.[0]===to;
+    return <Link key={to} to={to} aria-label={label} title={label} aria-current={active?'page':undefined}
+      onClick={()=>drawer.current?.close()} onPointerEnter={preparePage} onFocus={preparePage}>
+      {active&&<motion.span className="active-rail" layoutId="activeRail" transition={{duration:reduced?0:.22}}/>}
+      <Icon size={19}/><span>{label}</span>
+      {to==='/admin?tab=approvals'&&pendingCount>0&&<b>{pendingCount}</b>}
+    </Link>;
+  }
+  const rail=<>
+    <div className="rail-title"><Link to="/" aria-label="Inceptron home"><Identity/></Link>
+      {mobile&&<button aria-label="Close navigation" className="i-icon" onClick={()=>drawer.current.close()}><X size={20}/></button>}
+    </div>
+    <nav className="navbar-links" aria-label="Main navigation">
+      <small>Workspace</small>{main.map(destination)}
+      <small>{student?'Explore':'Management'}</small>{extras.map(destination)}
     </nav>
-  );
+    <div className="rail-bottom">
+      {path==='/' && !mobile&&<div className="rail-cube"><Hero360 theme={theme}/></div>}
+      <nav aria-label="Settings">{destination(settings)}</nav>
+      <div className="rail-org"><b>SIET</b><span>CSE Department</span></div>
+    </div>
+  </>;
+  return <div className={'shell'+(compact?' collapsed':'')}>
+    <a className="skip" href="#workspace">Skip to content</a>
+    {mobile?<dialog className="rail" ref={drawer} aria-label="Navigation">{rail}</dialog>:<aside className="rail">{rail}</aside>}
+    <header className="topbar">
+      <button className="i-icon" aria-label={mobile?'Open navigation':compact?'Expand sidebar':'Collapse sidebar'}
+        onClick={()=>{if(mobile)drawer.current.showModal();else{localStorage.setItem('rail',String(!compact));collapse(!compact);}}}>
+        {mobile?<Menu size={20}/>:<PanelLeft size={18}/>}
+      </button>
+      <div className="crumb"><Link to="/">{role}</Link><ChevronRight size={14}/><strong>{name}</strong></div>
+      <CommandPalette items={items}/>
+      <ThemeButton/>
+      <NotificationBell/>
+      <div className="top-profile">
+        <Link className="user-chip" aria-label={student?'Open my profile':'Open dashboard'} to={profile}>{user.name?.trim().split(/\s+/).slice(0,2).map(p=>p[0]).join('').toUpperCase()||role[0]}</Link>
+        <details ref={account}>
+          <summary aria-label="Account menu"><span>{user.name}</span><ChevronDown size={15}/></summary>
+          <div className="menu-panel"><strong>{user.name}</strong><small>{role} · {user.class||user.advising_class||'CSE'}</small>
+            <Link to={profile}>{student?'My profile':'Dashboard'}<ArrowUpRight size={16}/></Link>
+            {student&&<Link to="/edit-profile">Edit profile</Link>}
+            <Link to="/theme">Appearance</Link>
+            <button onClick={signOut}>Sign out<LogOut size={16}/></button>
+          </div>
+        </details>
+      </div>
+      <button className="i-icon sign-out" title="Logout" aria-label="Logout" onClick={signOut}><LogOut size={17}/></button>
+    </header>
+  </div>;
 }

@@ -27,9 +27,11 @@ export default function NotificationBell() {
 
   useEffect(() => {
     fetchNotifications();
-    const timer = setInterval(fetchNotifications, 12000);
+    const tick = () => { if (!document.hidden) fetchNotifications(); };
+    const timer = setInterval(tick, 12000);
+    document.addEventListener('visibilitychange',tick);
     window.addEventListener('inbox-change',fetchNotifications);
-    return () => {clearInterval(timer); window.removeEventListener('inbox-change',fetchNotifications);};
+    return () => {clearInterval(timer); document.removeEventListener("visibilitychange",tick); window.removeEventListener('inbox-change',fetchNotifications);};
   }, [fetchNotifications]);
 
   useEffect(() => {
@@ -38,9 +40,11 @@ export default function NotificationBell() {
         setOpen(false);
       }
     };
+    const escape=e=>{if(e.key==='Escape' && open){setOpen(false);containerRef.current?.querySelector('button')?.focus();}};
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
-  }, []);
+    document.addEventListener('keydown',escape);
+    return () => {document.removeEventListener('mousedown', handleOutside); document.removeEventListener('keydown',escape);};
+  }, [open]);
 
   const markRead = async (n) => {
     if (!n.is_read) {
@@ -91,7 +95,7 @@ export default function NotificationBell() {
         type="button"
         onClick={() => { setOpen(v => !v); fetchNotifications(); }}
         className="btn btn-ghost btn-sm"
-        aria-label="Notifications"
+        aria-expanded={open} aria-label="Notifications"
         title="Notifications"
         style={{ position: 'relative', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', padding: '6px 10px' }}
       >
@@ -120,7 +124,7 @@ export default function NotificationBell() {
 
       {open && (
         <div
-          className="card animate-fadeIn"
+          className="card inbox"
           style={{
             position: 'absolute',
             top: 'calc(100% + 10px)',

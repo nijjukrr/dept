@@ -1,19 +1,20 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 
 export const COLOR_THEMES = [
-  { id: 'green', name: 'Lime Green',  color: '#84cc16', primaryColor: '#84cc16', secondaryColor: '#1e293b', gradient: 'linear-gradient(135deg, #65a30d, #84cc16)', badge: 'Default' },
+  { id: 'ember', name: 'Terracotta', color:'#ce4821', primaryColor:'#ce4821', secondaryColor:'#252320', gradient:'linear-gradient(130deg,#ce4821,#f69161)', badge:'Default' },
+  { id: 'green', name: 'Lime Green',  color: '#84cc16', primaryColor: '#84cc16', secondaryColor: '#1e293b', gradient: 'linear-gradient(135deg, #65a30d, #84cc16)' },
   { id: 'cyan',  name: 'Aqua Cyan',   color: '#06b6d4', primaryColor: '#06b6d4', secondaryColor: '#0f172a', gradient: 'linear-gradient(135deg, #0891b2, #06b6d4)', badge: 'Cool' },
   { id: 'red',   name: 'Crimson Red', color: '#ef4444', primaryColor: '#ef4444', secondaryColor: '#18181b', gradient: 'linear-gradient(135deg, #dc2626, #ef4444)', badge: 'Bold' },
 ];
 
 const VALID_THEME_IDS = new Set(COLOR_THEMES.map((t) => t.id));
-const normalizeColorTheme = (val) => (VALID_THEME_IDS.has(val) ? val : 'green');
+const normalizeColorTheme = (val) => (VALID_THEME_IDS.has(val) ? val : 'ember');
 
 const ThemeContext = createContext();
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
-    return localStorage.getItem('theme') || 'dark';
+    return localStorage.getItem('theme') || 'light';
   });
 
   const [colorTheme, setColorThemeState] = useState(() => {

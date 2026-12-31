@@ -116,6 +116,10 @@ function Sheet({ term, section, date, rows, sheet, eligible, calendar, head, ref
         </p>
       )}
       <Metrics values={summary} />
+      <div className="register-progress">
+        <span>{entries.length-counts.Pending} of {entries.length} marked</span>
+        <progress aria-label="Attendance marked" value={entries.length-counts.Pending} max={entries.length||1}/>
+      </div>
       <section className="card">
         <div className="att-line">
           <label style={{ flex: '1 1 280px' }}>
@@ -174,7 +178,7 @@ function Sheet({ term, section, date, rows, sheet, eligible, calendar, head, ref
           {visible.map((s, index) => {
             const e = entries[s.i];
             return (
-              <div className="att-row" key={s.id}>
+              <div className="att-row" data-status={e.status} key={s.id}>
                 {editable && (
                   <input
                     type="checkbox"

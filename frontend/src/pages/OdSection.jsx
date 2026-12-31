@@ -350,7 +350,7 @@ export default function OdSection() {
               </span>
             </h1>
             <p className="section-subtitle" style={{ marginTop: 6 }}>
-              {isStudent && 'Form your student team and submit On-Duty requests to your class advisor.'}
+              {isStudent && 'Apply on your own or invite classmates. Your advisor reviews the request first.'}
               {isAdvisor && 'Review proof and forward eligible requests to the HOD.'}
               {isFullAdmin && 'Review forwarded requests and download approved attendance.'}
             </p>
@@ -379,7 +379,7 @@ export default function OdSection() {
 
         {/* STUDENT FORM TEAM / ADVISOR APPLY OD FORM */}
         {isStudent && activeTab === 'request' && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 20 }}>
+          <div className="request-layout">
             <form noValidate onSubmit={handleSubmitOd} className="card" style={{ padding: 24 }}>
               <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--color-text)', marginBottom: 16 }}>
                 New OD Request
@@ -511,7 +511,7 @@ export default function OdSection() {
                             style={{ width: 110, padding: '4px 8px', fontSize: 12 }}
                             value={m.role || ''}
                             onChange={e => updateMemberRole(m.user_id, e.target.value)}
-                            placeholder="Role"
+                            placeholder="Role" aria-label={"Team role for "+m.name}
                           />
                           {(!isStudent || m.user_id !== user?.id) && (
                             <button
@@ -540,7 +540,7 @@ export default function OdSection() {
             {/* Student Directory Picker */}
             <div className="card" style={{ padding: 24 }}>
               <h2 style={{ fontSize: 18, fontWeight: 800, color: 'var(--color-text)', marginBottom: 6 }}>
-                {isStudent ? 'Form Team Within Students' : `Select Students (${user?.advising_class || 'Class'})`}
+                {isStudent ? 'Add teammates' : `Select Students (${user?.advising_class || 'Class'})`}
               </h2>
               <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginBottom: 14 }}>
                 Search by student name or roll number and add teammates.
@@ -550,7 +550,7 @@ export default function OdSection() {
                 <input
                   className="form-input"
                   style={{ paddingLeft: 36, width: '100%' }}
-                  placeholder="Search students by name or roll no..."
+                  aria-label="Find teammates" placeholder="Search students by name or roll no..."
                   value={studentQuery}
                   onChange={e => setStudentQuery(e.target.value)}
                 />

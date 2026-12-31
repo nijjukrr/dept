@@ -1,3 +1,4 @@
+import DataGrid from '../ui/DataGrid';
 import { useState } from 'react';
 import { Wait, Metrics, Select, Trend } from './common';
 import { api, useLoad, quick, risks, reports, rate, dateText, kinds, today, working } from './data';
@@ -178,68 +179,27 @@ export default function Overview({ term, head, section, date, revision, open, ex
               Counts and rates reflect the selected period. Absences include policy-counted leave. Risk and
               allowance use the whole semester. Extended leave includes everyone above {term.warning} days.
             </p>
-            <div className="att-wide">
-              <table>
-                <thead>
-                  <tr>
-                    {[
-                      'Student',
-                      'Register',
-                      'Section',
-                      'Days',
-                      'Present',
-                      'OD',
-                      'Absences',
-                      'Rate',
-                      'Left',
-                      'Advisor',
-                      'Risk',
-                      'Updated',
-                      'History',
-                    ].map((k) => (
-                      <th key={k}>{k}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.rows.map((r) => (
-                    <tr key={r.id}>
-                      <td>
-                        <b>{r.name}</b>
-                        <small>{r.roll_no}</small>
-                      </td>
-                      <td>{r.reg_no || '—'}</td>
-                      <td>{r.section}</td>
-                      <td>{r.completed}</td>
-                      <td>{r.present}</td>
-                      <td>{r.od}</td>
-                      <td>{r.absent}</td>
-                      <td>{rate(r.percent)}</td>
-                      <td>{r.left}</td>
-                      <td>{r.advisor || '—'}</td>
-                      <td>
-                        <span className={'att-tag ' + (r.level >= 4 ? 'absent' : r.level ? 'leave' : '')}>
-                          {r.risk}
-                        </span>
-                      </td>
-                      <td>
-                        {r.updated
-                          ? dateText(
-                              new Date(r.updated).toLocaleDateString('sv-SE', { timeZone: 'Asia/Kolkata' }),
-                            )
-                          : '—'}
-                      </td>
-                      <td>
-                        <button className="btn btn-secondary btn-sm" onClick={() => show(r.id)}>
-                          View details
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            {!t.students && <p>No students match these filters.</p>}
+            <DataGrid
+              id="register" title="Attendance register" rows={data.rows} rowKey={r=>r.id}
+              sort={filters.sort || 'roll_no'} descending={filters.desc}
+              onOrder={(sort,desc)=>set({...filters,sort,desc,page:1})}
+              empty="No students match these filters."
+              columns={[
+                {label:'Student', fixed:true, order:'name', cell:r=><><b>{r.name}</b><small>{r.roll_no}</small></>},
+                {label:'Register',cell:r=>r.reg_no||'—'},
+                {label:'Section',order:'section',cell:r=>r.section},
+                {label:'Days',cell:r=>r.completed},
+                {label:'Present',cell:r=>r.present},
+                {label:'OD',cell:r=>r.od},
+                {label:'Absences',order:'absent',cell:r=>r.absent},
+                {label:'Rate',order:'percent',cell:r=>rate(r.percent)},
+                {label:'Left',cell:r=>r.left},
+                {label:'Advisor',cell:r=>r.advisor||'—'},
+                {label:'Risk',order:'level',cell:r=><span className={'att-tag '+(r.level>=4?'absent':r.level?'leave':'')}>{r.risk}</span>},
+                {label:'Updated',order:'updated',cell:r=>r.updated?dateText(new Date(r.updated).toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'})):'—'},
+                {label:'History',fixed:true,cell:r=><button className="btn btn-secondary btn-sm" onClick={()=>show(r.id)}>View details</button>}
+              ]}
+            />
             {data.pages > 1 && (
               <div className="att-line">
                 <button

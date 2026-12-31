@@ -77,8 +77,9 @@ test('public demo counts display without issuing college points', async ({page})
   await page.getByRole('button',{name:'Logout'}).click();
   await expect(page.getByText(/scheduled for deletion/i)).toHaveCount(0);
   await page.setViewportSize({width:810,height:850});
-  await expect(page.locator('.auth-07-form-wrapper')).toHaveCSS('background-color','rgb(7, 16, 24)');
-  await expect(page.locator('.auth-07-container')).toHaveCSS('background-color','rgb(7, 16, 24)');
+  if(await page.locator('html').getAttribute('data-theme')==='light') await page.getByRole('button',{name:'Switch to dark mode'}).click();
+  await expect(page.locator('.sign-in')).toHaveCSS('background-color','rgb(27, 30, 33)');
+  await expect(page.locator('.entry')).toHaveCSS('background-color','rgb(27, 30, 33)');
 });
 
 for (const theme of ['light', 'dark']) {

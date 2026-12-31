@@ -71,12 +71,12 @@ for (const theme of ['light', 'dark']) {
       await page.setViewportSize({width, height: 850});
       await page.addInitScript(mode => localStorage.setItem('theme', mode), theme);
       await page.goto('/login');
-      const heading = page.locator('.auth-07-card-title');
+      const heading = page.locator('.entry h1');
       await expect(heading).toBeVisible();
       for (const name of ['Student demo','Advisor demo','HOD demo']) {
         await expect(page.getByRole('button', { name })).toBeVisible();
       }
-      const logo = page.locator('.auth-07-mobile-logo:visible, .login-hero-image.active:visible').first();
+      const logo = page.locator('.entry .identity:visible').first();
       const a = await logo.boundingBox();
       const b = await heading.boundingBox();
       expect(a && b && (a.x + a.width <= b.x || a.y + a.height <= b.y || b.x + b.width <= a.x)).toBeTruthy();

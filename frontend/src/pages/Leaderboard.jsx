@@ -1,3 +1,4 @@
+import Roster from '../ui/Roster';
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import client from '../api/client';
@@ -253,40 +254,7 @@ export default function Leaderboard() {
                   </div>
                 )}
 
-                {/* Ranking Table */}
-                <div className="lb-table card animate-fadeInUp delay-3">
-                  <div className="lb-table-header">
-                    <span>Rank</span>
-                    <span>Student</span>
-                    <span>Section</span>
-                    <span>Wins</span>
-                    <span>Achievements</span>
-                    <span>Score</span>
-                  </div>
-                  {(showPodium ? rest : students).map((s, idx) => {
-                    const displayRank = s.rank || idx + 1;
-                    const displayName = s.name || 'Student';
-
-                    return (
-                      <Link to={`/profile/${s.id}`} key={s.id} className="lb-row" style={{ animationDelay: `${idx * 0.03}s` }}>
-                        <div className="lb-rank-container">
-                          <span className={`lb-rank ${s.score > 0 && displayRank <= 3 ? `rank-${displayRank}` : ''}`}>{s.score > 0 ? '#'+displayRank : '—'}</span>
-                        </div>
-                        <div className="lb-student">
-                          <StudentPhoto student={s} className="lb-ava" />
-                          <div>
-                            <div className="lb-name">{displayName}</div>
-                            <div className="lb-year">{s.batch || '—'}</div>
-                          </div>
-                        </div>
-                        <span className="lb-cell"><span className="badge badge-violet">{s.class}</span></span>
-                        <span className="lb-cell" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>{s.gold_wins || 0} {s.gold_wins > 0 && <Medal size={14} color="#eab308" />}</span>
-                        <span className="lb-cell">{s.achievement_count}</span>
-                        <span className="lb-score text-gradient">{s.score}</span>
-                      </Link>
-                    );
-                  })}
-                </div>
+                <Roster ranked students={(showPodium ? rest : students).map((s,i)=>({...s,rank:s.rank||(showPodium?4:1)+i}))}/>
                 </>
               );
             })()}
