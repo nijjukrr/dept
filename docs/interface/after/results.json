@@ -1,0 +1,1222 @@
+[
+  {
+    "key": "activate-1440",
+    "path": "/activate",
+    "heading": "Activate your account",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0,
+      "lcp": 0,
+      "events": []
+    },
+    "body": 242
+  },
+  {
+    "key": "activate-834",
+    "path": "/activate",
+    "heading": "Activate your account",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0,
+      "lcp": 2876,
+      "events": []
+    },
+    "body": 242
+  },
+  {
+    "key": "activate-390",
+    "path": "/activate",
+    "heading": "Activate your account",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0,
+      "lcp": 2876,
+      "events": []
+    },
+    "body": 242
+  },
+  {
+    "key": "login-1440",
+    "path": "/login",
+    "heading": "Welcome back.",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0,
+      "lcp": 0,
+      "events": []
+    },
+    "body": 394
+  },
+  {
+    "key": "login-834",
+    "path": "/login",
+    "heading": "Welcome back.",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0,
+      "lcp": 5460,
+      "events": []
+    },
+    "body": 311
+  },
+  {
+    "key": "login-390",
+    "path": "/login",
+    "heading": "Welcome back.",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0,
+      "lcp": 5460,
+      "events": []
+    },
+    "body": 306
+  },
+  {
+    "key": "Student-home-1440",
+    "path": "/",
+    "heading": "Good afternoon, Ari.",
+    "overflow": 0,
+    "metrics": {
+      "cls": 1.2350474324145915,
+      "lcp": 5460,
+      "events": []
+    },
+    "body": 943
+  },
+  {
+    "key": "Student-home-834",
+    "path": "/",
+    "heading": "Good afternoon, Ari.",
+    "overflow": 0,
+    "metrics": {
+      "cls": 1.3916166621087438,
+      "lcp": 5460,
+      "events": [
+        1320,
+        1320,
+        1320
+      ]
+    },
+    "body": 807
+  },
+  {
+    "key": "Student-home-390",
+    "path": "/",
+    "heading": "Good afternoon, Ari.",
+    "overflow": 0,
+    "metrics": {
+      "cls": 1.3916166621087438,
+      "lcp": 5460,
+      "events": [
+        1320,
+        1320,
+        1320
+      ]
+    },
+    "body": 739
+  },
+  {
+    "key": "Student-attendance-1440",
+    "path": "/attendance",
+    "heading": "Attendance Percentage",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.11299969919620718,
+      "lcp": 952,
+      "events": []
+    },
+    "body": 974
+  },
+  {
+    "key": "Student-attendance-834",
+    "path": "/attendance",
+    "heading": "Attendance Percentage",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.11299969919620718,
+      "lcp": 952,
+      "events": []
+    },
+    "body": 838
+  },
+  {
+    "key": "Student-attendance-390",
+    "path": "/attendance",
+    "heading": "Attendance Percentage",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.11299969919620718,
+      "lcp": 952,
+      "events": []
+    },
+    "body": 783
+  },
+  {
+    "key": "Student-timeline-1440",
+    "path": "/timeline",
+    "heading": "Semester Timeline",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12144295635929814,
+      "lcp": 420,
+      "events": []
+    },
+    "body": 593
+  },
+  {
+    "key": "Student-timeline-834",
+    "path": "/timeline",
+    "heading": "Semester Timeline",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12144295635929814,
+      "lcp": 420,
+      "events": []
+    },
+    "body": 457
+  },
+  {
+    "key": "Student-timeline-390",
+    "path": "/timeline",
+    "heading": "Semester Timeline",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12144295635929814,
+      "lcp": 420,
+      "events": []
+    },
+    "body": 402
+  },
+  {
+    "key": "Student-od-1440",
+    "path": "/od",
+    "heading": "Student OD & Team Portal",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.07796591221844709,
+      "lcp": 916,
+      "events": []
+    },
+    "body": 885
+  },
+  {
+    "key": "Student-od-834",
+    "path": "/od",
+    "heading": "Student OD & Team Portal",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.07796591221844709,
+      "lcp": 916,
+      "events": []
+    },
+    "body": 749
+  },
+  {
+    "key": "Student-od-390",
+    "path": "/od",
+    "heading": "Student OD & Team Portal",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.07796591221844709,
+      "lcp": 916,
+      "events": []
+    },
+    "body": 694
+  },
+  {
+    "key": "Student-updates-1440",
+    "path": "/updates",
+    "heading": "Live Opportunities",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.162418135419304,
+      "lcp": 1472,
+      "events": []
+    },
+    "body": 38578
+  },
+  {
+    "key": "Student-updates-834",
+    "path": "/updates",
+    "heading": "Live Opportunities",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.162418135419304,
+      "lcp": 4520,
+      "events": []
+    },
+    "body": 38442
+  },
+  {
+    "key": "Student-updates-390",
+    "path": "/updates",
+    "heading": "Live Opportunities",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.162418135419304,
+      "lcp": 4520,
+      "events": []
+    },
+    "body": 38387
+  },
+  {
+    "key": "Student-teams-1440",
+    "path": "/teams",
+    "heading": "👥 Explore Teams",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12299035027586383,
+      "lcp": 1564,
+      "events": []
+    },
+    "body": 426
+  },
+  {
+    "key": "Student-teams-834",
+    "path": "/teams",
+    "heading": "👥 Explore Teams",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12299035027586383,
+      "lcp": 1564,
+      "events": []
+    },
+    "body": 290
+  },
+  {
+    "key": "Student-teams-390",
+    "path": "/teams",
+    "heading": "👥 Explore Teams",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12299035027586383,
+      "lcp": 1564,
+      "events": []
+    },
+    "body": 235
+  },
+  {
+    "key": "Student-platforms-1440",
+    "path": "/platforms",
+    "heading": "Platform Connections",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.03340049443029081,
+      "lcp": 1388,
+      "events": []
+    },
+    "body": 1166
+  },
+  {
+    "key": "Student-platforms-834",
+    "path": "/platforms",
+    "heading": "Platform Connections",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.03340049443029081,
+      "lcp": 2588,
+      "events": []
+    },
+    "body": 1030
+  },
+  {
+    "key": "Student-platforms-390",
+    "path": "/platforms",
+    "heading": "Platform Connections",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.03340049443029081,
+      "lcp": 2588,
+      "events": []
+    },
+    "body": 975
+  },
+  {
+    "key": "Student-leaderboard-1440",
+    "path": "/leaderboard",
+    "heading": "Leaderboard",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.1437967168470469,
+      "lcp": 1992,
+      "events": []
+    },
+    "body": 1534
+  },
+  {
+    "key": "Student-leaderboard-834",
+    "path": "/leaderboard",
+    "heading": "Leaderboard",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.1437967168470469,
+      "lcp": 1992,
+      "events": []
+    },
+    "body": 1398
+  },
+  {
+    "key": "Student-leaderboard-390",
+    "path": "/leaderboard",
+    "heading": "Leaderboard",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.1437967168470469,
+      "lcp": 1992,
+      "events": []
+    },
+    "body": 1343
+  },
+  {
+    "key": "Student-leaderboard-tab-competitive-1440",
+    "path": "/leaderboard",
+    "heading": "Leaderboard",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.07746702524663981,
+      "lcp": 376,
+      "events": []
+    },
+    "body": 2819
+  },
+  {
+    "key": "Student-leaderboard-tab-competitive-834",
+    "path": "/leaderboard",
+    "heading": "Leaderboard",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.07746702524663981,
+      "lcp": 2128,
+      "events": []
+    },
+    "body": 2683
+  },
+  {
+    "key": "Student-leaderboard-tab-competitive-390",
+    "path": "/leaderboard",
+    "heading": "Leaderboard",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.07746702524663981,
+      "lcp": 2128,
+      "events": []
+    },
+    "body": 2628
+  },
+  {
+    "key": "Student-leaderboard-tab-cgpa-1440",
+    "path": "/leaderboard",
+    "heading": "Leaderboard",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.0671789238698198,
+      "lcp": 956,
+      "events": []
+    },
+    "body": 598
+  },
+  {
+    "key": "Student-leaderboard-tab-cgpa-834",
+    "path": "/leaderboard",
+    "heading": "Leaderboard",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.0671789238698198,
+      "lcp": 2056,
+      "events": []
+    },
+    "body": 462
+  },
+  {
+    "key": "Student-leaderboard-tab-cgpa-390",
+    "path": "/leaderboard",
+    "heading": "Leaderboard",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.0671789238698198,
+      "lcp": 2056,
+      "events": []
+    },
+    "body": 407
+  },
+  {
+    "key": "Student-profile-sample-1-1440",
+    "path": "/profile/sample-1",
+    "heading": "Ari Aster",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.06756364640286922,
+      "lcp": 1624,
+      "events": []
+    },
+    "body": 552
+  },
+  {
+    "key": "Student-profile-sample-1-834",
+    "path": "/profile/sample-1",
+    "heading": "Ari Aster",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.06756364640286922,
+      "lcp": 1624,
+      "events": []
+    },
+    "body": 416
+  },
+  {
+    "key": "Student-profile-sample-1-390",
+    "path": "/profile/sample-1",
+    "heading": "Ari Aster",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.13909095239011066,
+      "lcp": 1624,
+      "events": []
+    },
+    "body": 361
+  },
+  {
+    "key": "Student-edit-profile-1440",
+    "path": "/edit-profile",
+    "heading": "Edit Profile",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.2997524088478873,
+      "lcp": 576,
+      "events": []
+    },
+    "body": 780
+  },
+  {
+    "key": "Student-edit-profile-834",
+    "path": "/edit-profile",
+    "heading": "Edit Profile",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.2997524088478873,
+      "lcp": 576,
+      "events": []
+    },
+    "body": 644
+  },
+  {
+    "key": "Student-edit-profile-390",
+    "path": "/edit-profile",
+    "heading": "Edit Profile",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.2997524088478873,
+      "lcp": 576,
+      "events": []
+    },
+    "body": 589
+  },
+  {
+    "key": "Student-theme-1440",
+    "path": "/theme",
+    "heading": "Theme & Appearance",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12337610075208877,
+      "lcp": 740,
+      "events": []
+    },
+    "body": 596
+  },
+  {
+    "key": "Student-theme-834",
+    "path": "/theme",
+    "heading": "Theme & Appearance",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12337610075208877,
+      "lcp": 740,
+      "events": []
+    },
+    "body": 460
+  },
+  {
+    "key": "Student-theme-390",
+    "path": "/theme",
+    "heading": "Theme & Appearance",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12337610075208877,
+      "lcp": 740,
+      "events": []
+    },
+    "body": 405
+  },
+  {
+    "key": "Advisor-home-1440",
+    "path": "/",
+    "heading": "Good afternoon, Advisor.",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.00911120191032504,
+      "lcp": 0,
+      "events": [
+        384,
+        384,
+        384
+      ]
+    },
+    "body": 818
+  },
+  {
+    "key": "Advisor-home-834",
+    "path": "/",
+    "heading": "Good afternoon, Advisor.",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.00911120191032504,
+      "lcp": 0,
+      "events": [
+        384,
+        384,
+        384
+      ]
+    },
+    "body": 676
+  },
+  {
+    "key": "Advisor-home-390",
+    "path": "/",
+    "heading": "Good afternoon, Advisor.",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.00911120191032504,
+      "lcp": 0,
+      "events": [
+        384,
+        384,
+        384
+      ]
+    },
+    "body": 605
+  },
+  {
+    "key": "Advisor-attendance-1440",
+    "path": "/attendance",
+    "heading": "Attendance",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.05134129481845433,
+      "lcp": 756,
+      "events": []
+    },
+    "body": 3003
+  },
+  {
+    "key": "Advisor-attendance-834",
+    "path": "/attendance",
+    "heading": "Attendance",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.05134129481845433,
+      "lcp": 756,
+      "events": []
+    },
+    "body": 2861
+  },
+  {
+    "key": "Advisor-attendance-390",
+    "path": "/attendance",
+    "heading": "Attendance",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.05134129481845433,
+      "lcp": 756,
+      "events": []
+    },
+    "body": 2803
+  },
+  {
+    "key": "Advisor-timeline-1440",
+    "path": "/timeline",
+    "heading": "Semester Timeline",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.02154194480205269,
+      "lcp": 332,
+      "events": []
+    },
+    "body": 440
+  },
+  {
+    "key": "Advisor-timeline-834",
+    "path": "/timeline",
+    "heading": "Semester Timeline",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.02154194480205269,
+      "lcp": 332,
+      "events": []
+    },
+    "body": 298
+  },
+  {
+    "key": "Advisor-timeline-390",
+    "path": "/timeline",
+    "heading": "Semester Timeline",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.02154194480205269,
+      "lcp": 332,
+      "events": []
+    },
+    "body": 240
+  },
+  {
+    "key": "Advisor-od-1440",
+    "path": "/od",
+    "heading": "Advisor OD Management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.06047009439821596,
+      "lcp": 1120,
+      "events": []
+    },
+    "body": 465
+  },
+  {
+    "key": "Advisor-od-834",
+    "path": "/od",
+    "heading": "Advisor OD Management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.06047009439821596,
+      "lcp": 1120,
+      "events": []
+    },
+    "body": 323
+  },
+  {
+    "key": "Advisor-od-390",
+    "path": "/od",
+    "heading": "Advisor OD Management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.06047009439821596,
+      "lcp": 1120,
+      "events": []
+    },
+    "body": 265
+  },
+  {
+    "key": "Advisor-students-1440",
+    "path": "/students",
+    "heading": "Students",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.026618381594434193,
+      "lcp": 1000,
+      "events": []
+    },
+    "body": 1100
+  },
+  {
+    "key": "Advisor-students-834",
+    "path": "/students",
+    "heading": "Students",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.026618381594434193,
+      "lcp": 1000,
+      "events": []
+    },
+    "body": 958
+  },
+  {
+    "key": "Advisor-students-390",
+    "path": "/students",
+    "heading": "Students",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.026618381594434193,
+      "lcp": 1000,
+      "events": []
+    },
+    "body": 900
+  },
+  {
+    "key": "Advisor-admin-1440",
+    "path": "/admin",
+    "heading": "Class management (CSE-A)",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.1224849396301395,
+      "lcp": 1272,
+      "events": []
+    },
+    "body": 622
+  },
+  {
+    "key": "Advisor-admin-834",
+    "path": "/admin",
+    "heading": "Class management (CSE-A)",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.1224849396301395,
+      "lcp": 1272,
+      "events": []
+    },
+    "body": 480
+  },
+  {
+    "key": "Advisor-admin-390",
+    "path": "/admin",
+    "heading": "Class management (CSE-A)",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.1224849396301395,
+      "lcp": 1272,
+      "events": []
+    },
+    "body": 422
+  },
+  {
+    "key": "Advisor-admin-tab-approvals-1440",
+    "path": "/admin",
+    "heading": "Class management (CSE-A)",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.08225771070409704,
+      "lcp": 300,
+      "events": []
+    },
+    "body": 678
+  },
+  {
+    "key": "Advisor-admin-tab-approvals-834",
+    "path": "/admin",
+    "heading": "Class management (CSE-A)",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.08225771070409704,
+      "lcp": 2328,
+      "events": []
+    },
+    "body": 536
+  },
+  {
+    "key": "Advisor-admin-tab-approvals-390",
+    "path": "/admin",
+    "heading": "Class management (CSE-A)",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.08225771070409704,
+      "lcp": 2328,
+      "events": []
+    },
+    "body": 478
+  },
+  {
+    "key": "Advisor-admin-tab-marksheets-1440",
+    "path": "/admin",
+    "heading": "Class management (CSE-A)",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12142469751491466,
+      "lcp": 1224,
+      "events": []
+    },
+    "body": 820
+  },
+  {
+    "key": "Advisor-admin-tab-marksheets-834",
+    "path": "/admin",
+    "heading": "Class management (CSE-A)",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12142469751491466,
+      "lcp": 2276,
+      "events": []
+    },
+    "body": 678
+  },
+  {
+    "key": "Advisor-admin-tab-marksheets-390",
+    "path": "/admin",
+    "heading": "Class management (CSE-A)",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12142469751491466,
+      "lcp": 2276,
+      "events": []
+    },
+    "body": 620
+  },
+  {
+    "key": "HOD-home-1440",
+    "path": "/",
+    "heading": "Good afternoon, HOD.",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.0070250891676870144,
+      "lcp": 1124,
+      "events": [
+        416,
+        408,
+        408
+      ]
+    },
+    "body": 809
+  },
+  {
+    "key": "HOD-home-834",
+    "path": "/",
+    "heading": "Good afternoon, HOD.",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.0070250891676870144,
+      "lcp": 1124,
+      "events": [
+        416,
+        408,
+        408
+      ]
+    },
+    "body": 681
+  },
+  {
+    "key": "HOD-home-390",
+    "path": "/",
+    "heading": "Good afternoon, HOD.",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.0070250891676870144,
+      "lcp": 1124,
+      "events": [
+        416,
+        408,
+        408
+      ]
+    },
+    "body": 605
+  },
+  {
+    "key": "HOD-attendance-1440",
+    "path": "/attendance",
+    "heading": "Attendance Management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.11951139321346833,
+      "lcp": 892,
+      "events": []
+    },
+    "body": 4136
+  },
+  {
+    "key": "HOD-attendance-834",
+    "path": "/attendance",
+    "heading": "Attendance Management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.11951139321346833,
+      "lcp": 892,
+      "events": []
+    },
+    "body": 4008
+  },
+  {
+    "key": "HOD-attendance-390",
+    "path": "/attendance",
+    "heading": "Attendance Management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.11951139321346833,
+      "lcp": 892,
+      "events": []
+    },
+    "body": 3954
+  },
+  {
+    "key": "HOD-timeline-1440",
+    "path": "/timeline",
+    "heading": "Semester Timeline",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.07049419621283136,
+      "lcp": 580,
+      "events": []
+    },
+    "body": 431
+  },
+  {
+    "key": "HOD-timeline-834",
+    "path": "/timeline",
+    "heading": "Semester Timeline",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.07049419621283136,
+      "lcp": 580,
+      "events": []
+    },
+    "body": 303
+  },
+  {
+    "key": "HOD-timeline-390",
+    "path": "/timeline",
+    "heading": "Semester Timeline",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.07049419621283136,
+      "lcp": 580,
+      "events": []
+    },
+    "body": 249
+  },
+  {
+    "key": "HOD-od-1440",
+    "path": "/od",
+    "heading": "OD Notifications & HOD Reporting",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.05197201497270248,
+      "lcp": 1244,
+      "events": []
+    },
+    "body": 483
+  },
+  {
+    "key": "HOD-od-834",
+    "path": "/od",
+    "heading": "OD Notifications & HOD Reporting",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.05197201497270248,
+      "lcp": 1244,
+      "events": []
+    },
+    "body": 355
+  },
+  {
+    "key": "HOD-od-390",
+    "path": "/od",
+    "heading": "OD Notifications & HOD Reporting",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.05197201497270248,
+      "lcp": 1244,
+      "events": []
+    },
+    "body": 301
+  },
+  {
+    "key": "HOD-admin-1440",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.0912309507126671,
+      "lcp": 992,
+      "events": []
+    },
+    "body": 622
+  },
+  {
+    "key": "HOD-admin-834",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.0912309507126671,
+      "lcp": 992,
+      "events": []
+    },
+    "body": 494
+  },
+  {
+    "key": "HOD-admin-390",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.0912309507126671,
+      "lcp": 992,
+      "events": []
+    },
+    "body": 440
+  },
+  {
+    "key": "HOD-admin-tab-faculty-1440",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.07788400915326406,
+      "lcp": 584,
+      "events": []
+    },
+    "body": 743
+  },
+  {
+    "key": "HOD-admin-tab-faculty-834",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.07788400915326406,
+      "lcp": 584,
+      "events": []
+    },
+    "body": 608
+  },
+  {
+    "key": "HOD-admin-tab-faculty-390",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.07788400915326406,
+      "lcp": 584,
+      "events": []
+    },
+    "body": 486
+  },
+  {
+    "key": "HOD-admin-tab-platforms-1440",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.09097219378467451,
+      "lcp": 564,
+      "events": []
+    },
+    "body": 939
+  },
+  {
+    "key": "HOD-admin-tab-platforms-834",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.09097219378467451,
+      "lcp": 1388,
+      "events": []
+    },
+    "body": 811
+  },
+  {
+    "key": "HOD-admin-tab-platforms-390",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.09097219378467451,
+      "lcp": 1388,
+      "events": []
+    },
+    "body": 757
+  },
+  {
+    "key": "HOD-admin-tab-manage-1440",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.710502801957935,
+      "lcp": 628,
+      "events": []
+    },
+    "body": 1680
+  },
+  {
+    "key": "HOD-admin-tab-manage-834",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.710502801957935,
+      "lcp": 628,
+      "events": []
+    },
+    "body": 1491
+  },
+  {
+    "key": "HOD-admin-tab-manage-390",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.710502801957935,
+      "lcp": 628,
+      "events": []
+    },
+    "body": 1403
+  },
+  {
+    "key": "HOD-admin-tab-students-1440",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.2483506349163291,
+      "lcp": 600,
+      "events": []
+    },
+    "body": 2058
+  },
+  {
+    "key": "HOD-admin-tab-students-834",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.2483506349163291,
+      "lcp": 600,
+      "events": []
+    },
+    "body": 1930
+  },
+  {
+    "key": "HOD-admin-tab-students-390",
+    "path": "/admin",
+    "heading": "Department management",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.2483506349163291,
+      "lcp": 600,
+      "events": []
+    },
+    "body": 1876
+  },
+  {
+    "key": "HOD-students-1440",
+    "path": "/students",
+    "heading": "Students",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12008610668888797,
+      "lcp": 604,
+      "events": []
+    },
+    "body": 1037
+  },
+  {
+    "key": "HOD-students-834",
+    "path": "/students",
+    "heading": "Students",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12008610668888797,
+      "lcp": 604,
+      "events": []
+    },
+    "body": 909
+  },
+  {
+    "key": "HOD-students-390",
+    "path": "/students",
+    "heading": "Students",
+    "overflow": 0,
+    "metrics": {
+      "cls": 0.12008610668888797,
+      "lcp": 604,
+      "events": []
+    },
+    "body": 855
+  }
+]

@@ -1,0 +1,101 @@
+{
+  "chrome": "159.0.8154.113",
+  "results": [
+    {
+      "width": 1440,
+      "role": "Student",
+      "screen": "login",
+      "lcp": 1112,
+      "cls": 0,
+      "peakInteractionMs": 496
+    },
+    {
+      "width": 1440,
+      "role": "Student",
+      "screen": "overview",
+      "lcp": 892,
+      "cls": 0,
+      "peakInteractionMs": 144
+    },
+    {
+      "width": 1440,
+      "role": "Advisor",
+      "screen": "login",
+      "lcp": 264,
+      "cls": 0.0004914861608434607,
+      "peakInteractionMs": 48
+    },
+    {
+      "width": 1440,
+      "role": "Advisor",
+      "screen": "overview",
+      "lcp": 424,
+      "cls": 0.00006150648328993055,
+      "peakInteractionMs": 56
+    },
+    {
+      "width": 1440,
+      "role": "HOD",
+      "screen": "login",
+      "lcp": 752,
+      "cls": 0,
+      "peakInteractionMs": 48
+    },
+    {
+      "width": 1440,
+      "role": "HOD",
+      "screen": "overview",
+      "lcp": 460,
+      "cls": 0,
+      "peakInteractionMs": 72
+    },
+    {
+      "width": 390,
+      "role": "Student",
+      "screen": "login",
+      "lcp": 736,
+      "cls": 0,
+      "peakInteractionMs": 32
+    },
+    {
+      "width": 390,
+      "role": "Student",
+      "screen": "overview",
+      "lcp": 600,
+      "cls": 0,
+      "peakInteractionMs": 48
+    },
+    {
+      "width": 390,
+      "role": "Advisor",
+      "screen": "login",
+      "lcp": 768,
+      "cls": 0,
+      "peakInteractionMs": 32
+    },
+    {
+      "width": 390,
+      "role": "Advisor",
+      "screen": "overview",
+      "lcp": 388,
+      "cls": 0,
+      "peakInteractionMs": 40
+    },
+    {
+      "width": 390,
+      "role": "HOD",
+      "screen": "login",
+      "lcp": 768,
+      "cls": 0,
+      "peakInteractionMs": 24
+    },
+    {
+      "width": 390,
+      "role": "HOD",
+      "screen": "overview",
+      "lcp": 388,
+      "cls": 0,
+      "peakInteractionMs": 48
+    }
+  ]
+}
