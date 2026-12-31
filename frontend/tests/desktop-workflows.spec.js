@@ -34,7 +34,7 @@ test('advisor uploads sample schedule and marks then student reads them',async({
 test('HOD adds teacher and deletes fictional student', async({page})=>{
   await enter(page,'HOD');
   await nav(page,'admin');
-  await page.locator('[role="tabpanel"]:visible').getByText('Teachers',{exact:true}).click();
+  await page.locator('.tab-bar button').getByText('Teachers',{exact:true}).click();
   await click(page,'Add Teacher');
   await page.getByPlaceholder('e.g. DR. ANITA K').fill('Demo Mentor');
   await page.getByPlaceholder('advisor@cse.portal').fill('mentor@example.invalid');

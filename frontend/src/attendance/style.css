@@ -215,7 +215,7 @@
   outline-offset: 1px;
 }
 .att-ring {
-  width: 155px;
+  width: min(155px, 100%);
   aspect-ratio: 1;
   display: grid;
   place-items: center;
