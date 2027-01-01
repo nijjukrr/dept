@@ -1,4 +1,4 @@
-import { analyze, compare, analytics, mean } from './match.mjs';
+import { analyze, compare, analytics, mean, frequencies } from './match.mjs';
 
 export const statuses = [
   'Saved',
@@ -62,6 +62,60 @@ function day(value, required = false) {
   );
   return value;
 }
+export const extraFields = {
+  category: 'Job category',
+  mode: 'Work mode',
+  soft: 'Soft skills',
+  experience: 'Experience requirements',
+  education: 'Education wording',
+  duties: 'Responsibilities',
+  preferred: 'Preferred qualifications',
+  assessment: 'Assessment information',
+  process: 'Interview information',
+  contact: 'Recruiter or contact',
+  email: 'Recruiter email',
+  subject: 'Email subject',
+  emailLink: 'Email link',
+  contactNotes: 'Contact notes',
+};
+export const sources = [
+  'Pasted text',
+  'WhatsApp',
+  'LinkedIn',
+  'Instagram',
+  'Telegram',
+  'Email',
+  'Company website',
+  'Public URL',
+  'Screenshot',
+  'PDF',
+  'Manual',
+  'Demo sample',
+];
+export const reminderTypes = {
+  assessment: 'Assessment deadline',
+  followup: 'Follow up',
+  review: 'Review resume',
+  practice: 'Practice missing skills',
+};
+export const finalStages = ['Offer', 'Rejected', 'Withdrawn'];
+function originFields(value) {
+  if (value === undefined) return { source: 'Manual', state: 'Manual entry' };
+  shape(value, ['source', 'original', 'filename', 'reference', 'state', 'confirmed']);
+  check(value.confirmed === true, 'Review and confirm the imported posting.');
+  check(sources.includes(value.source), 'Select a valid source.');
+  check(
+    ['Text', 'OCR', 'PDF', 'Public listing', 'Manual correction'].includes(value.state),
+    'Check the extraction method.',
+  );
+  return {
+    source: value.source,
+    state: value.state,
+    original: string(value.original, 'Original text', 51000, 1),
+    filename: string(value.filename, 'Source filename', 255),
+    reference: url(value.reference),
+  };
+}
 function jobFields(j) {
   shape(j, [
     'company',
@@ -69,6 +123,7 @@ function jobFields(j) {
     'description',
     'skills',
     'link',
+    ...Object.keys(extraFields),
     'website',
     'location',
     'employment',
@@ -82,6 +137,16 @@ function jobFields(j) {
     'Separate short skill names with commas.',
   );
   return {
+    ...Object.fromEntries(
+      Object.keys(extraFields)
+        .filter((key) => j[key])
+        .map((key) => [
+          key,
+          key === 'emailLink'
+            ? url(j[key])
+            : string(j[key], extraFields[key], key === 'duties' ? 8000 : 2000),
+        ]),
+    ),
     company: string(j.company, 'Company', 100, 1).replace(/\s+/g, ' '),
     title: string(j.title, 'Job title', 120, 1).replace(/\s+/g, ' '),
     description: string(j.description, 'Job description', 20000, 20),
@@ -113,7 +178,7 @@ function interview(j) {
   };
 }
 export async function parseUpload(body, parsePdf) {
-  shape(body, ['filename', 'name', 'mime', 'content']);
+  shape(body, ['filename', 'name', 'mime', 'content', 'target']);
   const name = string(body.name, 'Version name', 60, 1);
   const { filename, mime, content } = body;
   check(
@@ -166,6 +231,7 @@ export async function parseUpload(body, parsePdf) {
   );
   return {
     op: 'upload',
+    target: string(body.target, 'Target role', 100),
     name,
     filename,
     mime,
@@ -173,8 +239,33 @@ export async function parseUpload(body, parsePdf) {
     extracted: string(extracted, 'Resume text', 50000, 40),
   };
 }
+function snapshotOf(job) {
+  const { company, title, description, skills } = job;
+  return {
+    company,
+    title,
+    description,
+    skills,
+    ...Object.fromEntries(
+      ['duties', 'experience', 'preferred', 'education', 'soft']
+        .filter((k) => job[k])
+        .map((k) => [k, job[k]]),
+    ),
+  };
+}
+function calculate(text, snapshot) {
+  const { description, duties, experience, preferred, education, soft } = snapshot;
+  return analyze(text, {
+    ...snapshot,
+    description: [description, duties, experience, preferred, education, soft]
+      .filter(Boolean)
+      .filter((v, i, a) => !a.slice(0, i).some((s) => s.includes(v)))
+      .join('\n'),
+  });
+}
 export function sameJob(snapshot, job) {
-  return ['company', 'title', 'skills', 'description'].every((k) => snapshot[k] === job[k]);
+  const expected = snapshotOf(job);
+  return Object.keys({ ...snapshot, ...expected }).every((k) => snapshot[k] === expected[k]);
 }
 function dashboard(data) {
   const rows = data.applications.map((a) => {
@@ -184,14 +275,25 @@ function dashboard(data) {
     const rounds = data.interviews.filter(
       (i) => i.app_id === a.id && i.details.result !== 'Cancelled',
     ).length;
+    const applied = data.events.find((e) => e.app_id === a.id && e.status === 'Applied');
     return {
       ...a,
       events: data.events.filter((e) => e.app_id === a.id),
       rounds,
       analysis: current?.result,
+      analysis_id: current?.id,
+      applied_on: applied?.details?.date || applied?.created_at?.slice(0, 10),
     };
   });
   const stats = analytics(rows);
+  stats.sources = frequencies(rows.map((row) => row.origin?.source || 'Unspecified'));
+  const periods = new Map();
+  for (const x of data.analyses) {
+    const month = x.created_at.slice(0, 7);
+    if (!periods.has(month)) periods.set(month, []);
+    periods.get(month).push(x.result.score);
+  }
+  stats.trend = Array.from(periods, ([month, scores]) => [month, mean(scores)]).sort();
   stats.versions = data.resumes
     .map((r) => [
       r.name,
@@ -201,13 +303,47 @@ function dashboard(data) {
   return { ...data, applications: rows, stats };
 }
 export async function career(op, body, staff, rpc, parsePdf) {
-  check(staff ? op === 'placement' : op !== 'placement', 'Access denied.', 403);
-  if (op === 'placement' || op === 'list') {
+  check(!staff && op !== 'placement', 'Access denied.', 403);
+  if (op === 'list') {
     shape(body, []);
-    const data = await rpc({ op });
-    if (!staff) return dashboard(data);
-    const { scores, best, ...stats } = analytics(data);
-    return { stats };
+    return dashboard(await rpc({ op }));
+  }
+  if (op === 'preview') {
+    shape(body, ['resume_id']);
+    const { extracted } = await rpc({ op: 'text', resume_id: uuid(body.resume_id) });
+    return { extracted };
+  }
+  if (op === 'evaluate') {
+    shape(body, ['resume_id', 'ids']);
+    const resume_id = uuid(body.resume_id);
+    check(Array.isArray(body.ids) && body.ids.length > 0 && body.ids.length <= 20, 'Choose 1–20 jobs.');
+    const ids = body.ids.map(uuid);
+    check(new Set(ids).size === ids.length, 'Choose distinct jobs.');
+    const { extracted, jobs } = await rpc({ op, resume_id, ids });
+    check(jobs.length === ids.length, 'One or more jobs are unavailable.', 404);
+    const rows = jobs.map(({ id, job, status, source }) => {
+      const snapshot = snapshotOf(job);
+      const base = { app_id: id, snapshot, status, source, resume_id };
+      try {
+        return { ...base, result: calculate(extracted, snapshot) };
+      } catch {
+        return { ...base, error: 'Add specific skills or more detail and retry.' };
+      }
+    });
+    const results = rows
+      .filter((r) => r.result)
+      .map(({ app_id, snapshot, result }) => ({ app_id, snapshot, result }));
+    if (results.length) await rpc({ op: 'record', resume_id, results });
+    return { rows, analyzed_at: new Date().toISOString() };
+  }
+  if (op === 'reminders') {
+    shape(body, ['app_id', 'reminders']);
+    shape(body.reminders, Object.keys(reminderTypes));
+    return rpc({
+      op,
+      app_id: uuid(body.app_id),
+      reminders: Object.fromEntries(Object.entries(body.reminders).filter(([, d]) => day(d))),
+    });
   }
   if (op === 'upload') return rpc(await parseUpload(body, parsePdf));
   if (['file', 'default', 'delete'].includes(op)) {
@@ -215,9 +351,19 @@ export async function career(op, body, staff, rpc, parsePdf) {
     return rpc({ op, resume_id: uuid(body.resume_id) });
   }
   if (op === 'status') {
-    shape(body, ['app_id', 'status']);
+    shape(body, ['app_id', 'status', 'confirmed', 'reason', 'proof', 'date']);
+    if (finalStages.includes(body.status)) check(body.confirmed === true, 'Confirm the outcome first.');
     check(statuses.includes(body.status), 'Unknown application status.');
-    return rpc({ op, app_id: uuid(body.app_id), status: body.status });
+    return rpc({
+      op,
+      app_id: uuid(body.app_id),
+      status: body.status,
+      details: {
+        date: day(body.date),
+        reason: string(body.reason, 'Outcome notes', 2000),
+        proof: url(body.proof),
+      },
+    });
   }
   if (op === 'interview') {
     shape(body, ['app_id', 'round_id', 'details']);
@@ -231,11 +377,13 @@ export async function career(op, body, staff, rpc, parsePdf) {
   check(['analyze', 'save'].includes(op), 'Unknown operation.', 404);
   shape(
     body,
-    op === 'save' ? ['job', 'resume_id', 'compare_id', 'app_id'] : ['job', 'resume_id', 'compare_id'],
+    op === 'save'
+      ? ['job', 'resume_id', 'compare_id', 'app_id', 'origin']
+      : ['job', 'resume_id', 'compare_id'],
   );
   const job = jobFields(body.job);
-  const { company, title, description, skills } = job;
-  const snapshot = { company, title, description, skills };
+  const snapshot = snapshotOf(job);
+  const origin = op === 'save' && !body.app_id ? originFields(body.origin) : undefined;
   const ids = [uuid(body.resume_id)];
   if (body.compare_id !== undefined) {
     const second = uuid(body.compare_id);
@@ -246,7 +394,7 @@ export async function career(op, body, staff, rpc, parsePdf) {
   for (const resume_id of ids) {
     const { extracted, cached } = await rpc({ op: 'text', resume_id, snapshot });
     try {
-      results.push({ resume_id, result: cached ?? analyze(extracted, snapshot) });
+      results.push({ resume_id, result: cached ?? calculate(extracted, snapshot) });
     } catch {
       break;
     }
@@ -264,6 +412,7 @@ export async function career(op, body, staff, rpc, parsePdf) {
   }
   const saved = await rpc({
     op,
+    origin,
     app_id: body.app_id === undefined ? null : uuid(body.app_id),
     job,
     resume_id: ids[0],

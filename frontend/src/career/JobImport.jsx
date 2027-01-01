@@ -1,8 +1,13 @@
+import { sources } from '../../../backend/career/service.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { FileUp, ScanText, ArrowDown } from 'lucide-react';
 import { importJob, linkedIn } from './importJob.mjs';
 
-export default function JobImport({ fill }) {
+export default function JobImport({ fill, initial }) {
+  const [source, setSource] = useState(
+    sources.includes(initial) && initial !== 'Demo sample' ? initial : 'Pasted text',
+  );
+  const [fileInfo, setFile] = useState(null);
   const [text, setText] = useState('');
   const [message, say] = useState('');
   const [busy, setBusy] = useState(false);
@@ -48,6 +53,10 @@ export default function JobImport({ fill }) {
       }
       signal.throwIfAborted();
       if (!result) throw new Error('No text detected. Try a clearer image or paste the job description.');
+      const pdf = file.type === 'application/pdf';
+      setFile({ filename: file.name, original: result, state: pdf ? 'PDF' : 'OCR' });
+      if (['Pasted text', 'PDF', 'Screenshot', 'Manual'].includes(source))
+        setSource(pdf ? 'PDF' : 'Screenshot');
       setText((previous) =>
         /^https?:\/\/\S+$/i.test(previous.trim()) ? previous.trim() + '\n' + result : result,
       );
@@ -59,17 +68,22 @@ export default function JobImport({ fill }) {
     work(async (signal) => {
       if (text.length > 30000) throw new Error('Paste a single job posting under 30,000 characters.');
       let job = importJob(text);
-      const { id } = linkedIn(job.link);
-      let hint = '';
+      const greenhouse = job.link?.match(
+        /^https:\/\/(?:job-boards|boards)\.greenhouse\.io\/([\w-]{1,80})\/jobs\/(\d{5,16})(?:[/?#]|$)/i,
+      );
+      const id = greenhouse?.[2] || linkedIn(job.link).id;
+      const provider = greenhouse ? 'Greenhouse' : 'LinkedIn';
+      let hint = '',
+        listing = '';
       if (id && (job.description?.length || 0) < 20) {
-        say('Checking the public LinkedIn listing…');
+        say('Checking the public ' + provider + ' listing…');
         try {
           const response = await fetch(
             (import.meta.env.VITE_API_BASE_URL || '/api') + '/public/job-import',
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ id }),
+              body: JSON.stringify({ id, board: greenhouse?.[1] }),
               credentials: 'omit',
               signal: AbortSignal.any([signal, AbortSignal.timeout(8500)]),
             },
@@ -77,10 +91,12 @@ export default function JobImport({ fill }) {
           if (!response.ok) throw new Error();
           const remote = await response.json();
           if (!remote.description) throw new Error();
+          listing = remote.description;
           job = importJob(text, remote);
         } catch {
           hint =
-            'LinkedIn did not provide public details. Paste the description or add a screenshot below the link.';
+            provider +
+            ' did not provide public details. Paste the description or add a screenshot below the link.';
         }
       }
       signal.throwIfAborted();
@@ -90,7 +106,14 @@ export default function JobImport({ fill }) {
         throw new Error('Paste a job description or a valid public job link.');
       if (job.description?.length > 20000)
         throw new Error('Shorten the posting to 20,000 characters before importing.');
-      fill(job);
+      const original = listing ? [text, listing].join('\n') : fileInfo?.original || text;
+      fill(job, {
+        original,
+        source: source === 'Pasted text' && id ? (greenhouse ? 'Company website' : 'LinkedIn') : source,
+        state: listing ? 'Public listing' : fileInfo?.state || 'Text',
+        filename: fileInfo?.filename || '',
+        reference: job.link || '',
+      });
       const missing = ['company', 'title', 'description'].filter(
         (key) => !job[key] || (key === 'description' && job[key].length < 20),
       );
@@ -115,11 +138,21 @@ export default function JobImport({ fill }) {
       <div>
         <h2>
           <ScanText size={21} />
-          Smart job import
+          Smart Job Import
         </h2>
+        <label>
+          Posting source
+          <select value={source} disabled={busy} onChange={(e) => setSource(e.target.value)}>
+            {sources
+              .filter((s) => s !== 'Demo sample')
+              .map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+          </select>
+        </label>
         <p>
-          Paste a WhatsApp message, LinkedIn job link or job description. You can also paste or drop a
-          screenshot here.
+          Paste a message, LinkedIn or Greenhouse job link, or job description. You can also paste or drop
+          a screenshot here.
         </p>
         <input
           ref={input}
@@ -145,6 +178,20 @@ export default function JobImport({ fill }) {
             Screenshot or PDF
           </button>
           <small>8 MB · 8 pages</small>
+          {fileInfo && (
+            <button
+              type="button"
+              className="btn btn-ghost"
+              disabled={busy}
+              onClick={() => {
+                setFile(null);
+                setText('');
+                say('');
+              }}
+            >
+              Clear {fileInfo.filename}
+            </button>
+          )}
         </div>
       </div>
       <div>
@@ -161,6 +208,7 @@ export default function JobImport({ fill }) {
             }
           }}
           onChange={(e) => {
+            if (!e.target.value) setFile(null);
             setText(e.target.value);
             say('');
           }}

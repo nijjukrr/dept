@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importJob, linkedIn } from '../../frontend/src/career/importJob.mjs';
 import { calendarFile } from '../../frontend/src/career/calendar.mjs';
-import { mailSuggestions, readInbox, suggestedStage } from '../../frontend/src/career/mail.mjs';
 import publicJob from '../routes/publicJob.js';
 
 test('forwarded WhatsApp fields, formatting, Indian dates, no chat header or eligibility line', () => {
@@ -74,59 +73,25 @@ test('public listing loads only fixed URLs, extracts a bounded JobPosting, refus
   assert.equal(await publicJob.lookup('12345678', async () => html('Sign in')), null);
   assert.equal(await publicJob.lookup('12345678', async () => html('x'.repeat(1500001))), null);
 });
-test('conservative mail matching avoids ambiguous jobs, earlier stages, closed apps, old and duplicate messages', () => {
-  const app = {
-    id: '1',
-    status: 'Applied',
-    job: { company: 'Example Studio', title: 'Design Intern' },
-    events: [{ created_at: '2029-01-01' }],
-  };
-  const other = { ...app, id: '2', job: { ...app.job, title: 'Web Intern' } };
-  const mail = {
-    subject: 'Interview invitation',
-    from: 'HR <hr@examplestudio.test>',
-    time: Date.parse('2030-01-01'),
-  };
-  assert.deepEqual(mailSuggestions([mail], [app]), []);
-  mail.from = 'Example Studio';
-  assert.deepEqual(mailSuggestions([mail], [app, other]), []);
-  mail.subject += ' for Web Intern';
-  const rows = mailSuggestions([mail, mail], [app, other]);
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].app.id, '2');
-  assert.equal(rows[0].stage, 'Interview');
-  assert.equal(other.status, 'Applied');
-  for (const status of ['Withdrawn', 'Rejected', 'Offer', 'Interview'])
-    assert.deepEqual(mailSuggestions([mail], [{ ...other, status }]), []);
-  assert.deepEqual(mailSuggestions([{ ...mail, time: 1 }], [other]), []);
-  assert.equal(suggestedStage('Not shortlisted for position'), 'Rejected');
-  assert.equal(suggestedStage('Tips for your online assessment'), undefined);
-  assert.equal(suggestedStage('Application received'), 'Applied');
-  assert.equal(suggestedStage('Job offer'), 'Offer');
-});
-test('Gmail only fetches selected headers without search, message text or attachments', async () => {
-  const rows = await readInbox('fake', new AbortController().signal, async (url, options) => {
-    assert.equal(options.headers.Authorization, 'Bearer fake');
-    const u = new URL(url);
-    assert.equal(u.origin, 'https://gmail.googleapis.com');
-    assert.equal(u.searchParams.has('q'), false);
-    if (u.pathname.endsWith('/messages')) {
-      assert.equal(u.searchParams.get('labelIds'), 'INBOX');
-      return Response.json({ messages: [{ id: 'm' }] });
-    }
-    assert.equal(u.searchParams.get('format'), 'metadata');
-    assert.deepEqual(u.searchParams.getAll('metadataHeaders'), ['Subject', 'From']);
-    return Response.json({
-      id: 'm',
-      internalDate: '1000',
-      snippet: 'private',
-      payload: { headers: [{ name: 'Subject', value: 'Job offer' }] },
-    });
-  });
-  assert.deepEqual(rows, [{ id: 'm', time: 1000, subject: 'Job offer', from: '' }]);
+test('Greenhouse lookup accepts board names only and extracts text from encoded HTML', async () => {
+  const sample = await publicJob.lookup(
+    '12345678',
+    async (url) => {
+      assert.equal(url, 'https://boards-api.greenhouse.io/v1/boards/example/jobs/12345678');
+      return Response.json({
+        id: 12345678,
+        company_name: 'Example Studio',
+        title: 'Student developer',
+        content: '&lt;p&gt;Build software using React and TypeScript.&lt;/p&gt;',
+      });
+    },
+    'example',
+  );
+  assert.equal(sample.company, 'Example Studio');
+  assert.equal(sample.description, 'Build software using React and TypeScript.');
   await assert.rejects(
-    readInbox('expired', null, async () => new Response('', { status: 401 })),
-    /expired/,
+    publicJob.lookup('12345678', () => assert.fail(), '../invalid'),
+    /Invalid board/,
   );
 });
 test('calendar reminders are all-day with alarms and prevent newline injection', () => {

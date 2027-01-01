@@ -48,16 +48,22 @@ function posting(html) {
   return null;
 }
 
-async function lookup(id, request = fetch) {
-  // The client supplies only a numeric job ID. Never follow redirects or forward user credentials.
+async function lookup(id, request = fetch, board) {
+  // Construct both URLs from validated identifiers. No arbitrary hosts or redirects.
   if (typeof id !== 'string' || !/^\d{5,16}$/.test(id)) throw new Error('Invalid job ID');
-  const response = await request('https://www.linkedin.com/jobs/view/' + id + '/', {
+  if (board !== undefined && (typeof board !== 'string' || !/^[a-zA-Z0-9_-]{1,80}$/.test(board)))
+    throw new Error('Invalid board');
+  const endpoint = board
+    ? 'https://boards-api.greenhouse.io/v1/boards/' + board + '/jobs/' + id
+    : 'https://www.linkedin.com/jobs/view/' + id + '/';
+  const accept = board ? 'application/json' : 'text/html';
+  const response = await request(endpoint, {
     redirect: 'error',
     signal: AbortSignal.timeout(6000),
     credentials: 'omit',
-    headers: { Accept: 'text/html' },
+    headers: { Accept: accept },
   });
-  if (!response.ok || !response.headers.get('content-type')?.startsWith('text/html')) return null;
+  if (!response.ok || !response.headers.get('content-type')?.startsWith(accept)) return null;
   const chunks = [];
   let bytes = 0;
   for await (const chunk of response.body) {
@@ -65,7 +71,16 @@ async function lookup(id, request = fetch) {
     if (bytes > 1500000) return null;
     chunks.push(chunk);
   }
-  return posting(Buffer.concat(chunks).toString('utf8'));
+  const body = Buffer.concat(chunks).toString('utf8');
+  if (!board) return posting(body);
+  const job = JSON.parse(body);
+  if (String(job.id) !== id || typeof job.content !== 'string') return null;
+  return {
+    company: plain(job.company_name, 100),
+    title: plain(job.title, 120),
+    location: plain(job.location?.name, 120),
+    description: plain(job.content.replaceAll('&lt;', '<').replaceAll('&gt;', '>'), 20000),
+  };
 }
 
 const router = Router();
@@ -77,7 +92,7 @@ router.post(
     const id = req.body?.id;
     if (typeof id !== 'string' || !/^\d{5,16}$/.test(id)) return res.sendStatus(400);
     try {
-      const job = await lookup(id);
+      const job = await lookup(id, fetch, req.body.board);
       if (job) return res.json(job);
     } catch {
       /* Login walls, timeouts and redirects require a manual import. */

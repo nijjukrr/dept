@@ -9,6 +9,7 @@ const { jsPDF } = require('jspdf');
 isolated(async (pool) => {
   const sql = async (...args) => (await pool.query(...args)).rows;
   await sql(fs.readFileSync(require.resolve('../db/migrations/015_career.sql'), 'utf8'));
+  await sql(fs.readFileSync(require.resolve('../db/migrations/016_personal_career.sql'), 'utf8'));
   for (const role of ['anon', 'authenticated', 'service_role']) {
     const [access] = await sql(
       "select has_function_privilege($1,'public.career_action(uuid,jsonb)','EXECUTE') allowed",
@@ -134,12 +135,19 @@ isolated(async (pool) => {
       notes: 'SECRET_PRIVATE',
     };
     const payload = { job, resume_id: second, compare_id: first };
+    const origin = {
+      source: 'WhatsApp',
+      original: 'Original forwarded posting',
+      state: 'Text',
+      confirmed: true,
+    };
+    await call(a, 'save', { ...payload, origin: { ...origin, confirmed: false } }, 400);
     await call(b, 'analyze', payload, 404);
     await call(a, 'save', { ...payload, score: 100 }, 400);
     await call(a, 'save', { ...payload, job: { ...job, link: 'javascript:alert(1)' } }, 400);
     const preview = await call(a, 'analyze', payload);
     assert(preview.comparison.delta < 0);
-    const { id: app_id } = await call(a, 'save', payload);
+    const { id: app_id } = await call(a, 'save', { ...payload, origin });
     await call(a, 'save', { ...payload, job: { ...job, company: '  EXAMPLE ' } }, 409);
     await Promise.all([1, 2].map(() => call(a, 'save', { ...payload, app_id })));
     const saved = await call(a, 'list');
@@ -150,10 +158,35 @@ isolated(async (pool) => {
     await call(a, 'delete', { resume_id: first }, 409);
     const own = (await call(b, 'upload', file)).id;
     await call(b, 'save', { job, resume_id: own, app_id }, 404);
-    await call(b, 'status', { app_id, status: 'Offer' }, 404);
+    await call(b, 'status', { app_id, status: 'Offer', confirmed: true }, 404);
+    await call(a, 'status', { app_id, status: 'Offer' }, 400);
+    assert.equal(saved.applications[0].origin.original, origin.original);
+    assert.equal(
+      saved.applications[0].analysis_id,
+      saved.analyses.find((x) => x.resume_id === second).id,
+    );
+    await call(b, 'preview', { resume_id: first }, 404);
+    assert.equal((await call(a, 'preview', { resume_id: first })).extracted, text);
+    await call(b, 'reminders', { app_id, reminders: { practice: '2031-05-04' } }, 404);
+    await call(a, 'reminders', { app_id, reminders: { practice: '2031-02-29' } }, 400);
+    await call(a, 'reminders', { app_id, reminders: { practice: '2031-05-04' } });
+    assert.equal((await call(a, 'list')).applications[0].reminders.practice, '2031-05-04');
+    await call(b, 'evaluate', { ids: [app_id], resume_id: own }, 404);
+    await call(a, 'evaluate', { ids: [app_id], resume_id: own }, 404);
+    await call(a, 'evaluate', { ids: [app_id], resume_id: first, result: 100 }, 400);
+    await call(a, 'evaluate', { ids: [app_id, app_id], resume_id: first }, 400);
+    await call(
+      a,
+      'evaluate',
+      { ids: Array.from({ length: 21 }, () => randomUUID()), resume_id: first },
+      400,
+    );
+    const evaluation = await call(a, 'evaluate', { ids: [app_id], resume_id: first });
+    assert.equal(evaluation.rows[0].result.score, preview.results[1].result.score);
+    assert.equal((await call(a, 'list')).analyses.length, 2);
     await call(a, 'status', { app_id, status: 'Unknown' }, 400);
     for (const status of ['Preparing', 'Applied', 'Applied', 'Shortlisted', 'Interview', 'Offer'])
-      await call(a, 'status', { app_id, status });
+      await call(a, 'status', { app_id, status, confirmed: true, reason: 'Updated manually' });
     const details = {
       round: 'One',
       date: '2027-01-01',
@@ -178,12 +211,12 @@ isolated(async (pool) => {
     assert.equal((await call(b, 'list')).applications.length, 0);
     await call(b, 'save', { job, resume_id: own });
     for (const id of [advisor, admin, head]) {
-      const report = await call(id, 'placement');
-      assert.equal(report.stats.total, id === advisor ? 1 : 2);
-      assert.equal(report.stats.interviews, 1);
-      assert.equal(report.stats.offers, 1);
-      assert.equal(report.stats.shortlisted, 1);
-      assert(!/PRIVATE|resume_id|description|filename|feedback|scores/.test(JSON.stringify(report)));
+      await call(id, 'placement', {}, 403);
+      await call(id, 'evaluate', { ids: [app_id], resume_id: first }, 403);
+      await assert.rejects(
+        sql('select public.career_action($1,$2)', [id, { op: 'placement' }]),
+        /Forbidden/,
+      );
     }
     const failed = {
       ...payload,
@@ -197,7 +230,26 @@ isolated(async (pool) => {
       app_id,
       job: { ...job, description: 'Develop real Python and SQL dashboards.' },
     });
-    assert.equal((await call(a, 'list')).analyses.length, 4);
+    const edited = await call(a, 'list');
+    assert.equal(edited.analyses.length, 4);
+    assert.equal(edited.applications[0].origin.original, origin.original);
+    assert(edited.activity.some((x) => x.details.previous?.description === job.description));
+    assert(edited.activity.some((x) => x.kind === 'Round edited'));
+    assert.equal((await call(b, 'list')).activity.length, 0);
+    const ids = [app_id];
+    for (let n = 1; n < 20; n++) {
+      const r = await call(a, 'save', { job: { ...job, title: 'Test role ' + n }, resume_id: first });
+      ids.push(r.id);
+    }
+    for (const resume_id of [first, second]) {
+      const batch = await call(a, 'evaluate', { ids, resume_id });
+      assert.equal(batch.rows.length, 20);
+      assert(batch.rows.every((row) => Number.isFinite(row.result.score)));
+    }
+    const after = await call(a, 'list');
+    assert.equal(after.analyses.length, 42);
+    assert.equal(after.stats.total, 20);
+    assert.equal(after.applications.find((x) => x.id === app_id).status, 'Offer');
     await sql('delete from users where id=$1', [a]);
     assert.equal((await sql('select * from career.resumes where owner=$1', [a])).length, 0);
     console.log(

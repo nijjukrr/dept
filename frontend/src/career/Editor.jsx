@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { Activity, Source } from './Activity';
+import { extraFields, finalStages } from '../../../backend/career/service.mjs';
 import JobImport from './JobImport';
 import { Link } from 'react-router-dom';
 import { Comparison, Result, dayLabel, detail, pct } from './Reports';
@@ -35,6 +37,7 @@ export function Upload({ run, demo, onUploaded }) {
           });
           const { id } = await call('upload', {
             name: form.elements.version.value,
+            target: form.elements.targetRole.value,
             filename: file.name,
             mime: file.type,
             content,
@@ -60,9 +63,11 @@ export function Upload({ run, demo, onUploaded }) {
           onChange={() => setSample(null)}
         />
       </label>
-      <p>
-        Text PDF up to 6 pages or UTF-8 TXT · 1 MB maximum. Text is extracted locally without external AI.
-      </p>
+      <p>Text PDF up to 6 pages or UTF-8 TXT · 1 MB maximum. DOCX and scanned resumes are unsupported.</p>
+      <label>
+        Target role (optional)
+        <input name="targetRole" maxLength={100} placeholder="e.g. Product engineer" />
+      </label>
       {demo && (
         <div className="cr-actions">
           {samples.map(([name, text]) => (
@@ -89,6 +94,7 @@ export function Upload({ run, demo, onUploaded }) {
 }
 
 export function Resumes({ data, run, demo }) {
+  const [preview, show] = useState(null);
   return (
     <div className="cr-grid">
       <section className="card">
@@ -102,6 +108,11 @@ export function Resumes({ data, run, demo }) {
           const used = [...data.analyses, ...data.applications].some((a) => a.resume_id === r.id);
           function action(op) {
             run(async (call) => {
+              if (op === 'preview') {
+                const { extracted } = await call('preview', { resume_id: r.id });
+                show({ id: r.id, text: extracted });
+                return;
+              }
               if (op === 'file') {
                 const { content } = await call('file', { resume_id: r.id });
                 const bytes = Uint8Array.from(atob(content), (c) => c.charCodeAt(0));
@@ -122,9 +133,18 @@ export function Resumes({ data, run, demo }) {
                 {r.name} {r.is_default && <span className="cr-pill">Default</span>}
               </h3>
               <p>
-                {r.filename} · {dayLabel(r.created_at)}
+                {r.filename} · {dayLabel(r.created_at)} {r.target && ' · ' + r.target}
               </p>
               <div className="cr-actions">
+                <button
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => (preview?.id === r.id ? show(null) : action('preview'))}
+                >
+                  {preview?.id === r.id ? 'Close preview' : 'Preview text'}
+                </button>
+                <Link className="btn btn-ghost btn-sm" to={'/career?view=evaluate&version=' + r.id}>
+                  Compare jobs
+                </Link>
                 <button className="btn btn-ghost btn-sm" onClick={() => action('file')}>
                   Download
                 </button>
@@ -146,6 +166,7 @@ export function Resumes({ data, run, demo }) {
                   </button>
                 )}
               </div>
+              {preview?.id === r.id && <pre className="cr-preview">{preview.text}</pre>}
             </article>
           );
         })}
@@ -174,7 +195,9 @@ function versions(resumes) {
     </option>
   ));
 }
-export function Editor({ app, data, run, demo, go }) {
+export function Editor({ app, data, run, demo, go, source }) {
+  const [origin, setOrigin] = useState(null);
+  const [reviewed, confirm] = useState(false);
   const { resumes } = data;
   const [job, setJob] = useState(app?.job || {});
   const [selected, select] = useState(
@@ -221,24 +244,52 @@ export function Editor({ app, data, run, demo, go }) {
         show(await call('analyze', payload));
         return 'Analysis ready. Review the results below.';
       }
-      const result = await call('save', { ...payload, app_id: app?.id });
+      if (origin && !reviewed) throw Error('Review and confirm the extracted information before saving.');
+      const result = await call('save', {
+        ...payload,
+        app_id: app?.id,
+        ...(origin ? { origin: { ...origin, confirmed: reviewed } } : {}),
+      });
       go(detail(result.id));
       return result.warning ? 'Application saved. ' + result.warning : 'Application saved.';
     });
   }
   return (
     <div className="cr-stack">
-      {!app && <JobImport fill={(draft) => updateJob({ ...draft, notes: job.notes || '' })} />}
+      {!app && (
+        <JobImport
+          initial={source}
+          fill={(draft, provenance) => {
+            setOrigin(provenance);
+            confirm(false);
+            updateJob({ ...draft, notes: job.notes || '' });
+          }}
+        />
+      )}
       <div className="cr-grid cr-editor">
         <form id="career-editor" onSubmit={submit} className="card cr-stack">
-          <h2>{app ? 'Edit application' : 'New application'}</h2>
+          <h2>{app ? 'Edit application' : origin ? 'Review job details' : 'New application'}</h2>
+          {origin && <Source origin={origin} />}
+          {app && <Source origin={app.origin} date={app.created_at} />}
+          {origin && (
+            <p>
+              Blank fields were not detected. Check the original and correct any missing or inaccurate
+              details. Only fields marked * are required.
+            </p>
+          )}
           {demo && (
             <button
               type="button"
               className="btn btn-ghost"
               onClick={() => {
+                setOrigin({
+                  source: 'Demo sample',
+                  state: 'Text',
+                  original:
+                    'Example Studio · Frontend intern\nBuild an accessible React dashboard. Use JavaScript, TypeScript, CSS and REST APIs. Test with Playwright. Work with the design team.',
+                });
+                confirm(true);
                 updateJob({
-                  ...job,
                   company: 'Example Studio',
                   title: 'Frontend intern',
                   description:
@@ -255,6 +306,7 @@ export function Editor({ app, data, run, demo, go }) {
               const required = ['company', 'title', 'description'].includes(key);
               const props = {
                 value: job[key] || '',
+                placeholder: origin && !job[key] ? 'Not detected' : undefined,
                 required,
                 onChange: (e) => {
                   updateJob({ ...job, [key]: e.target.value });
@@ -273,6 +325,43 @@ export function Editor({ app, data, run, demo, go }) {
               );
             })}
           </div>
+          <details className="cr-extra">
+            <summary>
+              Role, process & contact details · {Object.keys(extraFields).filter((k) => job[k]).length}{' '}
+              filled
+            </summary>
+            <div className="cr-fields">
+              {Object.entries(extraFields).map(([key, label]) => {
+                const props = {
+                  value: job[key] || '',
+                  placeholder: origin ? 'Not detected' : 'Optional',
+                  onChange: (e) => updateJob({ ...job, [key]: e.target.value }),
+                };
+                const long = ['preferred', 'process', 'duties', 'contactNotes', 'assessment'].includes(
+                  key,
+                );
+                return (
+                  <label key={key} className={long ? 'wide' : ''}>
+                    {label}
+                    {long ? (
+                      <textarea rows={3} {...props} />
+                    ) : (
+                      <input
+                        type={key === 'emailLink' ? 'url' : key === 'email' ? 'email' : 'text'}
+                        {...props}
+                      />
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+          </details>
+          {origin && origin.source !== 'Demo sample' && (
+            <label className="cr-check">
+              <input type="checkbox" checked={reviewed} onChange={(e) => confirm(e.target.checked)} />I
+              reviewed the job details and original text that will be saved.
+            </label>
+          )}
           <label>
             Selected resume *
             <select
@@ -386,7 +475,12 @@ export function Editor({ app, data, run, demo, go }) {
             </div>
           )}
           {preview?.results.map((r) => (
-            <Result key={r.resume_id} result={r.result} name={name(r.resume_id)} />
+            <Result
+              key={r.resume_id}
+              result={r.result}
+              name={name(r.resume_id)}
+              posting={job.description}
+            />
           ))}
         </aside>
       </div>
@@ -479,6 +573,9 @@ export function Details({ data, app, run }) {
   const name = (id) => data.resumes.find((r) => r.id === id)?.name;
   const history = data.analyses.filter((a) => a.app_id === app.id);
   const [status, setStatus] = useState(app.status);
+  const [reason, setReason] = useState('');
+  const [proof, setProof] = useState('');
+  const [eventDate, setEventDate] = useState('');
   const [choice, setChoice] = useState('');
   const alternate = history.find((h) => h.id === choice);
   const same = alternate && sameJob(alternate.snapshot, j);
@@ -497,6 +594,11 @@ export function Details({ data, app, run }) {
         <div className="cr-stack">
           <section className="card cr-stack">
             <h2>Application progress</h2>
+            <p>
+              {name(app.resume_id)} · Updated {dayLabel(app.updated_at || app.created_at)} · Applied{' '}
+              {dayLabel(app.applied_on)}
+            </p>
+            <Source origin={app.origin} date={app.created_at} />
             <label>
               Status
               <select value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -505,12 +607,44 @@ export function Details({ data, app, run }) {
                 ))}
               </select>
             </label>
+            <label>
+              {status === 'Applied' ? 'Application date' : 'Outcome date'} (optional)
+              <input type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
+            </label>
+            <label>
+              Outcome notes
+              <textarea
+                rows={2}
+                maxLength={2000}
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </label>
+            <label>
+              Proof link (optional)
+              <input type="url" value={proof} onChange={(e) => setProof(e.target.value)} />
+            </label>
             <button
               className="btn btn-secondary"
               disabled={status === app.status}
               onClick={() =>
                 run(async (call) => {
-                  await call('status', { app_id: app.id, status });
+                  if (
+                    finalStages.includes(status) &&
+                    !window.confirm('Confirm ' + status + ' for ' + j.company + '?')
+                  )
+                    return;
+                  await call('status', {
+                    app_id: app.id,
+                    status,
+                    reason,
+                    proof,
+                    date: eventDate,
+                    confirmed: true,
+                  });
+                  setEventDate('');
+                  setReason('');
+                  setProof('');
                   return 'Status updated.';
                 })
               }
@@ -521,12 +655,19 @@ export function Details({ data, app, run }) {
               {app.events.map((e) => (
                 <li key={e.id}>
                   <strong>{e.status}</strong> · {new Date(e.created_at).toLocaleString('en-IN')}
+                  {e.details?.date && <p>Effective {dayLabel(e.details.date)}</p>}
+                  {e.details?.reason && <p>{e.details.reason}</p>}
+                  {e.details?.proof && (
+                    <a href={e.details.proof} target="_blank" rel="noreferrer">
+                      View proof
+                    </a>
+                  )}
                 </li>
               ))}
             </ol>
             <details>
               <summary>Job description & private notes</summary>
-              {fields.slice(2).map(
+              {[...fields.slice(2), ...Object.entries(extraFields)].map(
                 ([key, label, type]) =>
                   j[key] && (
                     <div key={key} className="cr-item">
@@ -543,6 +684,7 @@ export function Details({ data, app, run }) {
               )}
             </details>
           </section>
+          <Activity app={app} data={data} run={run} />
           <Interviews app={app} run={run} rounds={data.interviews.filter((i) => i.app_id === app.id)} />
         </div>
         <div className="cr-stack">
@@ -580,6 +722,7 @@ export function Details({ data, app, run }) {
           )}
           {alternate || app.analysis ? (
             <Result
+              posting={alternate?.snapshot.description || j.description}
               name={name(alternate?.resume_id || app.resume_id)}
               result={alternate?.result || app.analysis}
             />

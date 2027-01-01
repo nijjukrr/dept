@@ -139,6 +139,22 @@ export function importJob(raw, remote = {}) {
       source.title ||
       at?.[1] ||
       titleLine,
+    category: field('(?:job )?category|domain|job function'),
+    mode:
+      field('work mode|work arrangement|workplace type') ||
+      text.match(/\b(?:remote|hybrid|on[- ]?site|work from home)\b/i)?.[0],
+    soft: field('soft skills|interpersonal skills'),
+    experience:
+      field('(?:work )?experience(?: required)?|years of experience') ||
+      text.match(/\b\d{1,2}(?:\s*[-–]\s*\d{1,2})?\+? years? (?:of )?experience\b/i)?.[0],
+    education: field('education(?: requirements)?|educational qualification|degree'),
+    duties: field('(?:key )?responsibilities|duties|what you.ll do'),
+    preferred: field('preferred qualifications|nice to have|preferred skills'),
+    assessment: field('assessment(?: process)?|test details|online assessment'),
+    process: field('interview(?: process| rounds| details)?|selection process'),
+    contact: field('recruiter|contact(?: person)?|hr contact'),
+    email: text.match(/[\w.%+-]+@[\w.-]+\.[a-z]{2,}/i)?.[0],
+    subject: field('(?:email )?subject'),
     link,
     website: field('(?:company )?website'),
     location: field('(?:job |work )?location|city') || remote.location,

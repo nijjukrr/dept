@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { Plus, ScanText, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import client from '../api/client';
 import { Reports, Gaps, detail, dayLabel, pct } from './Reports';
 import { Editor, Details, Resumes } from './Editor';
-import GmailUpdates from './GmailUpdates';
+import Evaluate from './Evaluate';
+import { sources } from '../../../backend/career/service.mjs';
 import './career.css';
 
 const request = async (op, payload = {}) => (await client.post('/career/' + op, payload)).data;
@@ -31,7 +32,7 @@ function Applications({ data }) {
           <table>
             <thead>
               <tr>
-                {['Company & role', 'Status', 'Deadline', 'Resume', 'ATS estimate'].map((c) => (
+                {['Company & role', 'Status', 'Deadline', 'Resume', 'Compatibility'].map((c) => (
                   <th key={c}>{c}</th>
                 ))}
               </tr>
@@ -68,6 +69,7 @@ export default function Career() {
   const demo = !!sessionStorage.getItem('SIET_demo_role');
   const [params] = useSearchParams();
   const go = useNavigate();
+  const dialog = useRef(null);
   const view = staff ? 'overview' : params.get('view') || 'overview';
   const [data, setData] = useState(null);
   const [notice, setNotice] = useState('');
@@ -78,8 +80,9 @@ export default function Career() {
   }, [error]);
   const [busy, setBusy] = useState(false);
   const [retry, setRetry] = useState(0);
-  const op = staff ? 'placement' : 'list';
+  const op = 'list';
   useEffect(() => {
+    if (staff) return;
     let current = true;
     request(op)
       .then((next) => {
@@ -91,7 +94,7 @@ export default function Career() {
     return () => {
       current = false;
     };
-  }, [op, retry]);
+  }, [op, retry, staff]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [view]);
@@ -104,7 +107,7 @@ export default function Career() {
     try {
       let refresh = false;
       const text = await fn((action, payload) => {
-        if (!['analyze', 'file'].includes(action)) refresh = true;
+        if (!['analyze', 'file', 'preview'].includes(action)) refresh = true;
         return request(action, payload);
       });
       if (refresh) setData(await request(op));
@@ -115,38 +118,75 @@ export default function Career() {
       setBusy(false);
     }
   }
-  const props = { data, demo, run, app, go };
+  const props = { data, demo, run, app, go, source: params.get('source') };
+  if (staff)
+    return (
+      <main className="page-content career">
+        <div className="container card">
+          <h1>Private student workspace</h1>
+          <p>Only the student who owns these records can open them.</p>
+          <Link to="/">Return home</Link>
+        </div>
+      </main>
+    );
   return (
     <main className="page-content career">
       <div className="container cr-stack">
-        <header className="between">
+        <header className="between cr-heading">
           <div>
-            <p className="kicker">{staff ? 'Placement overview' : 'Career workspace'}</p>
-            <h1 className="section-title">
-              {staff ? 'Placement analytics' : 'Career Application Tracker'}
-            </h1>
+            <p className="kicker">Student workspace</p>
+            <h1 className="section-title">Personal Career Assistant</h1>
+            <h2>Career Application Tracker</h2>
           </div>
-          {!staff && view !== 'new' && (
-            <Link
-              className="btn btn-primary"
-              onClick={() => {
-                setNotice('');
-                setError('');
-              }}
-              to="/career?view=new"
-            >
-              <Plus size={16} />
-              Add application
-            </Link>
+          {view !== 'new' && (
+            <div className="cr-actions">
+              <Link
+                className="btn btn-secondary"
+                onClick={() => {
+                  setNotice('');
+                  setError('');
+                }}
+                to="/career?view=new"
+              >
+                <Plus size={16} />
+                Add application
+              </Link>
+              <button className="btn btn-primary" onClick={() => dialog.current.showModal()}>
+                <ScanText size={17} />
+                Smart Job Import
+              </button>
+            </div>
           )}
         </header>
-        {staff && (
+        <dialog className="cr-dialog" aria-labelledby="choose-source" ref={dialog}>
+          <div className="between">
+            <h2 id="choose-source">Where did you find this job?</h2>
+            <button className="btn btn-ghost" aria-label="Close" onClick={() => dialog.current.close()}>
+              <X size={17} />
+            </button>
+          </div>
           <p>
-            Aggregate results for{' '}
-            {user.role === 'admin' || user.is_hod ? 'the department' : 'your assigned class and batch'}.
-            Resumes and interview notes are private.
+            Paste a message, read a document or start with a link. You’ll review the fields before saving.
           </p>
-        )}
+          <div className="cr-sources">
+            {sources
+              .filter((v) => v !== 'Demo sample')
+              .map((v) => (
+                <button
+                  className="btn btn-secondary"
+                  key={v}
+                  onClick={() => {
+                    dialog.current.close();
+                    setNotice('');
+                    setError('');
+                    go('/career?view=new&source=' + encodeURIComponent(v));
+                  }}
+                >
+                  {v}
+                </button>
+              ))}
+          </div>
+        </dialog>
         {demo && (
           <p className="cr-demo">
             Demo · Use fictional documents only. Data stays in this browser tab and clears when you close
@@ -159,7 +199,8 @@ export default function Career() {
               overview: 'Dashboard',
               applications: 'Applications',
               resumes: 'Resumes',
-              gmail: 'Gmail updates',
+              evaluate: 'Compare resumes',
+              analytics: 'Analytics',
               gaps: 'Skill gaps',
             }).map(([key, label]) => {
               const active = (['details', 'edit', 'new'].includes(view) ? 'applications' : view) === key;
@@ -205,13 +246,15 @@ export default function Career() {
         {data && (
           <fieldset disabled={busy} className="cr-body" aria-label="Career records">
             {view === 'overview' ? (
-              <Reports data={data} staff={staff} />
+              <Reports data={data} />
             ) : view === 'applications' ? (
               <Applications data={data} />
             ) : view === 'resumes' ? (
               <Resumes {...props} />
-            ) : view === 'gmail' ? (
-              <GmailUpdates {...props} />
+            ) : view === 'evaluate' ? (
+              <Evaluate {...props} />
+            ) : view === 'analytics' ? (
+              <Reports data={data} analytics />
             ) : view === 'gaps' ? (
               <Gaps stats={data.stats} />
             ) : view === 'new' || (view === 'edit' && app) ? (

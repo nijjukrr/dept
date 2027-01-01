@@ -32,32 +32,45 @@ export async function demoCareer(config) {
     interviews: [],
   };
   const { applications, resumes, analyses, events, interviews } = data;
+  const activity = (data.activity ??= []);
+  function record(app_id, kind, details) {
+    activity.unshift({ ...row(), app_id, kind, details });
+  }
   const rpc = async (args) => {
     const { op, app_id, resume_id, job, status, details, round_id } = args;
     if (op === 'list')
       return {
         ...data,
-        resumes: resumes.map(({ id, name, filename, mime, is_default, created_at }) => ({
+        resumes: resumes.map(({ id, name, target, filename, mime, is_default, created_at }) => ({
           id,
           name,
+          target,
           filename,
           mime,
           is_default,
           created_at,
         })),
       };
-    if (op === 'placement')
-      return applications.map((a) => ({
-        ...a,
-        events: events.filter((e) => e.app_id === a.id),
-        rounds: interviews.filter((i) => i.app_id === a.id && i.details.result !== 'Cancelled').length,
-        analysis: analyses.find(
-          (x) => x.app_id === a.id && x.resume_id === a.resume_id && sameJob(x.snapshot, a.job),
-        )?.result,
-      }));
     const r = resumes.find((v) => v.id === resume_id);
     if (resume_id) check(r, 'Version unavailable.');
     if (op === 'text' || op === 'file') return r;
+    if (op === 'evaluate')
+      return {
+        extracted: r.extracted,
+        jobs: applications
+          .filter((a) => args.ids.includes(a.id))
+          .map((a) => ({ ...a, source: a.origin?.source })),
+      };
+    if (op === 'record') {
+      for (const x of args.results)
+        if (
+          !analyses.some(
+            (a) => a.app_id === x.app_id && a.resume_id === resume_id && sameJob(a.snapshot, x.snapshot),
+          )
+        )
+          analyses.unshift({ ...row(), ...x, resume_id, model_version: 'overlap-v1' });
+      return {};
+    }
     if (op === 'upload') {
       check(
         !resumes.some((v) => v.name.toLowerCase() === args.name.toLowerCase()),
@@ -92,10 +105,12 @@ export async function demoCareer(config) {
         'This company and role are already tracked.',
       );
       if (!a) {
-        a = { ...row(), status: 'Saved' };
+        a = { ...row(), status: 'Saved', origin: args.origin };
         applications.unshift(a);
         events.push({ ...row(), app_id: a.id, status: a.status });
       }
+      if (a.job && (JSON.stringify(a.job) !== JSON.stringify(job) || a.resume_id !== resume_id))
+        record(a.id, 'Application edited', { previous: a.job, resume: a.resume_id });
       Object.assign(a, { job, resume_id });
       for (const result of args.results)
         if (
@@ -103,25 +118,40 @@ export async function demoCareer(config) {
             (x) => x.app_id === a.id && x.resume_id === result.resume_id && sameJob(x.snapshot, job),
           )
         ) {
-          analyses.unshift({ ...row(), app_id: a.id, snapshot: args.snapshot, ...result });
+          analyses.unshift({
+            ...row(),
+            model_version: 'overlap-v1',
+            app_id: a.id,
+            snapshot: args.snapshot,
+            ...result,
+          });
         }
+    }
+    if (a) a.updated_at = new Date().toISOString();
+    if (op === 'reminders') {
+      record(app_id, 'Reminders updated', args.reminders);
+      a.reminders = args.reminders;
     }
     if (op === 'status' && a.status !== status) {
       a.status = status;
-      events.push({ ...row(), app_id, status });
+      events.push({ ...row(), app_id, status, details });
     }
     if (op === 'interview') {
       if (round_id) {
         const item = interviews.find((i) => i.id === round_id && i.app_id === app_id);
         check(item, 'Interview unavailable.');
+        record(app_id, 'Round edited', { previous: item.details, round: details });
         item.details = details;
-      } else interviews.push({ ...row(), app_id, details });
+      } else {
+        record(app_id, 'Round added', { round: details });
+        interviews.push({ ...row(), app_id, details });
+      }
     }
     return { id: a?.id };
   };
   const op = config.url.split('/').pop();
   const result = await career(op, JSON.parse(config.data), role !== 'student', rpc, parsePdf);
-  if (!['list', 'file', 'placement', 'analyze'].includes(op)) {
+  if (!['list', 'file', 'preview', 'analyze'].includes(op)) {
     try {
       sessionStorage.setItem(key, JSON.stringify(data));
     } catch {

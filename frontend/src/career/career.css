@@ -257,12 +257,148 @@
 }
 .career .cr-import {
   display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.25fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.25fr);
   gap: var(--gap);
-  background: linear-gradient(110deg, color-mix(in srgb, var(--brand) 6%, var(--surface)), var(--surface));
+  background: linear-gradient(
+    110deg,
+    color-mix(in srgb, var(--brand) 6%, var(--surface)),
+    var(--surface)
+  );
 }
 .career .cr-import h2 svg {
   color: var(--brand);
+}
+.career .cr-heading h2 {
+  margin: 5px 0 0;
+  color: var(--secondary);
+  font-size: 1rem;
+  font-weight: 500;
+}
+.career .cr-heading h1 {
+  font-size: clamp(1.65rem, 3vw, 2.55rem);
+  letter-spacing: -0.04em;
+  line-height: 1.12;
+}
+.career .cr-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(540px, 92vw);
+  max-height: 86dvh;
+  padding: clamp(16px, 3vw, 30px);
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--edge);
+}
+.career .cr-dialog::backdrop {
+  background: rgb(8 10 15 / 48%);
+  backdrop-filter: blur(5px);
+}
+.career .cr-sources {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+}
+.career .cr-import label,
+.career .cr-extra summary {
+  margin-block: 12px;
+}
+.career .cr-picks {
+  max-height: 260px;
+  margin: 14px 0;
+  overflow-y: auto;
+  padding: 5px;
+}
+.career label.cr-check {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  gap: 10px;
+  border: 1px solid var(--line);
+  margin: 4px 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.career label.cr-check:has(:checked) {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--brand) 40%, var(--line));
+}
+.career .cr-check input {
+  appearance: auto;
+  margin: 0;
+  padding: 0;
+  min-height: 17px;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: var(--brand);
+}
+.career .cr-origin pre,
+.career .cr-preview {
+  white-space: pre-wrap;
+  font: inherit;
+  font-size: 0.875rem;
+  max-height: 340px;
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--subtle);
+  border-radius: 10px;
+}
+.career .cr-summary {
+  padding: 16px;
+  background: var(--subtle);
+  border-radius: 12px;
+  border-left: 3px solid var(--jade);
+}
+.career .cr-ring {
+  flex: none;
+  width: 92px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: conic-gradient(var(--brand) var(--match), var(--line) 0);
+}
+.career .cr-ring span {
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  width: 78px;
+  height: 78px;
+  font-size: 1.42rem;
+  background: var(--surface);
+}
+.career .cr-evidence > div {
+  margin-top: 12px;
+  font-size: 0.92rem;
+  line-height: 1.85;
+  white-space: pre-wrap;
+  max-height: 360px;
+  overflow-y: auto;
+}
+.career .cr-evidence mark {
+  color: var(--ink);
+  background: color-mix(in srgb, var(--brand) 19%, var(--surface));
+  border-bottom: 2px dashed var(--brand);
+}
+.career .cr-evidence mark.cr-hit {
+  background: color-mix(in srgb, var(--jade) 18%, var(--surface));
+  border-bottom: 2px solid var(--jade);
+}
+.career .cr-highlight {
+  background: radial-gradient(ellipse at right top, var(--accent-soft), transparent 70%), var(--surface);
+}
+.career .cr-factor .cr-track {
+  margin-bottom: 8px;
+}
+.career .cr-picks .cr-pill {
+  margin-left: auto;
+}
+.career .cr-tags span.gap {
+  color: var(--brand);
+  background: var(--accent-soft);
 }
 .career .cr-import .cr-message {
   margin-top: 12px;

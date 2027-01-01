@@ -1,9 +1,7 @@
 import { test, expect } from '@playwright/test';
 test.use({ actionTimeout: 12000 });
 
-test('career tracker compares versions, saves history and exposes only aggregates to staff', async ({
-  page,
-}) => {
+test('career tracker compares versions, saves history and denies staff access', async ({ page }) => {
   const button = (name) => page.getByRole('button', { name, exact: true }).first();
   const link = (name) => page.getByRole('link', { name, exact: true }).first();
   const traffic = [];
@@ -29,7 +27,7 @@ test('career tracker compares versions, saves history and exposes only aggregate
   await page.getByLabel('Compare against').selectOption({ label: 'Web portfolio' });
   await button('Analyze match').click();
   await expect(page.getByText(/Relevance improved/)).toBeVisible();
-  await expect(page.getByText('Internal ATS estimate', { exact: true })).toHaveCount(2);
+  await expect(page.getByText('Internal resume compatibility estimate', { exact: true })).toHaveCount(2);
   await button('Save with Web portfolio').click();
   await expect(page.locator('.cr-score')).not.toHaveText('0%');
   await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('Applied');
@@ -52,8 +50,10 @@ test('career tracker compares versions, saves history and exposes only aggregate
   for (const role of ['Advisor', 'HOD']) {
     await button('Logout').click();
     await button(role + ' demo').click();
-    await link('Placement analytics').click();
-    await expect(page.getByText('Example Studio', { exact: true })).toBeVisible();
+    await expect(link('Placement analytics')).toHaveCount(0);
+    await page.goto('/career');
+    await expect(page.getByText('Private student workspace')).toBeVisible();
+    await expect(page.locator('.career')).not.toContainText('Example Studio');
     await expect(page.locator('.career')).not.toContainText(
       /Private feedback|Student only memo|Data portfolio/,
     );
@@ -80,7 +80,7 @@ test('career tracker accessible upload errors, keyboard and responsive layout', 
   });
   await page.getByRole('button', { name: 'Upload version' }).click();
   await expect(page.getByRole('alert')).toContainText('PDF');
-  for (const view of ['resumes', 'new', 'overview', 'gaps']) {
+  for (const view of ['resumes', 'new', 'overview', 'gaps', 'evaluate', 'analytics']) {
     await page.goto('/career?view=' + view);
     await expect(page.locator('.cr-body')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThan(2);

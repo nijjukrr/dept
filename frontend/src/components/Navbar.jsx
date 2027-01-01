@@ -108,7 +108,6 @@ export default function Navbar() {
       ...showPlacementPrep?[['/placement-prep','Placement prep',Target]]:[]
     ]:[
       ['/students','Students',Users,'directory'],
-      ...head||user.advising_class&&user.advising_batch?[['/career','Placement analytics',Briefcase,'career applications']]:[],
       ['/admin',head?'Department':'My class',BookOpen,'dashboard administration'],
       ...head?[['/admin?tab=faculty','Teachers',UserRoundCog,'manage faculty']]:[
         ['/admin?tab=approvals','Approvals',ClipboardList,'achievements'],
