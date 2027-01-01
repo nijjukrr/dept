@@ -102,11 +102,13 @@ export default function Navbar() {
   const extras=[
     ...student?[
       ['/updates','Opportunities',Briefcase,'internships jobs updates hackathons'],
+      ['/career','Career tracker',FileSpreadsheet,'resume applications interview ATS'],
       ['/platforms','Coding profiles',Code2,'platforms LeetCode'],
       ['/teams','Teams',UsersRound],
       ...showPlacementPrep?[['/placement-prep','Placement prep',Target]]:[]
     ]:[
       ['/students','Students',Users,'directory'],
+      ...head||user.advising_class&&user.advising_batch?[['/career','Placement analytics',Briefcase,'career applications']]:[],
       ['/admin',head?'Department':'My class',BookOpen,'dashboard administration'],
       ...head?[['/admin?tab=faculty','Teachers',UserRoundCog,'manage faculty']]:[
         ['/admin?tab=approvals','Approvals',ClipboardList,'achievements'],

@@ -9,6 +9,8 @@
     "seed": "node ../MOVE/seed.js",
     "test": "node tests/portal.test.js && node tests/academics.test.js && node tests/placementPrep.test.js && node tests/platform.test.js",
     "test:attendance": "node --test tests/attendance.test.mjs && node tests/attendance-integration.js",
+    "test:career": "node --test tests/career.test.mjs && node tests/career-integration.js",
+    "evaluate:career": "node tests/career-evaluation.mjs",
     "test:academics": "node tests/academics.test.js",
     "test:platforms:live": "node scripts/liveSmokeTest.js"
   },

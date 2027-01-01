@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import client from '../api/client';
 import LiveFeedCard from '../components/LiveFeedCard';
 import CustomSelect from '../components/CustomSelect';
@@ -168,6 +169,7 @@ export default function Updates() {
           </h1>
           <p className="section-subtitle">
             <span className="badge badge-green">● Live</span>
+            <Link to="/career" className="btn btn-secondary btn-sm" style={{marginLeft:10}}>Career Application Tracker</Link>
             <span className="badge badge-blue" style={{ marginLeft: 6 }}>🎓 Student Portal Exclusive</span>
           </p>
         </div>

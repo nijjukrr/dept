@@ -1,0 +1,273 @@
+.career {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.career .cr-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  align-content: start;
+}
+.career .cr-body {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.career .card {
+  padding: clamp(16px, 2vw, 28px);
+}
+.career .between,
+.career .tab-bar,
+.career .cr-actions {
+  flex-wrap: wrap;
+}
+.career .tab-item,
+.career a.btn,
+.career .cr-dates a {
+  text-decoration: none;
+}
+.career .cr-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.career .cr-grid,
+.career .cr-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+  align-items: start;
+}
+.career .cr-editor {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+}
+.career .wide {
+  grid-column: 1/-1;
+}
+.career h1 {
+  margin: 6px 0 0;
+}
+.career h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 1.16rem;
+  margin: 0 0 0.45rem;
+}
+.career h3 {
+  font-size: 1rem;
+  margin: 0 0 6px;
+}
+.career p,
+.career small,
+.career time,
+.cr-metrics span {
+  color: var(--secondary);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  margin: 0;
+}
+.career .kicker {
+  font-size: 0.7rem;
+  color: var(--brand);
+}
+.career label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+.career :is(input, textarea, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: 10px;
+  padding: 11px;
+  font-size: 0.94rem;
+  font-weight: 400;
+}
+.career input[type='file']::file-selector-button {
+  background: var(--subtle);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  padding: 7px;
+  margin-right: 8px;
+}
+.career textarea {
+  resize: vertical;
+  min-height: 84px;
+}
+.career :focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+.career .cr-demo,
+.career .cr-message {
+  background: var(--subtle);
+  color: var(--ink);
+  border-left: 3px solid var(--brand);
+  border-radius: 6px;
+  padding: 10px 15px;
+}
+.career .cr-message {
+  scroll-margin-top: 100px;
+  box-shadow: var(--lift);
+  border-color: var(--jade);
+}
+.career [role='alert'] {
+  border-color: var(--brand);
+}
+.career .cr-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+  gap: 1px;
+}
+.cr-metrics div {
+  display: grid;
+  padding: clamp(12px, 2vw, 26px);
+  gap: 6px;
+  outline: 1px solid var(--line);
+}
+.cr-metrics strong,
+.cr-score {
+  font-size: clamp(1.5rem, 2.5vw, 2rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+}
+.cr-metrics div:first-child,
+.career .cr-pill,
+.career .cr-tags span {
+  background: var(--accent-soft);
+  color: var(--brand);
+}
+.career .cr-start {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding-block: 54px;
+  text-align: center;
+}
+.career .cr-start svg,
+.cr-score {
+  color: var(--brand);
+}
+.career .cr-start .btn svg {
+  color: inherit;
+}
+.career .cr-highlight h3 {
+  font-size: 1.45rem;
+  color: var(--jade);
+  margin: 18px 0;
+}
+.career .cr-chart ol {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 300px;
+  overflow: auto;
+}
+.cr-chart li {
+  margin-top: 15px;
+  font-size: 0.875rem;
+}
+.cr-track {
+  background: var(--subtle);
+  height: 7px;
+  border-radius: 8px;
+  margin-top: 6px;
+}
+.cr-track i {
+  height: 100%;
+  background: var(--brand);
+  display: block;
+  border-radius: 8px;
+}
+.cr-chart:nth-child(even) .cr-track i {
+  background: var(--jade);
+}
+.cr-scroll {
+  overflow: auto;
+}
+.career table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.career th,
+.career td {
+  min-width: 100px;
+  padding: 12px 9px;
+  border-bottom: 1px solid var(--line);
+}
+.career td:first-child {
+  min-width: 185px;
+}
+.career a:not(.btn, .tab-item) {
+  color: var(--blue);
+}
+.career summary {
+  cursor: pointer;
+  font-weight: 650;
+  margin-block: 12px;
+}
+.career .cr-item,
+.career .cr-dates a,
+.career .cr-factor {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 12px;
+}
+.career .cr-actions,
+.career .cr-item p {
+  margin-top: 8px;
+}
+.career .cr-history {
+  padding-left: 20px;
+  font-size: 0.88rem;
+  line-height: 1.9;
+}
+.career .cr-tags span,
+.career .cr-pill {
+  display: inline-block;
+  font-size: 0.82rem;
+  padding: 5px 9px;
+  margin: 3px 5px 0 0;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.career .cr-tags span:not(.gap) {
+  color: var(--ink);
+  background: var(--subtle);
+}
+.career .cr-tags span.hit {
+  color: var(--jade);
+  background: color-mix(in srgb, var(--jade) 9%, var(--surface));
+}
+@media (max-width: 960px) {
+  .career .cr-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .career .cr-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 540px) {
+  .career .cr-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .career .btn {
+    white-space: normal;
+  }
+}

@@ -19,6 +19,10 @@ client.interceptors.request.use((config) => {
     }
     config.adapter = async () => {
       const path = String(config.url || '');
+      if(path.startsWith('/career/')){
+        const {demoCareer}=await import('./demoCareer');
+        return {data:await demoCareer(config),status:200,headers:{},config};
+      }
       if(path.startsWith('/attendance/')){
         const {demoAttendance}=await import('./demoAttendance');
         return {data:await demoAttendance(config),status:200,headers:{},config};
