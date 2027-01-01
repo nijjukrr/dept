@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import JobImport from './JobImport';
 import { Link } from 'react-router-dom';
 import { Comparison, Result, dayLabel, detail, pct } from './Reports';
 import { compare } from '../../../backend/career/match.mjs';
@@ -176,9 +177,17 @@ function versions(resumes) {
 export function Editor({ app, data, run, demo, go }) {
   const { resumes } = data;
   const [job, setJob] = useState(app?.job || {});
-  const [selected, select] = useState(app?.resume_id || resumes.find((r) => r.is_default)?.id || '');
+  const [selected, select] = useState(
+    app?.resume_id || resumes.find((r) => r.is_default)?.id || resumes[0]?.id || '',
+  );
   const [other, setOther] = useState('');
   const [preview, show] = useState(null);
+  const [ranking, setRanking] = useState([]);
+  function updateJob(next) {
+    setJob(next);
+    setRanking([]);
+    show(null);
+  }
   const results = useRef(null);
   useEffect(() => {
     if (preview) results.current?.focus();
@@ -188,9 +197,26 @@ export function Editor({ app, data, run, demo, go }) {
     e.preventDefault();
     const action = e.nativeEvent.submitter?.value;
     run(async (call) => {
-      const payload = action === 'use-other'
-        ? { job, resume_id: other, compare_id: selected }
-        : { job, resume_id: selected, ...(other ? { compare_id: other } : {}) };
+      if (action === 'rank') {
+        const ranked = [];
+        for (let i = 0; i < resumes.length; i += 2) {
+          const pair = await call('analyze', {
+            job,
+            resume_id: resumes[i].id,
+            ...(resumes[i + 1] ? { compare_id: resumes[i + 1].id } : {}),
+          });
+          ranked.push(
+            ...pair.results.map(({ resume_id, result }) => ({ id: resume_id, score: result.score })),
+          );
+        }
+        setRanking(ranked.sort((a, b) => b.score - a.score));
+        show(null);
+        return 'Resume estimates ready. Choose a version before saving.';
+      }
+      const payload =
+        action === 'use-other'
+          ? { job, resume_id: other, compare_id: selected }
+          : { job, resume_id: selected, ...(other ? { compare_id: other } : {}) };
       if (action !== 'save' && action !== 'use-other') {
         show(await call('analyze', payload));
         return 'Analysis ready. Review the results below.';
@@ -202,6 +228,7 @@ export function Editor({ app, data, run, demo, go }) {
   }
   return (
     <div className="cr-stack">
+      {!app && <JobImport fill={(draft) => updateJob({ ...draft, notes: job.notes || '' })} />}
       <div className="cr-grid cr-editor">
         <form id="career-editor" onSubmit={submit} className="card cr-stack">
           <h2>{app ? 'Edit application' : 'New application'}</h2>
@@ -210,7 +237,7 @@ export function Editor({ app, data, run, demo, go }) {
               type="button"
               className="btn btn-ghost"
               onClick={() => {
-                setJob({
+                updateJob({
                   ...job,
                   company: 'Example Studio',
                   title: 'Frontend intern',
@@ -218,7 +245,6 @@ export function Editor({ app, data, run, demo, go }) {
                     'Build an accessible React dashboard. Use JavaScript, TypeScript, CSS and REST APIs. Test with Playwright. Work with the design team.',
                   skills: 'React, TypeScript, Accessibility',
                 });
-                show(null);
               }}
             >
               Fill sample job
@@ -231,8 +257,7 @@ export function Editor({ app, data, run, demo, go }) {
                 value: job[key] || '',
                 required,
                 onChange: (e) => {
-                  setJob({ ...job, [key]: e.target.value });
-                  show(null);
+                  updateJob({ ...job, [key]: e.target.value });
                 },
               };
               return (
@@ -259,10 +284,41 @@ export function Editor({ app, data, run, demo, go }) {
                 show(null);
               }}
             >
-              <option value="">Choose a version</option>
+              <option disabled value="">
+                Choose a version
+              </option>
               {versions(resumes)}
             </select>
           </label>
+          {resumes.length > 1 && (
+            <div>
+              <button className="btn btn-secondary" value="rank">
+                Find best resume
+              </button>
+              {ranking.map((r) => (
+                <div className="between cr-item" key={r.id}>
+                  <div>
+                    <strong>
+                      {name(r.id)} · {pct(r.score)}
+                    </strong>
+                    {r.score > 0 && r.score === ranking[0].score && <p>Closest text match</p>}
+                  </div>
+                  <button
+                    className="btn btn-ghost"
+                    type="button"
+                    disabled={selected === r.id}
+                    onClick={() => {
+                      select(r.id);
+                      setOther('');
+                      show(null);
+                    }}
+                  >
+                    {selected === r.id ? 'Selected' : 'Choose ' + name(r.id)}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           <label>
             Compare against a second version
             <select
@@ -298,6 +354,7 @@ export function Editor({ app, data, run, demo, go }) {
                 run={run}
                 demo={demo}
                 onUploaded={(id) => {
+                  setRanking([]);
                   if (!selected) select(id);
                   else setOther(id);
                   show(null);
@@ -306,13 +363,25 @@ export function Editor({ app, data, run, demo, go }) {
             </details>
           </section>
           {preview && (
-            <div className="cr-stack" ref={results} tabIndex={-1} role="region" aria-label="Match results">
+            <div
+              className="cr-stack"
+              ref={results}
+              tabIndex={-1}
+              role="region"
+              aria-label="Match results"
+            >
               {preview.comparison && (
                 <Comparison change={preview.comparison} from={name(selected)} to={name(other)} />
               )}
               <div className="cr-actions">
-                <button className="btn btn-secondary" form="career-editor" value="save">Save with {name(selected)}</button>
-                {other && <button className="btn btn-secondary" form="career-editor" value="use-other">Save with {name(other)}</button>}
+                <button className="btn btn-secondary" form="career-editor" value="save">
+                  Save with {name(selected)}
+                </button>
+                {other && (
+                  <button className="btn btn-secondary" form="career-editor" value="use-other">
+                    Save with {name(other)}
+                  </button>
+                )}
               </div>
             </div>
           )}

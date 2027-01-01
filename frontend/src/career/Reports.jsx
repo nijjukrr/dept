@@ -1,5 +1,6 @@
 import { ArrowUpRight, CalendarClock, ChartNoAxesColumn, Target } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { downloadReminder } from './calendar.mjs';
 
 export const dayLabel = (value) =>
   value
@@ -43,13 +44,13 @@ function Upcoming({ data }) {
   const items = [];
   for (const app of data.applications) {
     if (['Withdrawn', 'Offer', 'Rejected'].includes(app.status)) continue;
-    function add(date, label) {
-      if (date >= today) items.push({ date, label, id: app.id, job: app.job });
+    function add(date, label, key = 'deadline') {
+      if (date >= today) items.push({ date, label, id: app.id, job: app.job, key });
     }
     if (['Saved', 'Preparing'].includes(app.status)) add(app.job.deadline, 'Apply by');
-    for (const { details: d } of data.interviews.filter((i) => i.app_id === app.id)) {
-      if (d.result === 'Scheduled') add(d.date, d.round);
-      if (d.result !== 'Cancelled') add(d.followup, 'Follow up');
+    for (const { id, details: d } of data.interviews.filter((i) => i.app_id === app.id)) {
+      if (d.result === 'Scheduled') add(d.date, d.round, id);
+      if (d.result !== 'Cancelled') add(d.followup, 'Follow up', id + '-followup');
     }
   }
   return (
@@ -60,14 +61,29 @@ function Upcoming({ data }) {
       {!items.length && <p>No upcoming deadlines, interviews or follow-ups.</p>}
       {items
         .sort((a, b) => a.date.localeCompare(b.date))
-        .map(({ date, label, id, job }, i) => (
-          <Link to={detail(id)} className="between" key={i}>
-            <span>
-              {label} · {job.company} · {job.title}
-            </span>
-            <time>{dayLabel(date)}</time>
-          </Link>
-        ))}
+        .map((item) => {
+          const { date, label, id, job, key } = item;
+          const days = (Date.parse(date) - Date.parse(today)) / 86400000;
+          return (
+            <div className="cr-due" key={id + key}>
+              <Link to={detail(id)} className="between">
+                <span>
+                  {label} · {job.company} · {job.title}
+                </span>
+                <time dateTime={date}>
+                  {days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : dayLabel(date)}
+                </time>
+              </Link>
+              <button
+                className="btn btn-ghost"
+                onClick={() => downloadReminder(item)}
+                aria-label={'Download reminder for ' + job.company + ' ' + label}
+              >
+                Calendar (.ics)
+              </button>
+            </div>
+          );
+        })}
     </section>
   );
 }

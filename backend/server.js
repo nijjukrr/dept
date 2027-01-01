@@ -105,6 +105,7 @@ app.post('/api/public/platform-stats', require('express-rate-limit').rateLimit({
     return res.sendStatus(503);
   }
 });
+app.use('/api/public/job-import', require('./routes/publicJob').router);
 app.get('/api/public/opportunities', async (req, res, next) => {
   try {
     const { getLiveData } = require('./services/liveData');

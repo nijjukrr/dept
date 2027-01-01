@@ -255,7 +255,39 @@
   color: var(--jade);
   background: color-mix(in srgb, var(--jade) 9%, var(--surface));
 }
+.career .cr-import {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.25fr);
+  gap: var(--gap);
+  background: linear-gradient(110deg, color-mix(in srgb, var(--brand) 6%, var(--surface)), var(--surface));
+}
+.career .cr-import h2 svg {
+  color: var(--brand);
+}
+.career .cr-import .cr-message {
+  margin-top: 12px;
+  color: var(--ink);
+}
+.career .cr-import textarea {
+  min-height: 92px;
+}
+.career .cr-dates .cr-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+  padding-top: 12px;
+}
+.career .cr-due a {
+  flex: 1 1 200px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
 @media (max-width: 960px) {
+  .career .cr-import,
   .career .cr-grid {
     grid-template-columns: minmax(0, 1fr);
   }

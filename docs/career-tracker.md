@@ -11,6 +11,26 @@
 
 Demo records use session storage. Anyone with the tab can switch roles, so use only fictional files and notes. Browsers impose storage quotas and may restore a previous tab. Clear site data to remove a restored demo session.
 
+## Import a posting and choose a resume
+
+1. Open **Add application → Smart job import**. Paste a WhatsApp message, a WhatsApp share URL containing text, a LinkedIn job link or a copied posting. For a social media screenshot, paste into the text box, drop the image on the import panel or use **Screenshot or PDF**. No access to your chats or social accounts is needed.
+2. Check the text for OCR mistakes and remove personal details from forwarded messages. Images (PNG, JPEG and WebP) and PDFs up to 8 MB and eight pages are read locally. English OCR handles images and pages with little embedded text. Crop screenshots to the listing. Password-protected PDFs need an unlocked copy.
+3. Select **Fill job details**. Review company, role, description, skills, location, pay and deadline. Indian numeric dates use day/month/year. Filling again replaces the job fields and keeps private notes. Imported text is a draft until you save.
+4. With one resume selected, choose **Analyze match**. With several, use **Find best resume** for a ranked list, then choose a version. Ties are shown together. You can still compare two versions side by side. No eligibility gate or automated hiring decision is applied.
+5. Save the application. Apply through the employer separately. The dashboard shows upcoming dates. **Calendar (.ics)** exports one all-day event with a reminder for the preceding morning. Import it into your calendar and check its alert settings. Changes in the portal do not sync to a downloaded file.
+
+For a LinkedIn job URL without enough text, the browser sends only the numeric job ID to `POST /api/public/job-import`. The backend tries a fixed public LinkedIn URL and reads structured JobPosting data. It does not forward credentials or follow redirects. Private, shortened, expired and sign-in-only links may need copied text or a screenshot. Keep the URL on its own line and add the posting underneath. The local Vite proxy expects the backend on port 5000 for public lookups.
+
+## Optional Gmail tracking
+
+Open **Gmail updates**. The demo has a fictional sample and manual subject entry. It never connects to a real mailbox. College students can also use manual subject entry without configuring Google. Include the company in the sender or subject and the role if the company has several saved applications.
+
+For a live connection, enable the Gmail API in a Google Cloud project and configure the consent screen and authorized test users. Create a **Web application** OAuth client with the exact JavaScript origin for your frontend, including its port. Set `VITE_GOOGLE_CLIENT_ID` in `frontend/.env.local` and restart Vite or rebuild. Never put a client secret in this file. Review Google's [restricted scope requirements](https://developers.google.com/workspace/gmail/api/auth/scopes) before public use.
+
+Choose **Load Google sign-in → Connect Gmail** and grant access. The [browser token flow](https://developers.google.com/identity/oauth2/web/guides/use-token-model) uses `gmail.metadata`. The app checks up to 25 recent inbox messages on connection, on **Check now** and every five minutes while this view is visible. It requests sender, subject, date and ID, without bodies or attachments. The access token and headers stay in page memory. Leaving the view stops checks and discards them. **Disconnect Gmail** also requests Google permission revocation. Reconnect after expiry.
+
+Suggestions use English subject phrases and company names. Ambiguous matches, closed applications and earlier stages are skipped. The student checks the original message, then confirms or dismisses the suggestion. Confirmation sends only the application ID and chosen status to the existing tracker. Dismissals last for the current view. Use the manual status control for missed messages or corrections. There is no background mailbox service.
+
 ## Portal integration
 
 - `frontend/src/App.jsx` lazy-loads the protected `/career` workspace. Navigation and opportunity links are in `components/Navbar.jsx` and `pages/Updates.jsx`.
@@ -56,7 +76,7 @@ See [20-job evidence](career-evaluation.md). The experiment compares two deliber
 
 - In backend, `npm run test:career` runs validation and scoring tests followed by a disposable local PostgreSQL cluster using the existing test helper. Set PG_BIN to the PostgreSQL binaries if needed. Tests use the real middleware and router with a local SQL transport and fictional accounts.
 - `npm run evaluate:career -- --fetch` refreshes the public Greenhouse descriptions for the 20 IDs in `tests/career-evaluation.mjs`. This sends no resumes. Postings can change or disappear. `npm run evaluate:career` replays the local cache without networking. Full normalized inputs and per-factor records stay in ignored `backend/node_modules/.career-evaluation/results.json`. The committed report includes links and content digests instead of reproducing entire third-party descriptions.
-- In frontend, `npx playwright test tests/career.spec.js` covers the role workflow, private fields, keyboard, small screens and upload rejection. The original browser suite also needs the public opportunities feed and TIMETABLE_PDF for its scanned timetable case.
+- In frontend, run `npx playwright test tests/career.spec.js tests/career-import.spec.js` for role privacy, comparisons, reminders, email suggestions, LinkedIn fallback and real document extraction from generated fixtures. For the isolated Gmail test, set `VITE_GOOGLE_CLIENT_ID=career-test.apps.googleusercontent.com` in a test shell and run `npx playwright test tests/career-gmail.spec.js` against a fresh Vite test server. The test intercepts Google requests with fictional responses. The original browser suite also needs the public opportunities feed and TIMETABLE_PDF for its scanned timetable case.
 
 ## Reference decisions
 

@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import client from '../api/client';
 import { Reports, Gaps, detail, dayLabel, pct } from './Reports';
 import { Editor, Details, Resumes } from './Editor';
+import GmailUpdates from './GmailUpdates';
 import './career.css';
 
 const request = async (op, payload = {}) => (await client.post('/career/' + op, payload)).data;
@@ -158,6 +159,7 @@ export default function Career() {
               overview: 'Dashboard',
               applications: 'Applications',
               resumes: 'Resumes',
+              gmail: 'Gmail updates',
               gaps: 'Skill gaps',
             }).map(([key, label]) => {
               const active = (['details', 'edit', 'new'].includes(view) ? 'applications' : view) === key;
@@ -208,6 +210,8 @@ export default function Career() {
               <Applications data={data} />
             ) : view === 'resumes' ? (
               <Resumes {...props} />
+            ) : view === 'gmail' ? (
+              <GmailUpdates {...props} />
             ) : view === 'gaps' ? (
               <Gaps stats={data.stats} />
             ) : view === 'new' || (view === 'edit' && app) ? (
