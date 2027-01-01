@@ -29,8 +29,13 @@ module.exports = function careerRouter({ authMiddleware, supabase }) {
       const { id, role } = req.user;
       check(role === 'student', 'Access denied.', 403);
       const rpc = async (args) => {
-        const { data, error } = await supabase.rpc('career_action', { actor_id: id, args });
+        const { data, error } = await supabase.rpc(
+          ['studio', 'studioSave'].includes(args.op) ? 'career_studio' : 'career_action',
+          { actor_id: id, args },
+        );
         if (!error) return data;
+        if (error.message === 'Stale draft')
+          check(false, 'This draft changed in another tab. Reload before saving.', 409);
         if (error.code === '23505')
           check(
             false,

@@ -18,10 +18,7 @@ export function check(condition, message, status = 400) {
 }
 function shape(obj, keys) {
   check(
-    obj &&
-      typeof obj === 'object' &&
-      !Array.isArray(obj) &&
-      Object.keys(obj).every((k) => keys.includes(k)),
+    obj && typeof obj === 'object' && !Array.isArray(obj) && Object.keys(obj).every((k) => keys.includes(k)),
     'Unexpected request fields.',
   );
 }
@@ -183,12 +180,21 @@ export async function parseUpload(body, parsePdf) {
   const { filename, mime, content } = body;
   check(
     typeof filename === 'string' &&
-      /^[\p{L}\p{N} _()-][\p{L}\p{N} _().-]{0,99}\.(pdf|txt)$/iu.test(filename) &&
+      /^[\p{L}\p{N} _()-][\p{L}\p{N} _().-]{0,99}\.(pdf|docx|txt)$/iu.test(filename) &&
       !filename.includes('..'),
-    'Use a simple PDF or TXT filename without paths.',
+    'Use a simple PDF, DOCX or TXT filename without paths.',
   );
   const pdf = /\.pdf$/i.test(filename);
-  check(mime === (pdf ? 'application/pdf' : 'text/plain'), 'File type does not match its extension.');
+  const word = /\.docx$/i.test(filename);
+  check(
+    mime ===
+      (word
+        ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        : pdf
+          ? 'application/pdf'
+          : 'text/plain'),
+    'File type does not match its extension.',
+  );
   check(
     typeof content === 'string' &&
       content.length > 0 &&
@@ -201,7 +207,14 @@ export async function parseUpload(body, parsePdf) {
   check(raw.length <= 1048576, 'Resume must be at most 1 MB.');
   const bytes = Uint8Array.from(raw, (c) => c.charCodeAt(0));
   let extracted;
-  if (pdf) {
+  if (word) {
+    try {
+      const { docxText } = await import('./docx.mjs');
+      extracted = docxText(bytes);
+    } catch {
+      check(false, 'Use a valid, unlocked DOCX without macros or embedded files.');
+    }
+  } else if (pdf) {
     // An OpenAction destination array just sets the initial page and zoom.
     check(
       /^%PDF-\d\.\d/.test(raw) &&
@@ -295,10 +308,7 @@ function dashboard(data) {
   }
   stats.trend = Array.from(periods, ([month, scores]) => [month, mean(scores)]).sort();
   stats.versions = data.resumes
-    .map((r) => [
-      r.name,
-      mean(data.analyses.filter((x) => x.resume_id === r.id).map((x) => x.result.score)),
-    ])
+    .map((r) => [r.name, mean(data.analyses.filter((x) => x.resume_id === r.id).map((x) => x.result.score))])
     .filter(([, v]) => v !== null);
   return { ...data, applications: rows, stats };
 }
@@ -307,6 +317,57 @@ export async function career(op, body, staff, rpc, parsePdf) {
   if (op === 'list') {
     shape(body, []);
     return dashboard(await rpc({ op }));
+  }
+  if (op === 'studio' || op === 'studioSave') {
+    shape(body, op === 'studio' ? ['resume_id', 'app_id'] : ['resume_id', 'app_id', 'document', 'revision']);
+    const args = {
+      op,
+      resume_id: body.resume_id ? uuid(body.resume_id) : null,
+      app_id: body.app_id ? uuid(body.app_id) : null,
+    };
+    check(!args.app_id || args.resume_id, 'Choose a master resume.');
+    if (op === 'studioSave') {
+      const { revision, document } = body;
+      check(Number.isSafeInteger(revision) && revision >= 0 && revision < 2147483647, 'Invalid revision.');
+      check(
+        document &&
+          typeof document === 'object' &&
+          !Array.isArray(document) &&
+          new TextEncoder().encode(JSON.stringify(document)).length <= 400000,
+        'Draft too large or invalid.',
+      );
+      if (!args.resume_id) {
+        shape(document, ['provider', 'model', 'tone', 'pause', 'language', 'queue', 'letterStyle']);
+        if (document.letterStyle !== undefined) string(document.letterStyle, 'Letter instructions', 400);
+        if (document.queue) {
+          shape(document.queue, ['master', 'jobs']);
+          uuid(document.queue.master);
+          check(
+            Array.isArray(document.queue.jobs) && document.queue.jobs.length <= 20,
+            'Choose up to 20 jobs.',
+          );
+          document.queue.jobs.forEach(uuid);
+        }
+        check(
+          ['ollama', 'studio', 'llama'].includes(document.provider) &&
+            typeof document.model === 'string' &&
+            /^[\w.:/-]{1,100}$/.test(document.model) &&
+            !/cloud/i.test(document.model),
+          'Choose a local model.',
+        );
+        check(
+          ['Professional', 'Warm', 'Concise'].includes(document.tone) &&
+            Number.isInteger(document.pause) &&
+            document.pause >= 0 &&
+            document.pause <= 60 &&
+            typeof document.language === 'string' &&
+            /^[a-zA-Z ]{2,25}$/.test(document.language),
+          'Invalid writing settings.',
+        );
+      }
+      Object.assign(args, { revision, document });
+    }
+    return rpc(args);
   }
   if (op === 'preview') {
     shape(body, ['resume_id']);

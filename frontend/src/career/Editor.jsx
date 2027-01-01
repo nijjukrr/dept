@@ -10,11 +10,11 @@ import { statuses, outcomes, sameJob } from '../../../backend/career/service.mjs
 const samples = [
   [
     'Web portfolio',
-    'Skills\nJavaScript React HTML CSS TypeScript\nProjects\nA responsive React dashboard with accessibility testing and REST APIs.\nEducation\nBachelor of Computer Science',
+    'Ari Aster\nari@example.test\nSummary\nI was responsible for building a React testing dashboard for a class project.\nSkills\nJavaScript, React, HTML, CSS, TypeScript\nProjects\nDashboard | Class project | 2025\nBuilt a responsive React dashboard with accessibility testing and REST APIs.\nEducation\nExample College | Bachelor of Computer Science',
   ],
   [
     'Data portfolio',
-    'Skills\nPython SQL PostgreSQL Pandas Git\nExperience\nBuilt Python reports using analytics and SQL.\nProjects\nData science and machine learning project with Python.\nEducation\nBachelor of Computer Science',
+    'Ari Aster\nari@example.test\nSummary\nI was responsible for building Python reports using SQL for a class project.\nSkills\nPython SQL PostgreSQL Pandas Git\nExperience\nBuilt Python reports using analytics and SQL.\nProjects\nData science and machine learning project with Python.\nEducation\nBachelor of Computer Science',
   ],
 ];
 export function Upload({ run, demo, onUploaded }) {
@@ -28,7 +28,7 @@ export function Upload({ run, demo, onUploaded }) {
         run(async (call) => {
           const file = sample || form.elements.resume.files[0];
           if (!file || !file.size || file.size > 1048576)
-            throw Error('Choose a PDF or TXT resume up to 1 MB.');
+            throw Error('Choose a PDF, DOCX or TXT resume up to 1 MB.');
           const content = await new Promise((resolve, reject) => {
             const reader = new FileReader();
             reader.onload = () => resolve(reader.result.split(',')[1]);
@@ -39,7 +39,11 @@ export function Upload({ run, demo, onUploaded }) {
             name: form.elements.version.value,
             target: form.elements.targetRole.value,
             filename: file.name,
-            mime: file.type,
+            mime:
+              file.type ||
+              (/\.docx$/i.test(file.name)
+                ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                : ''),
             content,
           });
           form.reset();
@@ -59,11 +63,11 @@ export function Upload({ run, demo, onUploaded }) {
           type="file"
           name="resume"
           required={!sample}
-          accept=".pdf,.txt"
+          accept=".pdf,.docx,.txt"
           onChange={() => setSample(null)}
         />
       </label>
-      <p>Text PDF up to 6 pages or UTF-8 TXT · 1 MB maximum. DOCX and scanned resumes are unsupported.</p>
+      <p>Text PDF up to 6 pages, DOCX or UTF-8 TXT · 1 MB maximum. Scans need text extraction first.</p>
       <label>
         Target role (optional)
         <input name="targetRole" maxLength={100} placeholder="e.g. Product engineer" />
@@ -133,7 +137,8 @@ export function Resumes({ data, run, demo }) {
                 {r.name} {r.is_default && <span className="cr-pill">Default</span>}
               </h3>
               <p>
-                {r.filename} · {dayLabel(r.created_at)} {r.target && ' · ' + r.target}
+                <Link to={'/career?view=studio&version=' + r.id}>Open in studio</Link> · {r.filename} ·{' '}
+                {dayLabel(r.created_at)} {r.target && ' · ' + r.target}
               </p>
               <div className="cr-actions">
                 <button
@@ -327,8 +332,7 @@ export function Editor({ app, data, run, demo, go, source }) {
           </div>
           <details className="cr-extra">
             <summary>
-              Role, process & contact details · {Object.keys(extraFields).filter((k) => job[k]).length}{' '}
-              filled
+              Role, process & contact details · {Object.keys(extraFields).filter((k) => job[k]).length} filled
             </summary>
             <div className="cr-fields">
               {Object.entries(extraFields).map(([key, label]) => {
@@ -337,9 +341,7 @@ export function Editor({ app, data, run, demo, go, source }) {
                   placeholder: origin ? 'Not detected' : 'Optional',
                   onChange: (e) => updateJob({ ...job, [key]: e.target.value }),
                 };
-                const long = ['preferred', 'process', 'duties', 'contactNotes', 'assessment'].includes(
-                  key,
-                );
+                const long = ['preferred', 'process', 'duties', 'contactNotes', 'assessment'].includes(key);
                 return (
                   <label key={key} className={long ? 'wide' : ''}>
                     {label}
@@ -434,8 +436,8 @@ export function Editor({ app, data, run, demo, go, source }) {
           <section className="card">
             <h2>Resume versions</h2>
             <p>
-              Compare two versions on the same posting. Saving keeps both estimates and assigns the
-              selected version to this job.
+              Compare two versions on the same posting. Saving keeps both estimates and assigns the selected
+              version to this job.
             </p>
             <details open={!resumes.length || undefined}>
               <summary>Upload another version</summary>
@@ -452,13 +454,7 @@ export function Editor({ app, data, run, demo, go, source }) {
             </details>
           </section>
           {preview && (
-            <div
-              className="cr-stack"
-              ref={results}
-              tabIndex={-1}
-              role="region"
-              aria-label="Match results"
-            >
+            <div className="cr-stack" ref={results} tabIndex={-1} role="region" aria-label="Match results">
               {preview.comparison && (
                 <Comparison change={preview.comparison} from={name(selected)} to={name(other)} />
               )}
@@ -475,12 +471,7 @@ export function Editor({ app, data, run, demo, go, source }) {
             </div>
           )}
           {preview?.results.map((r) => (
-            <Result
-              key={r.resume_id}
-              result={r.result}
-              name={name(r.resume_id)}
-              posting={job.description}
-            />
+            <Result key={r.resume_id} result={r.result} name={name(r.resume_id)} posting={job.description} />
           ))}
         </aside>
       </div>
@@ -586,6 +577,9 @@ export function Details({ data, app, run }) {
           <p>{j.company}</p>
           <h2>{j.title}</h2>
         </div>
+        <Link className="btn btn-secondary" to={'/career?view=studio&id=' + app.id}>
+          Tailor resume
+        </Link>
         <Link className="btn btn-primary" to={'/career?view=edit&id=' + app.id}>
           Edit & compare
         </Link>
@@ -727,9 +721,7 @@ export function Details({ data, app, run }) {
               result={alternate?.result || app.analysis}
             />
           ) : (
-            <p role="alert">
-              Analysis unavailable. Edit the posting and retry with more specific skills.
-            </p>
+            <p role="alert">Analysis unavailable. Edit the posting and retry with more specific skills.</p>
           )}
         </div>
       </div>

@@ -10,12 +10,18 @@ isolated(async (pool) => {
   const sql = async (...args) => (await pool.query(...args)).rows;
   await sql(fs.readFileSync(require.resolve('../db/migrations/015_career.sql'), 'utf8'));
   await sql(fs.readFileSync(require.resolve('../db/migrations/016_personal_career.sql'), 'utf8'));
+  await sql(fs.readFileSync(require.resolve('../db/migrations/017_resume_studio.sql'), 'utf8'));
   for (const role of ['anon', 'authenticated', 'service_role']) {
     const [access] = await sql(
       "select has_function_privilege($1,'public.career_action(uuid,jsonb)','EXECUTE') allowed",
       [role],
     );
     assert.equal(access.allowed, role === 'service_role');
+    const [studio] = await sql(
+      "select has_function_privilege($1,'public.career_studio(uuid,jsonb)','EXECUTE') allowed",
+      [role],
+    );
+    assert.equal(studio.allowed, role === 'service_role');
   }
   const secret = randomUUID();
   const ids = Array.from({ length: 7 }, () => randomUUID());
@@ -48,9 +54,9 @@ isolated(async (pool) => {
       };
     },
     async rpc(name, { actor_id, args }) {
-      assert.equal(name, 'career_action');
+      assert.ok(['career_action', 'career_studio'].includes(name));
       try {
-        return (await sql('select public.career_action($1,$2) data', [actor_id, args]))[0];
+        return (await sql('select public.' + name + '($1,$2) data', [actor_id, args]))[0];
       } catch (error) {
         if (!['23503', '23505', 'P0001'].includes(error.code)) console.error(error);
         return { error };
@@ -99,6 +105,33 @@ isolated(async (pool) => {
     };
     const first = (await call(a, 'upload', file)).id;
     await call(a, 'upload', file, 409);
+    const draft = { resume_id: first, revision: 0, document: { letter: 'private fictional letter' } };
+    await call(a, 'studioSave', draft);
+    await call(a, 'studioSave', draft, 409);
+    assert.deepEqual((await call(a, 'studio', { resume_id: first })).document, draft.document);
+    await call(b, 'studio', { resume_id: first }, 404);
+    await call(b, 'studioSave', draft, 404);
+    await call(head, 'studio', { resume_id: first }, 403);
+    await call(a, 'studioSave', {
+      revision: 0,
+      document: { provider: 'ollama', model: 'local', pause: 0, tone: 'Warm', language: 'English' },
+    });
+    assert.equal((await call(b, 'studio')).document, null);
+    const { zipSync, strToU8 } = require('fflate');
+    const word = {
+      name: 'Sample Word',
+      filename: 'sample.docx',
+      mime: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      content: Buffer.from(
+        zipSync({
+          'word/document.xml': strToU8('<w:document><w:p><w:t>' + text + '</w:t></w:p></w:document>'),
+        }),
+      ).toString('base64'),
+    };
+    const doc = (await call(a, 'upload', word)).id;
+    assert.equal((await call(a, 'preview', { resume_id: doc })).extracted, text);
+    await call(a, 'delete', { resume_id: doc });
+    await call(a, 'upload', { ...word, content: file.content }, 400);
     const pdf = new jsPDF();
     pdf.text(
       [
@@ -158,13 +191,18 @@ isolated(async (pool) => {
     await call(a, 'delete', { resume_id: first }, 409);
     const own = (await call(b, 'upload', file)).id;
     await call(b, 'save', { job, resume_id: own, app_id }, 404);
+    await call(b, 'studio', { resume_id: own, app_id }, 404);
+    await call(b, 'studioSave', { ...draft, resume_id: own, app_id }, 404);
+    await call(a, 'studioSave', { ...draft, app_id });
+    assert.equal((await call(a, 'studio', { resume_id: first, app_id })).revision, 1);
+    assert.equal((await call(a, 'studio', { resume_id: second, app_id })).revision, 0);
+    assert(!JSON.stringify(saved).includes(draft.document.letter));
+    await call(a, 'studioSave', { ...draft, owner: b }, 400);
+    await call(a, 'studioSave', { revision: 1, document: { provider: 'remote', model: 'cloud' } }, 400);
     await call(b, 'status', { app_id, status: 'Offer', confirmed: true }, 404);
     await call(a, 'status', { app_id, status: 'Offer' }, 400);
     assert.equal(saved.applications[0].origin.original, origin.original);
-    assert.equal(
-      saved.applications[0].analysis_id,
-      saved.analyses.find((x) => x.resume_id === second).id,
-    );
+    assert.equal(saved.applications[0].analysis_id, saved.analyses.find((x) => x.resume_id === second).id);
     await call(b, 'preview', { resume_id: first }, 404);
     assert.equal((await call(a, 'preview', { resume_id: first })).extracted, text);
     await call(b, 'reminders', { app_id, reminders: { practice: '2031-05-04' } }, 404);
@@ -175,12 +213,7 @@ isolated(async (pool) => {
     await call(a, 'evaluate', { ids: [app_id], resume_id: own }, 404);
     await call(a, 'evaluate', { ids: [app_id], resume_id: first, result: 100 }, 400);
     await call(a, 'evaluate', { ids: [app_id, app_id], resume_id: first }, 400);
-    await call(
-      a,
-      'evaluate',
-      { ids: Array.from({ length: 21 }, () => randomUUID()), resume_id: first },
-      400,
-    );
+    await call(a, 'evaluate', { ids: Array.from({ length: 21 }, () => randomUUID()), resume_id: first }, 400);
     const evaluation = await call(a, 'evaluate', { ids: [app_id], resume_id: first });
     assert.equal(evaluation.rows[0].result.score, preview.results[1].result.score);
     assert.equal((await call(a, 'list')).analyses.length, 2);
@@ -213,10 +246,7 @@ isolated(async (pool) => {
     for (const id of [advisor, admin, head]) {
       await call(id, 'placement', {}, 403);
       await call(id, 'evaluate', { ids: [app_id], resume_id: first }, 403);
-      await assert.rejects(
-        sql('select public.career_action($1,$2)', [id, { op: 'placement' }]),
-        /Forbidden/,
-      );
+      await assert.rejects(sql('select public.career_action($1,$2)', [id, { op: 'placement' }]), /Forbidden/);
     }
     const failed = {
       ...payload,

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Plus, ScanText, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -9,6 +9,8 @@ import Evaluate from './Evaluate';
 import { sources } from '../../../backend/career/service.mjs';
 import './career.css';
 
+const Studio = lazy(() => import('./Studio'));
+const Board = lazy(() => import('./StudioControls').then((m) => ({ default: m.Board })));
 const request = async (op, payload = {}) => (await client.post('/career/' + op, payload)).data;
 const message = (error) => error.response?.data?.error || error.message || 'Please try again.';
 function Applications({ data }) {
@@ -65,6 +67,14 @@ function Applications({ data }) {
 
 export default function Career() {
   const { user } = useAuth();
+  return (
+    <CareerWorkspace
+      key={String(user.id) + '-' + user.role + '-' + (sessionStorage.getItem('SIET_demo_role') || 'college')}
+      user={user}
+    />
+  );
+}
+function CareerWorkspace({ user }) {
   const staff = user.role !== 'student';
   const demo = !!sessionStorage.getItem('SIET_demo_role');
   const [params] = useSearchParams();
@@ -189,8 +199,7 @@ export default function Career() {
         </dialog>
         {demo && (
           <p className="cr-demo">
-            Demo · Use fictional documents only. Data stays in this browser tab and clears when you close
-            it.
+            Demo · Use fictional documents only. Data stays in this browser tab and clears when you close it.
           </p>
         )}
         {!staff && (
@@ -199,6 +208,8 @@ export default function Career() {
               overview: 'Dashboard',
               applications: 'Applications',
               resumes: 'Resumes',
+              studio: 'Resume studio',
+              board: 'Board',
               evaluate: 'Compare resumes',
               analytics: 'Analytics',
               gaps: 'Skill gaps',
@@ -245,7 +256,15 @@ export default function Career() {
         )}
         {data && (
           <fieldset disabled={busy} className="cr-body" aria-label="Career records">
-            {view === 'overview' ? (
+            {view === 'studio' ? (
+              <Suspense fallback={<p>Loading studio…</p>}>
+                <Studio key={user.id} {...props} version={params.get('version')} request={request} />
+              </Suspense>
+            ) : view === 'board' ? (
+              <Suspense fallback={<p>Loading board…</p>}>
+                <Board {...props} />
+              </Suspense>
+            ) : view === 'overview' ? (
               <Reports data={data} />
             ) : view === 'applications' ? (
               <Applications data={data} />

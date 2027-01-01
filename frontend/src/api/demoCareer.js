@@ -53,6 +53,19 @@ export async function demoCareer(config) {
       };
     const r = resumes.find((v) => v.id === resume_id);
     if (resume_id) check(r, 'Version unavailable.');
+    if (op === 'studio' || op === 'studioSave') {
+      if (app_id)
+        check(
+          applications.some((a) => a.id === app_id),
+          'Application unavailable.',
+        );
+      const slot = (resume_id || 'settings') + '/' + (app_id || '');
+      const store = (data.studio ??= {});
+      const current = store[slot] || { revision: 0, document: null };
+      if (op === 'studio') return current;
+      check(args.revision === current.revision, 'Draft changed. Reload before saving.', 409);
+      return (store[slot] = { revision: args.revision + 1, document: args.document });
+    }
     if (op === 'text' || op === 'file') return r;
     if (op === 'evaluate')
       return {
@@ -89,6 +102,8 @@ export async function demoCareer(config) {
         ![...applications, ...analyses].some((a) => a.resume_id === resume_id),
         'A version in use must be kept.',
       );
+      for (const key of Object.keys(data.studio || {}))
+        if (key.startsWith(resume_id + '/')) delete data.studio[key];
       resumes.splice(resumes.indexOf(r), 1);
       if (r.is_default && resumes.length) resumes[0].is_default = true;
     }
@@ -151,7 +166,7 @@ export async function demoCareer(config) {
   };
   const op = config.url.split('/').pop();
   const result = await career(op, JSON.parse(config.data), role !== 'student', rpc, parsePdf);
-  if (!['list', 'file', 'preview', 'analyze'].includes(op)) {
+  if (!['studio', 'list', 'file', 'preview', 'analyze'].includes(op)) {
     try {
       sessionStorage.setItem(key, JSON.stringify(data));
     } catch {

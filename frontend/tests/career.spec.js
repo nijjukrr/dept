@@ -29,6 +29,7 @@ test('career tracker compares versions, saves history and denies staff access', 
   await expect(page.getByText(/Relevance improved/)).toBeVisible();
   await expect(page.getByText('Internal resume compatibility estimate', { exact: true })).toHaveCount(2);
   await button('Save with Web portfolio').click();
+  await expect(page.getByText('Application progress')).toBeVisible();
   await expect(page.locator('.cr-score')).not.toHaveText('0%');
   await page.getByRole('combobox', { name: 'Status', exact: true }).selectOption('Applied');
   await button('Update status').click();
