@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useCallback } from 'react';
 import { roster } from '../api/demo';
 import client from '../api/client';
+import { closeMatcher } from '../career/matcherSession';
 
 const AuthContext = createContext(null);
 const demoUsers = {
@@ -25,6 +26,7 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(async (identifier, password) => {
     const { data } = await client.post('/auth/login', { email: identifier, password });
+    closeMatcher();
     localStorage.setItem('SIET_token', data.token);
     localStorage.setItem('SIET_user', JSON.stringify(data.user));
     setUser(data.user);
@@ -32,6 +34,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    closeMatcher();
     sessionStorage.removeItem('SIET_demo_role');
     localStorage.removeItem('SIET_token');
     localStorage.removeItem('SIET_user');
@@ -40,6 +43,7 @@ export function AuthProvider({ children }) {
 
   const enterDemo = useCallback((role) => {
     if (!demoUsers[role]) return;
+    closeMatcher();
     localStorage.removeItem('SIET_token');
     localStorage.removeItem('SIET_user');
     sessionStorage.setItem('SIET_demo_role', role);

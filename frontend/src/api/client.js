@@ -3,6 +3,7 @@ import { demoStudent } from './demoStudent';
 import { demoNotifications } from './demoNotifications';
 import axios from 'axios';
 import { demoUpdates } from './demoUpdates';
+import { closeMatcher } from '../career/matcherSession';
 
 import { roster as demoStudents, demoOD } from './demo';
 
@@ -95,6 +96,7 @@ client.interceptors.response.use(
   (res) => res,
   (err) => {
     if (err.response?.status === 401 && !err.config?.url?.includes('/auth/login')) {
+      closeMatcher();
       localStorage.removeItem('SIET_token');
       localStorage.removeItem('SIET_user');
       if (window.location.pathname !== '/login') {

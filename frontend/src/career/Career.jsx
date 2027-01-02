@@ -8,7 +8,9 @@ import { Editor, Details, Resumes } from './Editor';
 import Evaluate from './Evaluate';
 import { sources } from '../../../backend/career/service.mjs';
 import './career.css';
+import { desktopMode } from './matcherSession';
 
+const Matcher = lazy(() => import('./Matcher'));
 const Studio = lazy(() => import('./Studio'));
 const Board = lazy(() => import('./StudioControls').then((m) => ({ default: m.Board })));
 const request = async (op, payload = {}) => (await client.post('/career/' + op, payload)).data;
@@ -199,7 +201,8 @@ function CareerWorkspace({ user }) {
         </dialog>
         {demo && (
           <p className="cr-demo">
-            Demo · Use fictional documents only. Data stays in this browser tab and clears when you close it.
+            Demo · Use fictional documents only. Portal data clears when you close this tab.
+            {desktopMode && ' Full editor copies are stored separately on this PC.'}
           </p>
         )}
         {!staff && (
@@ -209,6 +212,7 @@ function CareerWorkspace({ user }) {
               applications: 'Applications',
               resumes: 'Resumes',
               studio: 'Resume studio',
+              ...(desktopMode ? { matcher: 'Resume Matcher' } : {}),
               board: 'Board',
               evaluate: 'Compare resumes',
               analytics: 'Analytics',
@@ -256,7 +260,11 @@ function CareerWorkspace({ user }) {
         )}
         {data && (
           <fieldset disabled={busy} className="cr-body" aria-label="Career records">
-            {view === 'studio' ? (
+            {desktopMode && view === 'matcher' ? (
+              <Suspense fallback={<p>Loading Resume Matcher…</p>}>
+                <Matcher {...props} version={params.get('version')} request={request} />
+              </Suspense>
+            ) : view === 'studio' ? (
               <Suspense fallback={<p>Loading studio…</p>}>
                 <Studio key={user.id} {...props} version={params.get('version')} request={request} />
               </Suspense>

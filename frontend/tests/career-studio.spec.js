@@ -7,6 +7,7 @@ test('private master, ten templates, tailored draft, approval, readable PDF and 
   test.setTimeout(480000);
   page.setDefaultTimeout(20000);
   const real = process.env.CAREER_LOCAL_AI === '1';
+  const batches = [];
   const errors = [];
   page.on('pageerror', (e) => {
     console.log(e.message);
@@ -21,6 +22,9 @@ test('private master, ten templates, tailored draft, approval, readable PDF and 
         return route.fulfill({
           json: { response: 'Discuss the dashboard and its testing. How did you validate accessibility?' },
         });
+      const { format, prompt } = route.request().postDataJSON();
+      if (format.properties.line0)
+        batches.push({ size: Object.keys(format.properties).length, prompt });
       const fake = Object.fromEntries(
         Object.keys(route.request().postDataJSON().format.properties).map((k) => [
           k,
@@ -54,6 +58,7 @@ test('private master, ten templates, tailored draft, approval, readable PDF and 
     'Projects',
     'Dashboard | Class project | 2025',
     'I was responsible for testing responsive components with JavaScript.',
+    ...(real ? [] : Array.from({ length: 6 }, (_, index) => 'Tested dashboard interaction ' + (index + 1) + ' in a browser.')),
     'Education',
     'Example College | Computer Science | 2026',
   ];
@@ -85,14 +90,17 @@ test('private master, ten templates, tailored draft, approval, readable PDF and 
   await page.getByText(/Writing settings ·/).click();
   await btn('Check connection').click();
   await ready();
+  if (!real) await page.getByLabel('Tailoring preferences').fill('Prefer short sentences.');
   await btn('Save settings').click();
   await ready();
   await btn('Tailor from master').click();
   await ready();
   await expect(page.locator('.rm-block ins').first()).toBeVisible();
   if (!real) {
+    expect(batches.map((batch) => batch.size)).toEqual([7, 1]);
+    for (const batch of batches) expect(batch.prompt).toContain('Prefer short sentences.');
     await expect(btn('Accept')).toBeEnabled();
-    await expect(page.getByText(/Verify against source .*changed number/)).toBeVisible();
+    await expect(page.getByText(/Verify against source .*changed number/).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Accept', exact: true }).nth(1)).toBeDisabled();
   }
   for (const b of await page.getByRole('button', { name: 'Accept', exact: true }).all())

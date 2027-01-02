@@ -91,6 +91,10 @@ isolated(async (pool) => {
   };
   try {
     await call(null, 'list', {}, 401);
+    await call(null, 'identity', {}, 401);
+    await call(advisor, 'identity', {}, 403);
+    await call(head, 'identity', {}, 403);
+    assert.deepEqual(await call(a, 'identity', { id: b }), {id: a, role: 'student'});
     await call(a, 'placement', {}, 403);
     await call(advisor, 'list', {}, 403);
     await call(unassigned, 'placement', {}, 403);

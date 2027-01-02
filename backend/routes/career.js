@@ -28,6 +28,7 @@ module.exports = function careerRouter({ authMiddleware, supabase }) {
       const { career, check } = await import('../career/service.mjs');
       const { id, role } = req.user;
       check(role === 'student', 'Access denied.', 403);
+      if (req.params.operation === 'identity') return res.json({ id, role });
       const rpc = async (args) => {
         const { data, error } = await supabase.rpc(
           ['studio', 'studioSave'].includes(args.op) ? 'career_studio' : 'career_action',

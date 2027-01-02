@@ -337,7 +337,8 @@ export async function career(op, body, staff, rpc, parsePdf) {
         'Draft too large or invalid.',
       );
       if (!args.resume_id) {
-        shape(document, ['provider', 'model', 'tone', 'pause', 'language', 'queue', 'letterStyle']);
+        shape(document, ['provider', 'model', 'tone', 'pause', 'language', 'queue', 'letterStyle', 'tailorStyle']);
+        if (document.tailorStyle !== undefined) string(document.tailorStyle, 'Tailoring instructions', 400);
         if (document.letterStyle !== undefined) string(document.letterStyle, 'Letter instructions', 400);
         if (document.queue) {
           shape(document.queue, ['master', 'jobs']);

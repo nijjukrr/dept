@@ -7,6 +7,7 @@ import { Appearance, SectionEditor, Review } from './StudioControls';
 import { defaults, diagnose, parseMaster, resumeText } from './studioModel';
 import { verifyLetter, models, initialSettings, tailor, writeMaterial } from './localWriter';
 import './studio.css';
+import { desktopMode } from './matcherSession';
 
 const fresh = (sections) => ({
   sections,
@@ -96,6 +97,16 @@ function WritingSettings({ initial, save, execute }) {
             />
           </label>
         </div>
+        <label>
+          Tailoring preferences
+          <textarea
+            rows={2}
+            maxLength={400}
+            placeholder="For example, lead with results and keep bullets under 20 words."
+            value={value.tailorStyle || ''}
+            onChange={(e) => set({ ...value, tailorStyle: e.target.value })}
+          />
+        </label>
         <label>
           Cover letter preferences
           <textarea
@@ -285,7 +296,7 @@ export default function Studio({ data, app, version, request, run }) {
     setNotice('');
     const controller = new AbortController();
     ctrl.current = controller;
-    const timer = setTimeout(() => controller.abort(), label.includes('queue') ? 1800000 : 240000);
+    const timer = setTimeout(() => controller.abort(), /queue|Writing/.test(label) ? 1800000 : 240000);
     try {
       setNotice((await fn(controller.signal)) || '');
     } catch (e) {
@@ -409,6 +420,11 @@ export default function Studio({ data, app, version, request, run }) {
       <div className="between">
         <div>
           <h2>Resume studio</h2>
+          {desktopMode && (
+            <Link to={'/career?view=matcher&version=' + master + (jobId ? '&id=' + jobId : '')}>
+              Open master in Resume Matcher
+            </Link>
+          )}
           <small>
             Private workspace ·{' '}
             {dirty

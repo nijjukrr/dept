@@ -183,17 +183,27 @@ const context = (job) => ({
   skills: job.skills,
 });
 export async function tailor(master, job, settings, signal) {
-  const items = evidence(master, job).slice(0, 7);
+  const items = evidence(master, job);
   if (!items.length)
     throw Error('Add a summary or descriptive project or experience lines to the master first.');
-  const lines = Object.fromEntries(items.map((item, i) => ['line' + i, item.original_value]));
-  const result = await generate(
-    settings,
-    'Rewrite each supplied line as one concise active resume bullet emphasizing details relevant to the job. Keep each line separate and retain its facts. Use only words in that line and grammatical variants. Do not add job requirements. Remove first person, filler and bullet markers.',
-    { target: context(job), lines },
-    Object.keys(lines),
-    signal,
-  );
+  // Limit each inference to a small context without dropping later evidence.
+  const result = {};
+  for (let offset = 0; offset < items.length; offset += 7) {
+    signal.throwIfAborted();
+    const lines = Object.fromEntries(
+      items.slice(offset, offset + 7).map((item, i) => ['line' + i, item.original_value]),
+    );
+    const batch = await generate(
+      settings,
+      'Rewrite each supplied line as one concise active resume bullet emphasizing details relevant to the job. Keep each line separate and retain its facts. Use only words in that line and grammatical variants. Do not add job requirements. Remove first person, filler and bullet markers. Follow style preferences only when compatible with these rules.',
+      { target: context(job), lines, style: settings.tailorStyle || '' },
+      Object.keys(lines),
+      signal,
+    );
+    Object.keys(lines).forEach((key, i) => {
+      result['line' + (offset + i)] = batch[key];
+    });
+  }
   const changes = [...proposedChanges(items, result), ...orderedSkills(master, job)];
   if (!changes.length)
     throw Error('No changes suggested. Your source was kept. Try another tone or edit directly.');
