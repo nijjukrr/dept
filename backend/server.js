@@ -130,8 +130,16 @@ app.use('/api/leaderboard', asRouter(require('./routes/leaderboard')));
 app.use('/api/teams', asRouter(require('./routes/teams')));
 app.use('/api/campus-events', asRouter(require('./routes/campusEvents')));
 app.use('/api/attendance', require('./routes/attendance')({authMiddleware, supabase:require('./db/supabase').supabase}));
-app.use('/api/knowledge', require('./routes/knowledge')({authMiddleware}));
-app.use('/api/career', require('./routes/career')({authMiddleware, supabase:require('./db/supabase').supabase}));
+// Keep the optional local assistant out of startup on hosts without its database.
+if (process.env.KNOWLEDGE_DATABASE_URL) {
+  app.use('/api/knowledge', asRouter(require('./routes/knowledge'))({ authMiddleware }));
+} else {
+  app.use('/api/knowledge', (req, res) =>
+    res.status(503).json({ error: 'Connect the knowledge database to enable this library.' }));
+}
+app.use('/api/career', asRouter(require('./routes/career'))({
+  authMiddleware, supabase: require('./db/supabase').supabase,
+}));
 app.use('/api/timeline', asRouter(require('./routes/timeline')));
 app.use('/api/updates', asRouter(require('./routes/updates')));
 app.use('/api/admin', asRouter(require('./routes/admin')));
