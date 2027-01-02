@@ -1,0 +1,12 @@
+# Optional local model runtime. INCEPTRON stays on the host.
+services:
+  ollama:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_NO_CLOUD: "1"
+    ports:
+      - "127.0.0.1:11434:11434"
+    volumes:
+      - models:/root/.ollama
+volumes:
+  models:

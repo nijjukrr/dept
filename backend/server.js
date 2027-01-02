@@ -64,6 +64,7 @@ app.use(cors((req, callback) => {
   });
 }));
 
+app.use('/api/knowledge/upload', require('./middleware/auth').authMiddleware, express.json({limit:'14mb'}));
 app.use(express.json({ limit: '2mb' }));
 
 // Routes
@@ -129,6 +130,7 @@ app.use('/api/leaderboard', asRouter(require('./routes/leaderboard')));
 app.use('/api/teams', asRouter(require('./routes/teams')));
 app.use('/api/campus-events', asRouter(require('./routes/campusEvents')));
 app.use('/api/attendance', require('./routes/attendance')({authMiddleware, supabase:require('./db/supabase').supabase}));
+app.use('/api/knowledge', require('./routes/knowledge')({authMiddleware}));
 app.use('/api/career', require('./routes/career')({authMiddleware, supabase:require('./db/supabase').supabase}));
 app.use('/api/timeline', asRouter(require('./routes/timeline')));
 app.use('/api/updates', asRouter(require('./routes/updates')));

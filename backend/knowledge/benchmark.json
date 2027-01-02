@@ -1,0 +1,74 @@
+[
+  {
+    "model": "all-minilm",
+    "rerank": false,
+    "ai": true,
+    "correct": 27,
+    "unsupported": 10,
+    "relevant": 23,
+    "cited": 20,
+    "grounded": 20,
+    "failures": 0,
+    "ms": 403.542
+  },
+  {
+    "model": "all-minilm",
+    "rerank": true,
+    "ai": true,
+    "correct": 27,
+    "unsupported": 10,
+    "relevant": 23,
+    "cited": 20,
+    "grounded": 20,
+    "failures": 0,
+    "ms": 436.348
+  },
+  {
+    "model": "all-minilm:33m",
+    "rerank": false,
+    "ai": true,
+    "correct": 27,
+    "unsupported": 10,
+    "relevant": 23,
+    "cited": 20,
+    "grounded": 20,
+    "failures": 0,
+    "ms": 407.56
+  },
+  {
+    "model": "all-minilm:33m",
+    "rerank": true,
+    "ai": true,
+    "correct": 27,
+    "unsupported": 10,
+    "relevant": 23,
+    "cited": 20,
+    "grounded": 20,
+    "failures": 0,
+    "ms": 390.33
+  },
+  {
+    "model": "embeddinggemma",
+    "rerank": false,
+    "ai": true,
+    "correct": 27,
+    "unsupported": 10,
+    "relevant": 23,
+    "cited": 20,
+    "grounded": 20,
+    "failures": 0,
+    "ms": 2969.264
+  },
+  {
+    "model": "embeddinggemma",
+    "rerank": true,
+    "ai": true,
+    "correct": 28,
+    "unsupported": 9,
+    "relevant": 23,
+    "cited": 21,
+    "grounded": 21,
+    "failures": 0,
+    "ms": 1784.747
+  }
+]

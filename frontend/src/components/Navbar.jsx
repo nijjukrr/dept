@@ -96,6 +96,7 @@ export default function Navbar() {
   const main=[
     ['/','Overview',LayoutDashboard,'Home'],
     ['/attendance','Attendance',CalendarCheck,'register leave reports'],
+    ['/knowledge','Knowledge assistant',FileSpreadsheet,'syllabus notes chat library'],
     ['/od','On duty',ClipboardList,'OD requests approvals'],
     ['/timeline','Semester plan',CalendarClock,'calendar timeline exams']
   ];
