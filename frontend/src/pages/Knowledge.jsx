@@ -1,3 +1,4 @@
+import KnowledgeSettings from './KnowledgeSettings';
 import { useEffect, useState, useRef } from 'react';
 import { BookOpen, ArrowUpRight, Bookmark, Library, Send } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -44,12 +45,19 @@ async function api(op, data = {}, stream, progress) {
   if (!final) throw Error('Response interrupted. Check history before retrying.');
   return final;
 }
-async function upload(form, progress) {
+async function upload(form, progress, ocr) {
   const values = Object.fromEntries(new FormData(form));
   const file = values.file;
-  if (!file.size || file.size > 8388608) throw Error('Choose a PDF or image up to 8 MB.');
-  const { readPages } = await import('./readPages');
-  const pages = await readPages(file, progress, new AbortController().signal);
+  if (!file.size || file.size > 8388608) throw Error('Choose a document up to 8 MB.');
+  const extension = file.name.split('.').pop().toLowerCase();
+  const format = ['docx', 'md', 'markdown', 'txt', 'html', 'htm'].includes(extension)
+    ? extension
+    : null;
+  const pages = format
+    ? undefined
+    : await (
+        await import('./readPages')
+      ).readPages(file, progress, new AbortController().signal, ocr);
   const content = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(Error('Unable to read file.'));
@@ -58,11 +66,11 @@ async function upload(form, progress) {
   });
   delete values.file;
   progress('Saving draft…');
-  const doc = await api('upload', { ...values, pages, mime: file.type, content });
+  const doc = await api('upload', { ...values, pages, format, mime: file.type, content });
   progress('Indexing pages on the local server…');
   await api('index', { id: doc.id });
 }
-function DocumentForm({ replace, run, refresh, change }) {
+function DocumentForm({ ocr, replace, run, refresh, change }) {
   return (
     <form
       className="ka-panel ka-fields"
@@ -71,7 +79,7 @@ function DocumentForm({ replace, run, refresh, change }) {
         const form = e.currentTarget;
         run(async (progress) => {
           try {
-            await upload(form, progress);
+            await upload(form, progress, ocr);
             form.reset();
             change('Library');
           } finally {
@@ -135,8 +143,13 @@ function DocumentForm({ replace, run, refresh, change }) {
         </>
       )}
       <label className="ka-wide">
-        PDF, JPEG or PNG · 8 MB · 60 pages
-        <input required type="file" name="file" accept="application/pdf,image/png,image/jpeg" />
+        PDF, JPEG, PNG, DOCX, HTML, Markdown or TXT · 8 MB · 60 pages or sections
+        <input
+          required
+          type="file"
+          name="file"
+          accept="application/pdf,image/png,image/jpeg,.docx,.html,.htm,.md,.markdown,.txt"
+        />
       </label>
       <button className="btn btn-primary">Save draft and index</button>
     </form>
@@ -158,7 +171,42 @@ export default function Knowledge() {
     [draft, replace] = useState(null),
     [metrics, measure] = useState(null),
     [partial, stream] = useState('');
+  const [models, setModels] = useState(null),
+    [summary, setSummary] = useState(null),
+    [unit, setUnit] = useState('');
   const retry = useRef(null);
+  function inspect(host) {
+    run(async () => setModels(await api('models', { host })));
+  }
+  function saveSettings(op, data) {
+    run(async () => {
+      await api(op, data);
+      await refresh();
+      setModels(await api('models'));
+    }, 'Department settings updated.');
+  }
+  function sessionAction(op) {
+    if (op === 'delete' && !window.confirm('Delete this conversation and its saved answers?'))
+      return;
+    run(
+      async () => {
+        const data = await api(op, { session });
+        if (op === 'export') {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(
+            new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+          );
+          a.download = 'college-conversation.json';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        } else if (op === 'delete') {
+          reset();
+          await refresh();
+        } else setSummary(await api('summary', { session }));
+      },
+      op === 'reset' ? 'Conversation memory cleared. Past messages are still in History.' : ''
+    );
+  }
   const { documents, staff, admin } = info;
   const published = documents.filter((d) => d.state === 'published' && d.status === 'ready');
   const subjects = [...new Set(published.map((d) => d.subject))];
@@ -188,6 +236,8 @@ export default function Knowledge() {
   }, []);
   function reset() {
     setSession('');
+    setSummary(null);
+    setUnit('');
     results(null);
     stream('');
     type('');
@@ -196,7 +246,10 @@ export default function Knowledge() {
     change(t);
     replace(null);
     results(null);
-    if (t === 'Insights') run(async () => measure(await api('metrics')));
+    if (t === 'Settings') {
+      setModels(null);
+      inspect();
+    } else if (t === 'Insights') run(async () => measure(await api('metrics')));
     else run(refresh);
   }
   function update(op, data) {
@@ -207,13 +260,31 @@ export default function Knowledge() {
   }
   function source(d, page = 1, download = false) {
     run(async () => {
-      const { mime, content } = await api('source', { id: d.doc || d.id, version: d.version });
+      const { mime, content, sections } = await api('source', {
+        id: d.doc || d.id,
+        version: d.version,
+      });
       const url = URL.createObjectURL(
-        new Blob([Uint8Array.from(atob(content), (c) => c.charCodeAt(0))], { type: mime })
+        sections && !download
+          ? new Blob([sections[page - 1] || sections[0]], { type: 'text/plain;charset=utf-8' })
+          : new Blob([Uint8Array.from(atob(content), (c) => c.charCodeAt(0))], {
+              type: sections ? 'application/octet-stream' : mime,
+            })
       );
       const a = document.createElement('a');
       a.href = url + '#page=' + page;
-      if (download) a.download = 'course-material.' + mime.split('/')[1];
+      if (download)
+        a.download =
+          'course-material.' +
+          (sections
+            ? mime.startsWith('application/')
+              ? 'docx'
+              : mime === 'text/markdown'
+                ? 'md'
+                : mime === 'text/html'
+                  ? 'html.txt'
+                  : 'txt'
+            : mime.split('/')[1]);
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
       a.click();
@@ -224,14 +295,14 @@ export default function Knowledge() {
     return list.map((c, i) => (
       <details key={i}>
         <summary>
-          [{i + 1}] {c.title} · {c.subject} · p. {c.page}
+          [{i + 1}] {c.title} · {c.subject} · {c.section ? 'Section' : 'p.'} {c.page}
         </summary>
         <p>
           {c.heading} · v{c.version}
         </p>
         <blockquote>{c.excerpt}</blockquote>
         <button onClick={() => source(c, c.page)}>
-          Open page {c.page} <ArrowUpRight size={14} />
+          Open {c.section ? 'section' : 'page'} {c.page} <ArrowUpRight size={14} />
         </button>
         <button onClick={() => source(c, c.page, true)}>Download original</button>
       </details>
@@ -241,6 +312,29 @@ export default function Knowledge() {
     return (
       <article className="ka-panel" key={m.id}>
         <strong>{m.question}</strong>
+        {m.diagnostics?.status && (
+          <p>
+            <strong>{m.diagnostics.status}</strong> ·{' '}
+            {m.diagnostics.route === 'clarify'
+              ? 'Name the topic or document you mean.'
+              : m.diagnostics.status === 'Verification failed'
+                ? 'The local verifier did not finish. Try again.'
+                : m.diagnostics.status === 'Verified'
+                  ? 'The verifier matched the answer to the cited passages.'
+                  : m.diagnostics.status === 'Partially supported'
+                    ? 'The sources answer only part of your question.'
+                    : m.diagnostics.status === 'Unsupported'
+                      ? 'No reliable evidence found.'
+                      : 'Quoted from the selected materials.'}
+          </p>
+        )}
+        {m.diagnostics?.steps?.length > 1 &&
+          m.diagnostics.steps.map((step, i) => (
+            <small key={i}>
+              Part {i + 1} · {step.unit && step.unit + ' · '}
+              {step.status} {step.citations.map((n) => '[' + n + ']').join(' ')}{' '}
+            </small>
+          ))}
         <p className="ka-quote">{m.answer}</p>
         {citations(m.citations)}
         <div className="ka-actions">
@@ -263,6 +357,7 @@ export default function Knowledge() {
                 choose(m.subject);
                 focus('');
                 setSession(m.session);
+                run(async () => setSummary(await api('summary', { session: m.session })));
                 change('Ask');
               }}
             >
@@ -320,13 +415,14 @@ export default function Knowledge() {
                 run(async () => {
                   results(null);
                   stream('');
-                  const data = { question, subject: selected, doc, session };
+                  const data = { question, subject: selected, doc, unit, session };
                   if (search) {
                     results(await api('search', data));
                     return;
                   }
                   const m = await api('ask', data, stream, tell);
                   setSession(m.session);
+                  setSummary(await api('summary', { session: m.session }));
                   type('');
                   stream('');
                   await refresh();
@@ -368,6 +464,27 @@ export default function Knowledge() {
                       ))}
                   </select>
                 </label>
+                <label>
+                  Unit
+                  <select
+                    value={unit}
+                    onChange={(e) => {
+                      reset();
+                      setUnit(e.target.value);
+                    }}
+                  >
+                    <option value="">All units</option>
+                    {[
+                      ...new Set(
+                        published
+                          .filter((d) => d.subject === selected && (!doc || d.id === doc))
+                          .map((d) => d.unit)
+                      ),
+                    ].map((u) => (
+                      <option key={u}>{u}</option>
+                    ))}
+                  </select>
+                </label>
               </div>
               {!subjects.length && !busy && <p>No published materials available.</p>}
               <label>
@@ -393,6 +510,17 @@ export default function Knowledge() {
                 </button>
               </div>
             </form>
+            {session && (
+              <section className="ka-panel">
+                <h2>{summary?.title || 'Conversation'}</h2>
+                {summary?.summary && <p>Conversation summary · {summary.summary}</p>}
+                <div className="ka-actions">
+                  <button onClick={() => sessionAction('reset')}>Clear memory</button>
+                  <button onClick={() => sessionAction('export')}>Export chat</button>
+                  <button onClick={() => sessionAction('delete')}>Delete chat</button>
+                </div>
+              </section>
+            )}
             {hits && (
               <section className="ka-panel">
                 {hits.length ? citations(hits) : 'No matching pages.'}
@@ -441,7 +569,18 @@ export default function Knowledge() {
                     )}
                     {staff && (admin || d.owner_id === user.id) && (
                       <>
-                        <button onClick={() => update('index', d)}>Rebuild index</button>
+                        <button
+                          onClick={() => {
+                            if (
+                              window.confirm(
+                                'Rebuild this index with current settings? Search will pause for this document and changed passages can invalidate saved answers.'
+                              )
+                            )
+                              update('index', d);
+                          }}
+                        >
+                          Rebuild index
+                        </button>
                         <button
                           onClick={() => {
                             replace(d);
@@ -492,7 +631,9 @@ export default function Knowledge() {
               ))}
           </section>
         )}
-        {tab === 'Upload' && <DocumentForm {...{ replace: draft, run, refresh, change }} />}
+        {tab === 'Upload' && (
+          <DocumentForm ocr={info.config.ocr} {...{ replace: draft, run, refresh, change }} />
+        )}
         {tab === 'Insights' && metrics && (
           <section className="ka-panel">
             <h2>Question trends</h2>
@@ -501,6 +642,41 @@ export default function Knowledge() {
                 {q.question} · {q.frequency} asked · {q.unsupported} unsupported · {q.reports}{' '}
                 reported
               </p>
+            ))}
+            <h2>Retrieval diagnostics</h2>
+            {metrics.routes.map((r) => (
+              <p key={r.route}>
+                {r.route} · {r.total} requests · {r.ms} ms average
+              </p>
+            ))}
+            <h2>Local comparisons</h2>
+            <p>
+              Each run uses the same 30 fictional questions. Open a run for citation, ranking and
+              timing details.
+            </p>
+            {metrics.comparisons.map((r) => (
+              <details key={r.label}>
+                <summary>
+                  {r.label} · {r.correct}/30 exact · {r.ms} ms average
+                </summary>
+                <p>
+                  {r.generation} · {r.model} · {r.reranker}
+                </p>
+                <p>
+                  {r.abstained}/7 unsupported cases declined · {r.unsupported} total abstentions ·{' '}
+                  {r.cited} relevant citations · {r.grounded} grounded answers · {r.failures}{' '}
+                  failures
+                </p>
+                <p>
+                  Precision {r.precision} · Recall {r.recall} · Context overlap {r.context} ·{' '}
+                  {r.judged
+                    ? r.verification + '/' + r.judged + ' verification decisions correct'
+                    : 'Verification not measured'}
+                </p>
+                <p>
+                  First model token {r.firstMs ?? '—'} ms · Peak Node memory {r.peakNodeMB} MB
+                </p>
+              </details>
             ))}
             <h2>Automated evaluation</h2>
             <p>
@@ -525,23 +701,14 @@ export default function Knowledge() {
             ))}
           </section>
         )}
-        {tab === 'Settings' && admin && (
-          <section className="ka-panel">
-            <h2>Department settings</h2>
-            <p>Local embeddings · {info.model}</p>
-            {['generate', 'rerank'].map((k) => (
-              <label key={k}>
-                <input
-                  type="checkbox"
-                  checked={info.config[k]}
-                  onChange={() => update('settings', { ...info.config, [k]: !info.config[k] })}
-                />{' '}
-                {k === 'generate'
-                  ? 'Use local Qwen to select answer excerpts'
-                  : 'Rerank search results'}
-              </label>
-            ))}
-          </section>
+        {tab === 'Settings' && admin && models && (
+          <KnowledgeSettings
+            key={JSON.stringify(info.config)}
+            config={info.config}
+            models={models}
+            save={saveSettings}
+            inspect={inspect}
+          />
         )}
       </fieldset>
     </main>

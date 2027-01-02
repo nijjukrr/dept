@@ -6,6 +6,9 @@ const { randomUUID } = require('crypto');
 const { jsPDF } = require('jspdf');
 isolated(async (pool) => {
   await pool.query(fs.readFileSync(require.resolve('../db/migrations/018_knowledge.sql'), 'utf8'));
+  await pool.query(
+    fs.readFileSync(require.resolve('../db/migrations/019_knowledge_retrieval.sql'), 'utf8')
+  );
   const users = ['admin', 'faculty', 'student', 'student', 'faculty'].map((role, i) => ({
     role,
     id: randomUUID(),
@@ -56,7 +59,18 @@ isolated(async (pool) => {
     });
     const result = await r.text();
     assert.equal(r.status, status, op + ' ' + result.slice(0, 180));
-    if (status === 200) return JSON.parse(result.trim().split('\n').at(-1));
+    if (status === 200) {
+      const frames = result
+        .trim()
+        .split('\n')
+        .map((line) => JSON.parse(line));
+      if (op === 'ask') {
+        assert.ok(frames.at(-1).diagnostics);
+        if (frames.length > 1)
+          assert.equal(frames.map((f) => f.text || '').join(''), frames.at(-1).answer);
+      }
+      return frames.at(-1);
+    }
   }
   try {
     const pdf = new jsPDF();
@@ -91,6 +105,19 @@ isolated(async (pool) => {
     assert.equal((await call(2, 'search', q))[0].page, 1);
     const msg = await call(2, 'ask', q);
     assert.equal(msg.supported, true);
+    for (const op of ['reset', 'delete', 'summary', 'export'])
+      await call(3, op, { session: msg.session }, 403);
+    await call(2, 'models', {}, 403);
+    await call(2, 'rollback', {}, 403);
+    await call(0, 'settings', { host: 'http://example.test' }, 400);
+    await call(0, 'settings', { ...require('../knowledge/config').defaults, prune: true });
+    const models = await call(0, 'models');
+    assert.ok(models.changes.length >= 2);
+    await call(0, 'rollback', { id: models.changes[0].id });
+    assert.equal((await call(0, 'library')).config.prune, false);
+    assert.match((await call(2, 'summary', { session: msg.session })).summary, /Orientation/);
+    assert.equal((await call(2, 'export', { session: msg.session })).length, 1);
+    await call(2, 'ask', { ...q, session: msg.session, subject: 'Another' }, 403);
     await call(2, 'save', { id: msg.id });
     await call(2, 'vote', { id: msg.id, vote: 'Helpful' });
     await call(2, 'bookmark', key);
@@ -101,6 +128,8 @@ isolated(async (pool) => {
     assert.equal((await call(2, 'history'))[0].saved, true);
     await call(1, 'state', { id, state: 'archived' });
     assert.equal((await call(2, 'history')).length, 0);
+    assert.equal((await call(2, 'summary', { session: msg.session })).summary, '');
+    assert.deepEqual(await call(2, 'export', { session: msg.session }), []);
     assert.equal((await call(2, 'ask', q)).supported, false);
     await call(1, 'upload', { ...form, id });
     await call(2, 'source', key, 403);
@@ -121,6 +150,50 @@ isolated(async (pool) => {
     console.log(
       'Knowledge access, retrieval, source, history, feedback, archive and replacement passed'
     );
+    const md = await call(1, 'upload', {
+      ...form,
+      format: 'md',
+      subject: 'Data',
+      unit: 'Unit One',
+      content: Buffer.from('# Unit One\nRouting selects paths through networks.').toString(
+        'base64'
+      ),
+    });
+    await call(0, 'settings', { host: 'http://127.0.0.1:11435', generate: false });
+    await call(1, 'index', md, 503);
+    assert.equal((await call(1, 'library')).documents.find((r) => r.id === md.id).status, 'failed');
+    await call(0, 'settings', {
+      generate: false,
+      prune: true,
+      late: true,
+      multi: true,
+      reranker: 'ms-marco-MiniLM-L-6-v2',
+    });
+    await call(1, 'index', md);
+    await call(1, 'state', { id: md.id, state: 'published' });
+    const ask = async (question, session) => call(2, 'ask', { subject: 'Data', question, session });
+    const turn = await ask('What is routing?');
+    assert.ok(turn.citations[0].section);
+    const scoped = await ask('What is routing in Unit One?');
+    assert.equal(scoped.diagnostics.route, 'filtered');
+    assert.equal(scoped.citations[0].doc, md.id);
+    assert.deepEqual(
+      await call(2, 'search', { subject: 'Data', question: 'routing', unit: 'Unit Two' }),
+      []
+    );
+    assert.equal(turn.diagnostics.steps[0].candidates, undefined);
+    const trace = (
+      await pool.query('select diagnostics from knowledge.messages where id=$1', [turn.id])
+    ).rows[0].diagnostics;
+    assert.ok(Number.isFinite(trace.steps[0].candidates[0].cross));
+    assert.equal((await ask('What is it?', turn.session)).supported, true);
+    await call(2, 'reset', { session: turn.session });
+    assert.equal((await ask('What is it?', turn.session)).supported, false);
+    await call(2, 'delete', { session: turn.session });
+    await call(2, 'summary', { session: turn.session }, 403);
+    console.log(
+      'Model settings rollback, failed job recovery, scoped memory reset, export and deletion passed'
+    );
     if (process.env.KNOWLEDGE_BROWSER) {
       await call(0, 'settings', { generate: true, rerank: true });
       const { chromium, expect } = require('../../frontend/node_modules/@playwright/test');
@@ -140,8 +213,41 @@ isolated(async (pool) => {
           return page;
         };
         const faculty = await login(1);
+        async function audit(page, name) {
+          if (!process.env.KNOWLEDGE_AXE) return;
+          await page.addScriptTag({
+            path: require.resolve('../../scratch/knowledge-tools/node_modules/axe-core/axe.min.js'),
+          });
+          for (const width of [1280, 390]) {
+            await page.setViewportSize({ width, height: 840 });
+            const result = await page.evaluate(async () => {
+              const node = document.querySelector('.ka');
+              const { violations } = await window.axe.run(node, {
+                runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+              });
+              return {
+                overflow: node.scrollWidth - node.clientWidth,
+                issues: violations.map((v) => [v.id, v.nodes[0].target, v.nodes[0].failureSummary]),
+              };
+            });
+            console.log(name, width, JSON.stringify(result));
+            assert.ok(result.overflow <= 1);
+            assert.deepEqual(result.issues, []);
+          }
+          await page.setViewportSize({ width: 1280, height: 840 });
+        }
         const button = (p, name) =>
           p.locator('.ka').getByRole('button', { name, exact: true }).first();
+        const admin = await login(0);
+        await button(admin, 'Settings').click();
+        await expect(button(admin, 'Save department settings')).toBeEnabled({ timeout: 30000 });
+        await audit(admin, 'Settings');
+        await admin.getByLabel('Split multi-part questions').check();
+        await button(admin, 'Save department settings').click();
+        await expect(admin.locator('.ka')).toContainText('Department settings updated');
+        await button(admin, 'Insights').click();
+        await expect(admin.locator('.ka')).toContainText('Local comparisons');
+        await admin.close();
         await button(faculty, 'Upload').click();
         for (const [key, value] of Object.entries({
           title: 'Lab guide',
@@ -151,13 +257,11 @@ isolated(async (pool) => {
           year: '2026',
         }))
           await faculty.locator('.ka input[name=' + key + ']').fill(value);
-        await faculty
-          .locator('input[type=file]')
-          .setInputFiles({
-            name: 'Lab.pdf',
-            mimeType: form.mime,
-            buffer: Buffer.from(form.content, 'base64'),
-          });
+        await faculty.locator('input[type=file]').setInputFiles({
+          name: 'Lab.pdf',
+          mimeType: form.mime,
+          buffer: Buffer.from(form.content, 'base64'),
+        });
         await button(faculty, 'Save draft and index').click();
         await button(faculty, 'Publish').click({ timeout: 90000 });
         await expect(faculty.locator('.ka')).toContainText('published', { timeout: 12000 });
@@ -165,6 +269,11 @@ isolated(async (pool) => {
         await student.locator('.ka textarea').fill(q.question);
         await student.locator('.ka form').getByRole('button', { name: 'Ask', exact: true }).click();
         await expect(student.locator('.ka-quote')).toContainText('Monday', { timeout: 60000 });
+        await expect(button(student, 'Export chat')).toBeEnabled();
+        await audit(student, 'Student answer');
+        const download = student.waitForEvent('download');
+        await button(student, 'Export chat').click();
+        assert.equal((await download).suggestedFilename(), 'college-conversation.json');
         await button(student, 'Save answer').click();
         await button(student, 'Saved').click();
         await expect(student.locator('.ka details')).toContainText('Lab guide');
@@ -190,13 +299,11 @@ isolated(async (pool) => {
           ctx.fillText('The robotics workshop starts on Tuesday.', 30, 80);
           return canvas.toDataURL().split(',')[1];
         });
-        await faculty
-          .locator('input[type=file]')
-          .setInputFiles({
-            name: 'scan.png',
-            mimeType: 'image/png',
-            buffer: Buffer.from(png, 'base64'),
-          });
+        await faculty.locator('input[type=file]').setInputFiles({
+          name: 'scan.png',
+          mimeType: 'image/png',
+          buffer: Buffer.from(png, 'base64'),
+        });
         await button(faculty, 'Save draft and index').click();
         await button(faculty, 'Publish').click({ timeout: 90000 });
         await expect(faculty.locator('.ka article').first()).toContainText('published', {

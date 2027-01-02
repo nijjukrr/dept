@@ -1,3 +1,8 @@
+const { validate, status } = require('../knowledge/config');
+const { index } = require('../knowledge/indexing');
+const { ingest } = require('../knowledge/ingest');
+const { pipeline } = require('../knowledge/pipeline');
+const { memory } = require('../knowledge/routing');
 const express = require('express');
 const { Pool } = require('pg');
 const rag = require('../knowledge/rag');
@@ -51,27 +56,68 @@ module.exports = function ({ pool, authMiddleware }) {
         await query('commit');
         res.json(data);
       };
-      const config = (await one('select rerank,generate from settings where department=$1', [
-        dept,
-      ])) || { rerank: true, generate: true };
+      const stored = await one('select * from settings where department=$1', [dept]);
+      const config = validate(
+        stored ? { ...stored.options, generate: stored.generate, rerank: stored.rerank } : {}
+      );
       if (op === 'library') {
         const documents = await query(
           `select d.*,j.status,f.name faculty,b.doc is not null bookmarked from documents d ${current} left join public.faculty f on f.user_id=d.owner_id left join bookmarks b on b.doc=d.id and b.owner_id=$2 where ${visible} order by d.created_at desc`,
           args
         );
-        return await done({ documents, config, admin, staff, dept, model: rag.model });
+        return await done({
+          documents,
+          config: admin ? config : { ocr: config.ocr },
+          admin,
+          staff,
+          dept,
+        });
       }
-      if (op === 'settings') {
+      if (op === 'models') {
         check(admin);
+        return await done({
+          ...(await status(b.host || config.host)),
+          changes: await query(
+            'select id,created_at,prior from config_history where department=$1 order by created_at desc limit 10',
+            [dept]
+          ),
+        });
+      }
+      if (op === 'settings' || op === 'rollback') {
+        check(admin);
+        await query('select pg_advisory_xact_lock(hashtext($1))', ['knowledge:' + dept]);
+        const latest = await one('select * from settings where department=$1', [dept]);
+        const prior = validate(
+          latest ? { ...latest.options, generate: latest.generate, rerank: latest.rerank } : {}
+        );
+        const revision =
+          op === 'rollback'
+            ? await one('select prior from config_history where department=$1 and id=$2', [
+                dept,
+                b.id,
+              ])
+            : null;
+        check(op !== 'rollback' || revision);
+        const next = validate(revision?.prior || b);
+        await query('insert into config_history(department,changed_by,prior) values($1,$2,$3)', [
+          dept,
+          u.id,
+          prior,
+        ]);
         await query(
-          'insert into settings values ($1,$2,$3) on conflict(department) do update set rerank=$2,generate=$3',
-          [dept, b.rerank === true, b.generate === true]
+          'insert into settings(department,rerank,generate,options) values ($1,$2,$3,$4) on conflict(department) do update set rerank=$2,generate=$3,options=$4',
+          [dept, next.rerank, next.generate, next]
         );
         return await done({ ok: true });
       }
       if (op === 'metrics') {
         check(staff);
         return await done({
+          comparisons: require('../knowledge/comparison.json'),
+          routes: await query(
+            "select diagnostics->>'route' route, count(*) total,round(avg((diagnostics->>'ms')::numeric)) ms from messages where department=$1 and diagnostics ? 'route' group by 1",
+            [dept]
+          ),
           questions: await query(
             "select question,count(*) frequency,count(*) filter(where not supported) unsupported,count(*) filter(where vote='Report') reports from messages m join sessions h on h.id=m.session join public.users u on u.id=h.owner_id left join feedback f on f.message=m.id where m.department=$1 and u.role='student' and m.answer<>'' group by question order by 4 desc,2 desc limit 60",
             [dept]
@@ -81,10 +127,58 @@ module.exports = function ({ pool, authMiddleware }) {
               ?.results || require('../knowledge/benchmark.json'),
         });
       }
-      const history = `select m.*,h.subject,f.vote,coalesce((select json_agg(json_build_object('doc',c.doc,'title',d.title,'page',c.page,'version',c.version,'heading',c.heading,'subject',d.subject,'excerpt',c.body) order by s.position) from sources s join chunks c on c.id=s.chunk join documents d on d.id=c.doc where s.message=m.id),'[]') citations
+      // Keep private ranking scores and internal chunk identifiers in the database.
+      const history = `select m.id,m.session,m.department,m.question,m.answer,m.supported,m.saved,m.created_at,m.diagnostics,h.subject,h.memory_reset,f.vote,coalesce((select json_agg(json_build_object('doc',c.doc,'title',d.title,'page',c.page,'version',c.version,'heading',c.heading,'subject',d.subject,'excerpt',c.body,'section',v.mime like 'text/%' or v.mime like 'application/vnd.%') order by s.position) from sources s join chunks c on c.id=s.chunk join documents d on d.id=c.doc join versions v on (v.doc,v.version)=(c.doc,c.version) where s.message=m.id),'[]') citations
  from messages m join sessions h on h.id=m.session left join feedback f on f.message=m.id where m.answer<>'' and h.owner_id=$2 and m.department=$1 and (not m.supported or (exists(select 1 from sources where message=m.id) and not exists(select 1 from sources s join chunks c on c.id=s.chunk join documents d on d.id=c.doc where s.message=m.id and not (${visible} and d.version=c.version and d.state='published'))))`;
+      const present = (msg) => ({
+        ...msg,
+        diagnostics: {
+          status: msg.diagnostics.status,
+          route: msg.diagnostics.route,
+          steps: msg.diagnostics.steps?.map(({ status, citations, unit }) => ({
+            status,
+            citations,
+            unit,
+          })),
+        },
+      });
       if (op === 'history')
-        return await done(await query(history + ' order by m.created_at desc limit 200', args));
+        return await done(
+          (await query(history + ' order by m.created_at desc limit 200', args)).map(present)
+        );
+      if (['reset', 'delete', 'export', 'summary'].includes(op)) {
+        const owned = await one('select id from sessions where id=$1 and owner_id=$2 for update', [
+          b.session,
+          u.id,
+        ]);
+        check(owned);
+        if (op === 'delete') await query('delete from sessions where id=$1', [owned.id]);
+        else if (op === 'reset')
+          await query('update sessions set memory_reset=clock_timestamp() where id=$1', [owned.id]);
+        else {
+          const messages = await query(history + ' and m.session=$5 order by m.created_at desc', [
+            ...args,
+            owned.id,
+          ]);
+          if (op === 'export')
+            return await done(
+              messages
+                .reverse()
+                .map(({ subject, question, answer, citations, created_at }) => ({
+                  subject,
+                  question,
+                  answer,
+                  citations,
+                  created_at,
+                }))
+            );
+          const { title, summary } = memory(
+            messages.filter((t) => !t.memory_reset || t.created_at > t.memory_reset).slice(0, 8)
+          );
+          return await done({ title, summary });
+        }
+        return await done({ ok: true });
+      }
       if (['vote', 'save'].includes(op)) {
         check(await one(history + ' and m.id=$5', [...args, b.id]));
         if (op === 'save') await query('update messages set saved=not saved where id=$1', [b.id]);
@@ -98,33 +192,58 @@ module.exports = function ({ pool, authMiddleware }) {
       if (['search', 'ask'].includes(op)) {
         const question = clean(b.question, 600),
           subject = clean(b.subject);
-        let q = question,
-          session = b.session;
+        let session = b.session;
+        let turns = [];
         if (session) {
-          const last = await one(
-            history + ' and m.session=$5 and h.subject=$6 order by m.created_at desc limit 1',
-            [...args, session, subject]
+          check(
+            await one(
+              'select id from sessions where id=$1 and owner_id=$2 and subject=$3 for share',
+              [session, u.id, subject]
+            )
           );
-          check(last);
-          if (/\b(it|they|its|that|those|these|them)\b/i.test(q))
-            q = last.question + ' ' + q.replace(/\b(that|those|them)\b/gi, '');
+          turns = await query(
+            history +
+              ' and m.session=$5 and (h.memory_reset is null or m.created_at>h.memory_reset) order by m.created_at desc limit 8',
+            [...args, session]
+          );
         }
-        const rows = await query(
-          `select c.*,d.title,d.subject,d.unit,d.scope,ts_rank(c.words,plainto_tsquery('english',$6)) ft from documents d ${current} join chunks c on (c.doc,c.version)=(d.id,d.version) where ${visible} ${ready} and d.subject=$5 and ($7::uuid is null or d.id=$7) order by ft desc,c.id limit 3000`,
-          [...args, subject, q, b.doc || null]
-        );
-        if (op === 'ask') {
-          res.type('application/x-ndjson');
-          res.write(JSON.stringify({ status: 'Finding relevant pages…' }) + '\n');
-        }
-        let vector;
-        if (rows.some((r) => r.model === rag.model)) vector = (await rag.embed([q]))[0];
-        const ranked = rag.rank(
-          q,
-          rows.map((r) => (r.model === rag.model ? r : { ...r, embedding: null })),
-          vector,
-          config.rerank
-        );
+        const unit = b.unit ? clean(b.unit) : null;
+        const units = /\bunit\s+/i.test(question)
+          ? (
+              await query(
+                `select distinct d.unit from documents d ${current} where ${visible} ${ready} and d.subject=$5 and ($6::uuid is null or d.id=$6) and ($7::text is null or d.unit=$7)`,
+                [...args, subject, b.doc || null, unit]
+              )
+            ).map((r) => r.unit)
+          : [];
+        const features =
+          config.multi && config.late
+            ? 'c.features'
+            : config.multi
+              ? "c.features-'late'"
+              : config.late
+                ? "c.features-'sentenceVectors'"
+                : "jsonb_build_object('revision',c.features->'revision')";
+        const rows = async (q, partUnit) =>
+          query(
+            `select c.id,c.doc,c.version,c.page,c.heading,c.body,c.model,c.embedding,${features} features,d.title,d.subject,d.unit,d.scope,(v.mime like 'text/%' or v.mime like 'application/vnd.%') as section,ts_rank(c.words,plainto_tsquery('english',$6)) ft from documents d ${current} join chunks c on (c.doc,c.version)=(d.id,d.version) join versions v on (v.doc,v.version)=(c.doc,c.version) where ${visible} ${ready} and d.subject=$5 and ($7::uuid is null or d.id=$7) and ($8::text is null or d.unit=$8) order by ft desc,c.id limit 3000 for share of d`,
+            [...args, subject, q, b.doc || null, unit || partUnit || null]
+          );
+        if (op === 'ask') res.type('application/x-ndjson');
+        const progress = (status) => {
+          if (op === 'ask' && config.stream) res.write(JSON.stringify({ status }) + '\n');
+        };
+        const result = await pipeline({
+          question,
+          turns,
+          units,
+          c: config,
+          rows,
+          search: op === 'search',
+          filter: !!(b.doc || unit),
+          progress,
+          onToken: () => progress('Selecting relevant sentences…'),
+        });
         const cite = (r) => ({
           title: r.title,
           doc: r.doc,
@@ -133,12 +252,9 @@ module.exports = function ({ pool, authMiddleware }) {
           heading: r.heading,
           version: r.version,
           excerpt: r.body,
+          section: r.section,
         });
-        if (op === 'search') return await done(ranked.map(cite));
-        res.write(
-          JSON.stringify({ status: 'Checking the answer against the source text…' }) + '\n'
-        );
-        const result = await rag.answer(q, ranked, config.generate);
+        if (op === 'search') return await done(result.matches.map(cite));
         for (const r of result.sources)
           check(
             await one(
@@ -154,15 +270,18 @@ module.exports = function ({ pool, authMiddleware }) {
             ])
           ).id;
         const msg = await one(
-          'insert into messages(session,department,question,answer,supported) values($1,$2,$3,$4,$5) returning *',
-          [session, dept, question, result.answer, !!result.sources.length]
+          'insert into messages(session,department,question,answer,supported,diagnostics) values($1,$2,$3,$4,$5,$6) returning *',
+          [session, dept, question, result.answer, !!result.sources.length, result.diagnostics]
         );
         for (const [i, r] of result.sources.entries())
           await query('insert into sources values($1,$2,$3)', [msg.id, r.id, i]);
         await query('commit');
-        for (const text of result.answer.match(/[\s\S]{1,90}/g))
-          res.write(JSON.stringify({ text }) + '\n');
-        return res.end(JSON.stringify({ ...msg, citations: result.sources.map(cite) }) + '\n');
+        if (config.stream)
+          for (const text of result.answer.match(/[\s\S]{1,90}/g))
+            res.write(JSON.stringify({ text }) + '\n');
+        return res.end(
+          JSON.stringify({ ...present(msg), citations: result.sources.map(cite) }) + '\n'
+        );
       }
       let doc;
       if (b.id) {
@@ -174,7 +293,7 @@ module.exports = function ({ pool, authMiddleware }) {
         if (op === 'source') {
           check(doc.version === b.version, 'This version has been withdrawn.', 404);
           const source = await one(
-            "select mime,encode(original,'base64') content from versions where doc=$1 and version=$2",
+            "select mime,encode(original,'base64') content,case when mime like 'text/%' or mime like 'application/vnd.%' then pages end as sections from versions where doc=$1 and version=$2",
             [doc.id, doc.version]
           );
           return await done(source);
@@ -190,30 +309,7 @@ module.exports = function ({ pool, authMiddleware }) {
       }
       check(staff && (!doc || admin || doc.owner_id === u.id));
       if (op === 'upload') {
-        const { pages, mime } = b;
-        check(
-          Array.isArray(pages) &&
-            pages.length > 0 &&
-            pages.length <= 60 &&
-            pages.every((p) => typeof p === 'string') &&
-            pages.join('').trim().length > 10 &&
-            pages.join('').length <= 300000,
-          'Provide 1–60 readable pages.',
-          400
-        );
-        const bytes = Buffer.from(clean(b.content, 11500000), 'base64');
-        const magic = {
-          'application/pdf': '255044462d',
-          'image/png': '89504e470d0a1a0a',
-          'image/jpeg': 'ffd8ff',
-        };
-        check(
-          Object.hasOwn(magic, mime) &&
-            bytes.subarray(0, 8).toString('hex').startsWith(magic[mime]) &&
-            bytes.length <= 8388608,
-          'Choose a PDF, PNG or JPEG up to 8 MB.',
-          400
-        );
+        const { pages, mime, bytes } = await ingest(b, config);
         if (doc)
           doc = await one(
             "update documents set version=version+1,state='draft' where id=$1 returning *",
@@ -260,7 +356,7 @@ module.exports = function ({ pool, authMiddleware }) {
         await query('update documents set state=$2 where id=$1', [doc.id, b.state]);
       } else if (op === 'index') {
         const { pages } = await one('select pages from versions where doc=$1 and version=$2', key);
-        const rows = rag.chunks(pages);
+        const rows = rag.chunks(pages, config);
         check(
           rows.length && rows.length <= 600,
           'No usable text or too many sections. Split the file.',
@@ -273,7 +369,7 @@ module.exports = function ({ pool, authMiddleware }) {
         await query('commit');
         let embeddings;
         try {
-          embeddings = await rag.embed(rows.map((r) => r.body));
+          embeddings = await index(rows, config);
         } catch (e) {
           await query("update knowledge.jobs set status='failed' where doc=$1 and version=$2", key);
           throw e;
@@ -290,15 +386,24 @@ module.exports = function ({ pool, authMiddleware }) {
             (r) => r.body === row.body && r.page === row.page && r.heading === row.heading
           );
           if (k >= 0)
-            await query('update chunks set model=$2,embedding=$3 where id=$1', [
+            await query('update chunks set model=$2,embedding=$3,features=$4 where id=$1', [
               old.splice(k, 1)[0].id,
-              rag.model,
-              embeddings[i],
+              config.embedding,
+              embeddings[i].embedding,
+              embeddings[i].features,
             ]);
           else
             await query(
-              'insert into chunks(doc,version,heading,page,body,model,embedding) values($1,$2,$3,$4,$5,$6,$7)',
-              [...key, row.heading, row.page, row.body, rag.model, embeddings[i]]
+              'insert into chunks(doc,version,heading,page,body,model,embedding,features) values($1,$2,$3,$4,$5,$6,$7,$8)',
+              [
+                ...key,
+                row.heading,
+                row.page,
+                row.body,
+                config.embedding,
+                embeddings[i].embedding,
+                embeddings[i].features,
+              ]
             );
         }
         await query('delete from chunks where id=any($1::uuid[])', [old.map((r) => r.id)]);

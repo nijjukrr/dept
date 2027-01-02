@@ -139,3 +139,47 @@
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
+.ka-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 16px;
+}
+.ka-controls label,
+.ka-fields label {
+  min-width: 0;
+}
+.ka-controls input,
+.ka-controls select {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.ka-models {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ka-models span {
+  background: var(--accent-soft);
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+.ka .ka-panel h3 {
+  font-size: 1rem;
+  margin: 24px 0 12px;
+}
+.ka .ka-panel {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.ka .ka-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 650px) {
+  .ka .ka-fields {
+    grid-template-columns: 1fr;
+  }
+  .ka button {
+    max-width: 100%;
+  }
+}

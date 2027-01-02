@@ -7,9 +7,11 @@ import language from '@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz?u
 
 GlobalWorkerOptions.workerSrc = pdfWorker;
 
-export async function readPages(file, progress, signal) {
+export async function readPages(file, progress, signal, ocr) {
   let worker, task;
   async function recognize(canvas) {
+    if (ocr === 'off')
+      throw Error('Scan recognition is off. Use a searchable PDF or a text document.');
     signal.throwIfAborted();
     progress('Reading text with English OCR…');
     const langPath = new URL('.', new URL(language, location.href)).href;
